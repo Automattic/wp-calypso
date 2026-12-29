@@ -1,10 +1,11 @@
 import { domainQuery } from '@automattic/api-queries';
 import { useQuery } from '@tanstack/react-query';
-import { Button, __experimentalHeading as Heading } from '@wordpress/components';
+import { Button } from '@wordpress/components';
 import { createInterpolateElement } from '@wordpress/element';
 import { __, _x, sprintf } from '@wordpress/i18n';
 import { Stack } from '@wordpress/ui';
 import { ButtonStack } from '../../../../components/button-stack';
+import { Heading } from '../../../../components/heading';
 import RouterLinkButton from '../../../../components/router-link-button';
 import { Text } from '../../../../components/text';
 import type { Purchase } from '@automattic/api-core';
@@ -33,7 +34,7 @@ export default function DomainRemovalWarningStep( {
 	return (
 		<Stack direction="column" gap="2xl">
 			<Stack direction="column" gap="md">
-				<Heading level={ 3 }>
+				<Heading level={ 3 } variant="heading-xl">
 					{ sprintf(
 						/* translators: %(domainName)s is the domain name */
 						__( 'Delete %(domainName)s' ),

@@ -1,10 +1,6 @@
 import { userPreferenceOptimisticMutation, userPreferenceQuery } from '@automattic/api-queries';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import {
-	Button,
-	__experimentalHeading as Heading,
-	__experimentalVStack as VStack,
-} from '@wordpress/components';
+import { Button, __experimentalVStack as VStack } from '@wordpress/components';
 import { createInterpolateElement } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
 import { close } from '@wordpress/icons';
@@ -12,6 +8,7 @@ import { Stack } from '@wordpress/ui';
 import clsx from 'clsx';
 import { useEffect, useRef } from 'react';
 import { Card } from '../../../../components/card';
+import { Heading } from '../../../../components/heading';
 import RouterLinkButton from '../../../../components/router-link-button';
 import { Text } from '../../../../components/text';
 import NewTabLabel from '../../../components/new-tab-label';
@@ -189,7 +186,7 @@ export default function WelcomeBand( {
 				<div className="a4a-welcome-band-grid">
 					<div className="a4a-welcome-band-intro">
 						<Stack direction="column" gap="sm">
-							<Heading level={ 2 } size={ 20 } weight={ 500 } lineHeight="28px">
+							<Heading level={ 2 } variant="heading-xl">
 								{ isPending
 									? __( 'Welcome to Automattic for Agencies' )
 									: __( 'Your account is ready' ) }
@@ -231,13 +228,7 @@ export default function WelcomeBand( {
 								</span>
 								<div className="a4a-welcome-band-text">
 									<VStack spacing={ 0.5 }>
-										<Heading
-											className="a4a-welcome-band-title"
-											level={ 3 }
-											size={ 13 }
-											weight={ 600 }
-											lineHeight="18px"
-										>
+										<Heading level={ 3 } variant="heading-md" className="a4a-welcome-band-title">
 											{ step.title }
 										</Heading>
 										<Text className="a4a-welcome-band-muted">{ step.description }</Text>

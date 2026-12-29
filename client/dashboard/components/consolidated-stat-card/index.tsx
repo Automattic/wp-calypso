@@ -1,6 +1,5 @@
 import {
 	__experimentalDropdownContentWrapper as DropdownContentWrapper,
-	__experimentalHeading as Heading,
 	Button,
 	Dropdown,
 } from '@wordpress/components';
@@ -9,6 +8,7 @@ import { info } from '@wordpress/icons';
 import { Stack } from '@wordpress/ui';
 import { useRef, useState } from 'react';
 import { Card, CardBody } from '../card';
+import { Heading } from '../heading';
 import { Text } from '../text';
 import { TextBlur } from '../text-blur';
 import type { ReactNode } from 'react';
@@ -39,7 +39,7 @@ export default function ConsolidatedStatCard( {
 		<Card className="consolidated-stat-card">
 			<CardBody>
 				<Stack direction="column" gap="sm">
-					<Heading level={ 2 } size={ 20 } weight={ 500 }>
+					<Heading level={ 2 } variant="heading-xl">
 						<TextBlur isBlurred={ isLoading } length={ 8 }>
 							{ value }
 						</TextBlur>

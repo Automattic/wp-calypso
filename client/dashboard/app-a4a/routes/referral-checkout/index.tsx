@@ -1,6 +1,5 @@
 import { activeAgencyQuery, agencyProductsQuery } from '@automattic/api-queries';
 import { useQuery } from '@tanstack/react-query';
-import { __experimentalHeading as Heading } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
 import { Stack } from '@wordpress/ui';
 import { useState } from 'react';
@@ -22,6 +21,7 @@ import { useTermPricing } from '../../../agency/term-pricing/hooks/use-term-pric
 import { MARKETPLACE_PRODUCTS_ROUTE } from '../../../agency/utils/marketplace-paths';
 import { useAnalytics } from '../../../app/analytics';
 import { useAuth } from '../../../app/auth';
+import { Heading } from '../../../components/heading';
 import { Notice } from '../../../components/notice';
 import { referralCheckoutRoute } from './route';
 import '../../../agency/referral-checkout/style.scss';
@@ -98,7 +98,7 @@ export default function ReferralCheckoutScreen() {
 			{ notice ?? (
 				<div className="referral-checkout__body">
 					<Stack direction="column" gap="xl" className="referral-checkout__main">
-						<Heading level={ 1 } size={ 28 } weight={ 500 }>
+						<Heading level={ 1 } variant="heading-2xl">
 							{ __( 'Request client payment' ) }
 						</Heading>
 						{ isFreeOnly ? (

@@ -1,4 +1,4 @@
-import { Button, Icon, __experimentalHeading as Heading } from '@wordpress/components';
+import { Button, Icon } from '@wordpress/components';
 import { focus } from '@wordpress/dom';
 import { __ } from '@wordpress/i18n';
 import { check, close, pause, play } from '@wordpress/icons';
@@ -6,6 +6,7 @@ import { Badge, Stack } from '@wordpress/ui';
 import clsx from 'clsx';
 import { useRef, useState } from 'react';
 import { Card, CardBody } from '../../../../components/card';
+import { Heading } from '../../../../components/heading';
 import { Text } from '../../../../components/text';
 import NewTabLabel from '../../../components/new-tab-label';
 import { SPACEFAST_REDEEM_URL } from '../../constants';
@@ -115,7 +116,7 @@ export default function SpacefastPromoCard( {
 							wrap="wrap"
 							className={ clsx( 'a4a-spacefast-promo__title', { 'is-dismissible': !! onClose } ) }
 						>
-							<Heading level={ 2 } size={ 20 } weight={ 500 }>
+							<Heading level={ 2 } variant="heading-xl">
 								{ title }
 							</Heading>
 							<Badge intent="stable">{ __( 'New' ) }</Badge>

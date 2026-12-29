@@ -1,6 +1,6 @@
-import { __experimentalHeading as Heading } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
 import { Badge, Stack } from '@wordpress/ui';
+import { Heading } from '../../../../components/heading';
 import ResourceIllustration from '../resource-illustration';
 import ResourceProductLogo from '../resource-product-logo';
 import { useFitTitle } from './use-fit-title';
@@ -44,9 +44,9 @@ export default function ResourceCardHeader( {
 				) }
 			</Stack>
 			<Heading
-				ref={ titleRef }
 				level={ 3 }
-				color="inherit"
+				variant="heading-xl"
+				ref={ titleRef }
 				className="dashboard-resources-learn__card-title"
 			>
 				{ title }

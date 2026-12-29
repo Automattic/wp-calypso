@@ -1,10 +1,11 @@
 import { fetchDomainInboundTransferStatus } from '@automattic/api-core';
-import { Button, __experimentalHeading as Heading, Icon } from '@wordpress/components';
+import { Button, Icon } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
 import { lock } from '@wordpress/icons';
 import { Stack } from '@wordpress/ui';
 import { useState } from 'react';
 import { Card, CardBody } from '../../../../components/card';
+import { Heading } from '../../../../components/heading';
 import Notice from '../../../../components/notice';
 import { Text } from '../../../../components/text';
 import { TransferStepComponentProps } from '../../types';
@@ -79,7 +80,9 @@ export function TransferUnlock( {
 						{ ! isInitiallyUnlocked && (
 							<Stack gap="sm" align="center" justify="flex-start">
 								<Icon icon={ lock } />
-								<Heading level="3">{ getHeadingText() }</Heading>
+								<Heading level={ 3 } variant="heading-xl">
+									{ getHeadingText() }
+								</Heading>
 							</Stack>
 						) }
 						<Text render={ <p /> }>

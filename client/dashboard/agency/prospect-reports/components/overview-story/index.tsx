@@ -1,7 +1,7 @@
-import { __experimentalHeading as Heading } from '@wordpress/components';
 import { __, sprintf } from '@wordpress/i18n';
 import { Link, Stack } from '@wordpress/ui';
 import { useAnalytics } from '../../../../app/analytics';
+import { Heading } from '../../../../components/heading';
 import { Text } from '../../../../components/text';
 import { getReportTiming, getTierAllowances } from '../../constants';
 import { SAMPLE_REPORT_URL } from '../../utils/sample-report-pages';
@@ -109,7 +109,7 @@ function ScoreCategories() {
 	return (
 		<section className="dashboard-amplify-story__rubric" aria-labelledby="amplify-rubric-title">
 			<Stack direction="column" gap="md">
-				<Heading id="amplify-rubric-title" level={ 2 }>
+				<Heading level={ 2 } variant="heading-xl" id="amplify-rubric-title">
 					{ __( 'What each score looks for' ) }
 				</Heading>
 				<Text variant="body-lg" render={ <p /> } className="dashboard-amplify-story__rubric-intro">
@@ -126,7 +126,7 @@ function ScoreCategories() {
 						aria-labelledby={ `amplify-rubric-${ type }` }
 					>
 						<Stack direction="column" gap="sm">
-							<Heading id={ `amplify-rubric-${ type }` } level={ 3 } size={ 20 } lineHeight="27px">
+							<Heading level={ 3 } variant="heading-xl" id={ `amplify-rubric-${ type }` }>
 								{ perspectives[ type ].title }
 							</Heading>
 							<Text render={ <p /> } className="dashboard-amplify-story__rubric-perspective-text">
@@ -176,7 +176,7 @@ export default function AmplifyOverviewStory() {
 					/>
 				</div>
 				<Stack direction="column" gap="lg" className="dashboard-amplify-story__copy">
-					<Heading id="amplify-categories-title" level={ 2 }>
+					<Heading level={ 2 } variant="heading-xl" id="amplify-categories-title">
 						{ __( 'What’s in the report' ) }
 					</Heading>
 					<Stack direction="column" gap="md">
@@ -207,7 +207,7 @@ export default function AmplifyOverviewStory() {
 					<CategoryGraphic />
 				</div>
 				<Stack direction="column" gap="lg" className="dashboard-amplify-story__copy">
-					<Heading id="amplify-perspectives-title" level={ 2 }>
+					<Heading level={ 2 } variant="heading-xl" id="amplify-perspectives-title">
 						{ __( 'Specific findings you can pitch' ) }
 					</Heading>
 					<Text variant="body-lg" render={ <p /> } className="dashboard-amplify-story__copy-text">
@@ -223,7 +223,7 @@ export default function AmplifyOverviewStory() {
 					<PromptGraphic />
 				</div>
 				<Stack direction="column" gap="lg" className="dashboard-amplify-story__copy">
-					<Heading id="amplify-prompts-title" level={ 2 }>
+					<Heading level={ 2 } variant="heading-xl" id="amplify-prompts-title">
 						{ __( 'Turn it into your pitch' ) }
 					</Heading>
 					<Text variant="body-lg" render={ <p /> } className="dashboard-amplify-story__copy-text">
@@ -242,7 +242,7 @@ export default function AmplifyOverviewStory() {
 					<AudiencesGraphic />
 				</div>
 				<Stack direction="column" gap="lg" className="dashboard-amplify-story__copy">
-					<Heading id="amplify-audiences-title" level={ 2 }>
+					<Heading level={ 2 } variant="heading-xl" id="amplify-audiences-title">
 						{ __( 'Not just for new clients' ) }
 					</Heading>
 					<Text variant="body-lg" render={ <p /> } className="dashboard-amplify-story__copy-text">
@@ -257,7 +257,7 @@ export default function AmplifyOverviewStory() {
 
 			<section className="dashboard-amplify-story__faq" aria-labelledby="amplify-faq-title">
 				<Stack direction="column" gap="md">
-					<Heading id="amplify-faq-title" level={ 2 }>
+					<Heading level={ 2 } variant="heading-xl" id="amplify-faq-title">
 						{ __( 'Frequently asked questions' ) }
 					</Heading>
 					<Text variant="body-lg" render={ <p /> } className="dashboard-amplify-story__faq-intro">
@@ -272,7 +272,7 @@ export default function AmplifyOverviewStory() {
 							className="dashboard-amplify-story__faq-item"
 							key={ faq.id }
 						>
-							<Heading level={ 3 } size={ 18 } weight={ 600 } lineHeight="25px">
+							<Heading level={ 3 } variant="heading-xl">
 								{ faq.question }
 							</Heading>
 							<Text

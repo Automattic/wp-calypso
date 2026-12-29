@@ -1,4 +1,4 @@
-import { Button, __experimentalHeading as Heading } from '@wordpress/components';
+import { Button } from '@wordpress/components';
 import { useDispatch, useRegistry } from '@wordpress/data';
 import { DataViews as WPDataViews } from '@wordpress/dataviews';
 import { __ } from '@wordpress/i18n';
@@ -8,6 +8,7 @@ import { useId, useState } from 'react';
 import { Card, CardBody, CardFooter } from '../../../../components/card';
 import { DataViewsActionModal } from '../../../../components/dataviews-action-modal';
 import Grid from '../../../../components/grid';
+import { Heading } from '../../../../components/heading';
 import { Text } from '../../../../components/text';
 import { getDomainId } from '../../utils/get-domain-id';
 import { textOverflowStyles } from '../../utils/text-overflow-styles';
@@ -108,10 +109,9 @@ function DomainCard( {
 				<Stack gap="sm" align="flex-start" justify="flex-start">
 					<Stack direction="column" gap="xs" className="domain-cards__title">
 						<Heading
-							id={ titleId }
 							level={ 3 }
-							size={ 14 }
-							weight={ 500 }
+							variant="heading-lg"
+							id={ titleId }
 							title={ item.domain }
 							style={ textOverflowStyles }
 						>

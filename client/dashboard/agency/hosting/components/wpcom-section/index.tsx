@@ -1,7 +1,6 @@
 import { formatCurrency, formatNumber } from '@automattic/number-formatters';
 import {
 	Button,
-	__experimentalHeading as Heading,
 	__experimentalNumberControl as NumberControl,
 	__experimentalVStack as VStack,
 } from '@wordpress/components';
@@ -15,6 +14,7 @@ import { useLocale } from '../../../../app/locale';
 import { Callout } from '../../../../components/callout';
 import { Card, CardBody, CardDivider } from '../../../../components/card';
 import Divider from '../../../../components/divider';
+import { Heading } from '../../../../components/heading';
 import { Text } from '../../../../components/text';
 import { TextBlur } from '../../../../components/text-blur';
 import { DomainUpsellIllustraction } from '../../../../domains/domain-list/components/domain-upsell-card/upsell-illustration';
@@ -452,7 +452,7 @@ export default function WpcomSection( {
 							</Stack>
 							<CardDivider />
 							<Stack direction="column" gap="md">
-								<Heading level={ 4 } size={ 13 }>
+								<Heading level={ 4 } variant="heading-md">
 									{ __( 'What’s included' ) }
 								</Heading>
 								<CheckGrid

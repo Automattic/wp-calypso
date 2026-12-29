@@ -2,7 +2,7 @@ import { HostingFeatures } from '@automattic/api-core';
 import { siteBySlugQuery, siteEdgeRulesQuery } from '@automattic/api-queries';
 import { useQuery, useSuspenseQuery } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
-import { Button, __experimentalHeading as Heading } from '@wordpress/components';
+import { Button } from '@wordpress/components';
 import { __, sprintf } from '@wordpress/i18n';
 import { cloud } from '@wordpress/icons';
 import { Badge, Stack } from '@wordpress/ui';
@@ -10,6 +10,7 @@ import { Fragment } from 'react';
 import { PerformanceTrackerStop } from '../../../../../app/performance-tracking';
 import { Card, CardBody, CardDivider, CardHeader } from '../../../../../components/card';
 import EmptyState from '../../../../../components/empty-state';
+import { Heading } from '../../../../../components/heading';
 import { Notice } from '../../../../../components/notice';
 import { PageHeader } from '../../../../../components/page-header';
 import PageLayout from '../../../../../components/page-layout';
@@ -90,7 +91,7 @@ function EdgeRulesList( { site }: { site: Site } ) {
 				<CardHeader>
 					<Stack direction="column" gap="xs">
 						<Stack gap="sm" align="center" justify="flex-start">
-							<Heading level={ 2 } size={ 15 } weight={ 500 }>
+							<Heading level={ 2 } variant="heading-lg">
 								{ group.label }
 							</Heading>
 							{ runningPhases.includes( group.phase ) && (

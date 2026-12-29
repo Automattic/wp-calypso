@@ -4,12 +4,7 @@ import {
 } from '@automattic/api-queries';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
-import {
-	Button,
-	CheckboxControl,
-	__experimentalHeading as Heading,
-	Spinner,
-} from '@wordpress/components';
+import { Button, CheckboxControl, Spinner } from '@wordpress/components';
 import { __, _x, sprintf } from '@wordpress/i18n';
 import { Stack } from '@wordpress/ui';
 import { useEffect, useRef, useState } from 'react';
@@ -18,6 +13,7 @@ import { withSnackbar } from '../../../../app/snackbars/with-snackbar';
 import { billingPurchaseRoute } from '../../../../app-dotcom/routes/me/billing/purchases/purchase/route';
 import { ButtonStack } from '../../../../components/button-stack';
 import { Card, CardBody } from '../../../../components/card';
+import { Heading } from '../../../../components/heading';
 import Notice, { NoticeActionButton } from '../../../../components/notice';
 import { SectionHeader } from '../../../../components/section-header';
 import SiteIcon from '../../../../components/site-icon';
@@ -331,7 +327,7 @@ export function SiteTransferReview( {
 							</SiteSummary>
 						</Stack>
 						<Stack direction="column" gap="sm">
-							<Heading level={ 4 } size={ 13 } weight={ 500 }>
+							<Heading level={ 4 } variant="heading-md">
 								{
 									// translators: Heading for the list of subscriptions that will be moved to another site.
 									__( 'What moves' )
@@ -347,7 +343,7 @@ export function SiteTransferReview( {
 						{ companions.length > 0 && (
 							<Stack direction="column" gap="md">
 								<Stack direction="column" gap="xs">
-									<Heading level={ 4 } size={ 13 } weight={ 500 }>
+									<Heading level={ 4 } variant="heading-md">
 										{
 											// translators: Heading for optional domains that can be moved to another site along with a plan.
 											__( 'Move domains too' )

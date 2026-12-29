@@ -1,7 +1,7 @@
-import { __experimentalHeading as Heading } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
 import { Stack } from '@wordpress/ui';
 import { useId } from 'react';
+import { Heading } from '../../../../components/heading';
 import { Text } from '../../../../components/text';
 import { RowArrows, useRowScroll } from '../../../components/showcase/row-arrows';
 import ResourceCardHeader from '../resource-card-header';
@@ -54,7 +54,7 @@ function RecommendationsRow( { resources, onSelectResource }: ResourceRecommenda
 			className="dashboard-resources-learn__recommendations-section"
 		>
 			<Stack gap="sm" align="center" justify="space-between">
-				<Heading level={ 2 } size={ 15 } weight={ 500 } id={ headingId }>
+				<Heading level={ 2 } variant="heading-lg" id={ headingId }>
 					{ __( 'Recommended for you' ) }
 				</Heading>
 				<RowArrows

@@ -1,7 +1,8 @@
-import { Button, VisuallyHidden, __experimentalHeading as Heading } from '@wordpress/components';
+import { Button, VisuallyHidden } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
 import { Stack } from '@wordpress/ui';
 import { Card, CardBody } from '../../../../components/card';
+import { Heading } from '../../../../components/heading';
 import { Text } from '../../../../components/text';
 
 export interface SummaryItem {
@@ -32,7 +33,7 @@ export default function SummaryPanel( {
 		<Card>
 			<CardBody>
 				<Stack direction="column" gap="lg">
-					<Heading level={ 2 } size={ 15 } weight={ 500 }>
+					<Heading level={ 2 } variant="heading-lg">
 						{ __( 'Summary' ) }
 					</Heading>
 					<Stack direction="column" gap="lg" render={ <dl /> }>

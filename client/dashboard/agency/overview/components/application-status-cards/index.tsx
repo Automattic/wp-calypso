@@ -1,10 +1,11 @@
-import { Button, __experimentalHeading as Heading, Icon } from '@wordpress/components';
+import { Button, Icon } from '@wordpress/components';
 import { createInterpolateElement } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
 import { error, published } from '@wordpress/icons';
 import { Link, Stack } from '@wordpress/ui';
 import { ButtonStack } from '../../../../components/button-stack';
 import { Card, CardBody } from '../../../../components/card';
+import { Heading } from '../../../../components/heading';
 import { Text } from '../../../../components/text';
 import NewTabLabel from '../../../components/new-tab-label';
 import { PARTNER_PROGRAM_GUIDE_URL } from '../../constants';
@@ -33,7 +34,7 @@ function ApplicationStatusCard( {
 						</Text>
 					</Stack>
 					<Stack direction="column" gap="sm">
-						<Heading level={ 2 } size={ 20 } weight={ 500 }>
+						<Heading level={ 2 } variant="heading-xl">
 							{ heading }
 						</Heading>
 						{ children }

@@ -1,10 +1,11 @@
 import { useLocation } from '@tanstack/react-router';
-import { Button, __experimentalHeading as Heading, ToggleControl } from '@wordpress/components';
+import { Button, ToggleControl } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
 import { chevronDown, chevronUp } from '@wordpress/icons';
 import { Stack } from '@wordpress/ui';
 import { useEffect, useId, useRef, useState } from 'react';
 import { Card, CardBody, CardDivider } from '../../../../components/card';
+import { Heading } from '../../../../components/heading';
 import { Text } from '../../../../components/text';
 import type { ReactNode } from 'react';
 
@@ -78,7 +79,7 @@ export default function McpGroupCard( {
 				<Stack direction="column" gap="sm">
 					<Stack gap="lg" align="center" justify="space-between">
 						<Stack direction="column" gap="xs" style={ { flex: 1, minWidth: 0 } }>
-							<Heading id={ titleId } level={ 3 } weight={ 600 } size={ 14 }>
+							<Heading level={ 3 } variant="heading-lg" id={ titleId }>
 								{ title }
 							</Heading>
 							{ description && (

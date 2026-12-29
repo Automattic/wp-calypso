@@ -9,7 +9,6 @@ import {
 	Modal,
 	Icon,
 	__experimentalVStack as VStack,
-	__experimentalHeading as Heading,
 	CheckboxControl,
 	SelectControl,
 } from '@wordpress/components';
@@ -31,6 +30,7 @@ import { useAnalytics } from '../../../../app/analytics';
 import { useIntlLocale, useLocale } from '../../../../app/locale';
 import { ButtonStack } from '../../../../components/button-stack';
 import { CardDivider } from '../../../../components/card';
+import { Heading } from '../../../../components/heading';
 import InlineSupportLink from '../../../../components/inline-support-link';
 import { Notice } from '../../../../components/notice';
 import RouterLink from '../../../../components/router-link';
@@ -426,7 +426,7 @@ function StagingSiteSyncModalInner( {
 				{ ! shouldDisableGranularSync && (
 					<>
 						<CardDivider />
-						<Heading lineHeight="28px" size={ 11 } weight={ 500 } upperCase>
+						<Heading level={ 2 } variant="heading-sm">
 							{ syncConfig[ environment ].subTitle }
 						</Heading>
 					</>

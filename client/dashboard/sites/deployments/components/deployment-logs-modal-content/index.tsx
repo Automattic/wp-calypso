@@ -1,14 +1,10 @@
 import { deploymentRunLogsQuery } from '@automattic/api-queries';
 import { useQuery } from '@tanstack/react-query';
-import {
-	Button,
-	__experimentalHeading as Heading,
-	__experimentalHStack as HStack,
-	Spinner,
-} from '@wordpress/components';
+import { Button, __experimentalHStack as HStack, Spinner } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
 import { Badge, Link, Stack } from '@wordpress/ui';
 import { useLocale } from '../../../../app/locale';
+import { Heading } from '../../../../components/heading';
 import { Text } from '../../../../components/text';
 import { formatDate } from '../../../../utils/datetime';
 import { BranchDisplay } from '../branch-display';
@@ -50,12 +46,7 @@ export function DeploymentLogsModalContent( {
 	return (
 		<Stack direction="column" gap="lg">
 			<Stack direction="column" gap="xs">
-				<Heading
-					upperCase
-					size={ 11 }
-					weight={ 500 }
-					style={ { color: 'var(--dashboard__text-muted-color)' } }
-				>
+				<Heading level={ 2 } variant="heading-sm" tone="muted">
 					{ repositoryName }
 				</Heading>
 

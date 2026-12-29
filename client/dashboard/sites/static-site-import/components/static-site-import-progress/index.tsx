@@ -6,10 +6,10 @@ import {
 } from '@automattic/components/src/static-site-import-progress';
 import WordPressWordmark from '@automattic/components/src/wordpress-wordmark';
 import { useSearch } from '@tanstack/react-router';
-import { __experimentalHeading as Heading } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
 import { Stack } from '@wordpress/ui';
 import { createPortal } from 'react-dom';
+import { Heading } from '../../../../components/heading';
 import { Text } from '../../../../components/text';
 import type { StaticSiteImportSearch } from '../../types';
 import type { StaticSiteImport } from '@automattic/api-queries';
@@ -43,7 +43,11 @@ export function StaticSiteImportProgress( {
 			<div className="static-site-import-fullscreen__split">
 				<Stack direction="column" gap="2xl" className="static-site-import-fullscreen__main">
 					<Stack direction="column" gap="sm">
-						<Heading level={ 1 } className="static-site-import-fullscreen__title">
+						<Heading
+							level={ 1 }
+							variant="heading-2xl"
+							className="static-site-import-fullscreen__title"
+						>
 							{ __( 'Copying your site' ) }
 						</Heading>
 						<Text className="static-site-import-fullscreen__description">{ description }</Text>

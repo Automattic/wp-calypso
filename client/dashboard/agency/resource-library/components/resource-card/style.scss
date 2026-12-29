@@ -144,6 +144,7 @@
 		--resource-title-max-lines: 3;
 
 		margin-block-start: auto;
+		color: inherit;
 		font-size: calc(
 			clamp( 24px, var( --resource-title-fluid ), 31px ) * var( --resource-title-ratio ) *
 				var( --resource-title-scale, 1 )

@@ -1,12 +1,13 @@
 import { userPreferenceOptimisticMutation, userPreferenceQuery } from '@automattic/api-queries';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import { __experimentalHeading as Heading, Button } from '@wordpress/components';
+import { Button } from '@wordpress/components';
 import { createInterpolateElement } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
 import { Stack } from '@wordpress/ui';
 import { useEffect, useRef } from 'react';
 import { useAnalytics } from '../../../../app/analytics';
 import { Card, CardBody } from '../../../../components/card';
+import { Heading } from '../../../../components/heading';
 import InlineSupportLink from '../../../../components/inline-support-link';
 import { Text } from '../../../../components/text';
 import {
@@ -138,7 +139,7 @@ export default function ReferralModeBand( { kind }: { kind: ReferralModeBandKind
 					<Text variant="body-sm" className="referral-mode-band__status">
 						{ __( 'Referral mode is on' ) }
 					</Text>
-					<Heading level={ 2 } size={ 15 } weight={ 500 } className="referral-mode-band__headline">
+					<Heading level={ 2 } variant="heading-lg" className="referral-mode-band__headline">
 						{ copy.headline }
 					</Heading>
 					<Stack gap="lg" align="center" justify="flex-start">

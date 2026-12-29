@@ -5,7 +5,7 @@ import {
 } from '@automattic/api-queries';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useRouterState } from '@tanstack/react-router';
-import { Button, __experimentalHeading as Heading } from '@wordpress/components';
+import { Button } from '@wordpress/components';
 import { useViewportMatch } from '@wordpress/compose';
 import { __, sprintf } from '@wordpress/i18n';
 import { close } from '@wordpress/icons';
@@ -13,6 +13,7 @@ import { Stack } from '@wordpress/ui';
 import { useEffect, useRef, useState } from 'react';
 import { useAnalytics } from '../../../../app/analytics';
 import { Card } from '../../../../components/card';
+import { Heading } from '../../../../components/heading';
 import { Text } from '../../../../components/text';
 import { useOnboardingTour } from '../../../onboarding-tour/components/onboarding-tour';
 import { OWNER_ROLE } from '../../../team/constants';
@@ -175,13 +176,7 @@ export default function WelcomeNotice() {
 						className="a4a-dashboard-welcome-notice-content"
 					>
 						<Stack direction="column" gap="sm">
-							<Heading
-								id="a4a-dashboard-welcome-notice-heading"
-								level={ 2 }
-								size={ 20 }
-								weight={ 500 }
-								lineHeight="28px"
-							>
+							<Heading level={ 2 } variant="heading-xl" id="a4a-dashboard-welcome-notice-heading">
 								{ isMoved
 									? __( 'Welcome to your new agency portal' )
 									: __( 'Welcome to the new Automattic for Agencies experience' ) }

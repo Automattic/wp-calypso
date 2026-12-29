@@ -1,11 +1,11 @@
 import { referralCommissionPayoutQuery, referralsQuery } from '@automattic/api-queries';
 import { formatCurrency, formatNumber } from '@automattic/number-formatters';
 import { useQuery } from '@tanstack/react-query';
-import { __experimentalHeading as Heading } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
 import { Badge, Stack } from '@wordpress/ui';
 import { ButtonStack } from '../../../../components/button-stack';
 import { Card, CardBody } from '../../../../components/card';
+import { Heading } from '../../../../components/heading';
 import { Text } from '../../../../components/text';
 import { TextBlur } from '../../../../components/text-blur';
 import useConsolidatedPayoutData from '../../../payouts/hooks/use-consolidated-payout-data';
@@ -37,7 +37,7 @@ function ReferralEarningsEmptyState( {
 } ) {
 	return (
 		<Stack direction="column" gap="lg">
-			<Heading level={ 2 } size={ 15 } weight={ 500 } lineHeight="20px">
+			<Heading level={ 2 } variant="heading-lg">
 				{ __( 'Referral earnings' ) }
 			</Heading>
 			<Text tone="muted">
@@ -117,7 +117,7 @@ export default function ReferralEarningsCard( {
 		<Card>
 			<CardBody>
 				<Stack direction="column" gap="lg">
-					<Heading level={ 2 } size={ 15 } weight={ 500 } lineHeight="20px">
+					<Heading level={ 2 } variant="heading-lg">
 						{ __( 'Referral earnings' ) }
 					</Heading>
 					<Stack gap="sm" align="baseline" justify="flex-start">

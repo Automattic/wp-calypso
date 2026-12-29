@@ -1,5 +1,5 @@
 import { formatCurrency } from '@automattic/number-formatters';
-import { Button, Modal, __experimentalHeading as Heading } from '@wordpress/components';
+import { Button, Modal } from '@wordpress/components';
 import { createInterpolateElement } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
 import { Badge, Stack } from '@wordpress/ui';
@@ -7,6 +7,7 @@ import clsx from 'clsx';
 import { useState, useEffect } from 'react';
 import { ButtonStack } from '../../../../components/button-stack';
 import { Card, CardBody } from '../../../../components/card';
+import { Heading } from '../../../../components/heading';
 import { Text } from '../../../../components/text';
 import { useRowScroll } from '../../../components/showcase/row-arrows';
 import { getAllTiers, TARGET_INFLUENCED_REVENUE } from '../../constants';
@@ -120,7 +121,7 @@ export default function TierCards( {
 								justify="space-between"
 								style={ { marginBlockEnd: '4px' } }
 							>
-								<Heading level={ 3 } weight={ 500 }>
+								<Heading level={ 3 } variant="heading-xl">
 									{ tier.name }
 								</Heading>
 								{ isCurrentTier && ! isEarlyAccess && (
