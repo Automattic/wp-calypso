@@ -88,7 +88,7 @@ object CalypsoE2ETestsBuildTemplate : Template({
 				# Build packages
 				yarn workspace @automattic/calypso-e2e build
 
-				# Set the URL parameters for other steps to use. A failed lookup fails its `wait`, which stops the build here.
+				# Set the URL parameters for other steps to use.
 				if [[ -n "%DOCKER_IMAGE_BUILD_NUMBER%" ]]; then
 					wait ${'$'}CALYPSO_PID
 					echo "##teamcity[setParameter name='CALYPSO_BASE_URL' value='${'$'}(cat "${'$'}URL_DIR/calypso")']"
