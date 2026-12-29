@@ -17,7 +17,6 @@ const SITELESS_CHECKOUT_PATH_PREFIXES: [ string, SitelessCheckoutType ][] = [
 	[ '/checkout/jetpack/', 'jetpack' ],
 	[ '/checkout/akismet/', 'akismet' ],
 	[ '/checkout/marketplace/', 'marketplace' ],
-	[ '/checkout/passport/', 'marketplace' ],
 	[ '/checkout/unified/', 'unified' ],
 	[ '/checkout/wpcom/', 'wpcom' ],
 	[ '/checkout/studio/', 'studio' ],

@@ -40,7 +40,6 @@ interface Props {
 	isWCCOM?: boolean;
 	isBlazePro?: boolean;
 	isFromAkismet?: boolean;
-	isFromPassport?: boolean;
 	isFromStudioCheckout?: boolean;
 	isFromAutomatticForAgenciesPlugin?: boolean;
 	isUnifiedConnectionFlow?: boolean;
@@ -121,7 +120,6 @@ export function getHeaderText( {
 	isWCCOM,
 	isBlazePro,
 	isFromAkismet,
-	isFromPassport,
 	isFromStudioCheckout,
 	isFromAutomatticForAgenciesPlugin,
 	isUnifiedConnectionFlow,
@@ -171,8 +169,6 @@ export function getHeaderText( {
 			} );
 			if ( isFromAkismet ) {
 				clientName = 'Akismet';
-			} else if ( isFromPassport ) {
-				clientName = 'Passport';
 			} else if ( isFromStudioCheckout ) {
 				clientName = 'WordPress Studio';
 			} else if ( mobileAppClientName ) {

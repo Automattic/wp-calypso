@@ -104,7 +104,6 @@ describe( 'CheckoutMasterbar', () => {
 	it.each( [
 		[ '/checkout/akismet/ak_plus_yearly_2', '.akismet-logo' ],
 		[ '/checkout/jetpack/jetpack_backup_t1_yearly', '.jetpack-logo' ],
-		[ '/checkout/passport/passport_yearly', '.passport-logo' ],
 		[ '/checkout/studio/studio-cloud-monthly', '.masterbar__studio-logo' ],
 	] )( 'shows the brand logo instead of the WordPress logo at %s', ( url, logoSelector ) => {
 		const { container } = renderAt( url );

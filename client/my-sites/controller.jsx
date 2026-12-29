@@ -544,12 +544,7 @@ export function noSite( context, next ) {
 	const isAkismetCheckoutFlow = context.pathname.includes( '/checkout/akismet' );
 	const is100YearCheckoutFlow = context.pathname.includes( '/checkout/100-year' );
 
-	// /checkout/marketplace/ is for standard siteless checkout, while
-	// /checkout/passport/ allows to use customized URL for Passport as well as custom branding.
-	const isMarketplaceSitelessCheckoutFlow = [ '/checkout/marketplace', '/checkout/passport' ].some(
-		( path ) => context.pathname.includes( path )
-	);
-
+	const isMarketplaceSitelessCheckoutFlow = context.pathname.includes( '/checkout/marketplace' );
 	const isUnifiedCheckoutFlow = context.pathname.includes( '/checkout/unified' );
 	const isWpcomCheckoutFlow = context.pathname.includes( '/checkout/wpcom' );
 	const isStudioCheckoutFlow = isStudioCheckoutPath( context.pathname );

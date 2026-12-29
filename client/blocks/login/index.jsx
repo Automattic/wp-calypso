@@ -21,7 +21,6 @@ import {
 	isGravatarFlowOAuth2Client,
 	isGravatarOAuth2Client,
 } from 'calypso/lib/oauth2-clients';
-import isPassportRedirect from 'calypso/lib/passport/is-passport-redirect';
 import { login } from 'calypso/lib/paths';
 import { isWebAuthnSupported } from 'calypso/lib/webauthn';
 import VerifyLoginCode from 'calypso/login/magic-login/verify-login-code';
@@ -670,7 +669,6 @@ class Login extends Component {
 				isSocialAboveForm={ isSocialAboveForm }
 				sendMagicLoginLink={ this.retryPasswordlessLogin }
 				isFromAkismet={ this.props.isFromAkismet }
-				isFromPassport={ this.props.isFromPassport }
 				isUserAccountEmailUpdateRedirect={ isUserAccountEmailUpdateRedirect }
 				isSendingEmail={ this.props.isSendingEmail }
 				isSocialFirst={ isSocialFirst } // TODO just not gravatar
@@ -713,7 +711,6 @@ class Login extends Component {
 	render() {
 		const {
 			isFromAkismet,
-			isFromPassport,
 			isJetpack,
 			oauth2Client,
 			locale,
@@ -735,7 +732,6 @@ class Login extends Component {
 				className={ clsx( 'login', {
 					'is-akismet': isFromAkismet,
 					'is-jetpack': isJetpack,
-					'is-passport': isFromPassport,
 					// TODO: Confirm if `is-jetpack-cloud` is needed
 					'is-jetpack-cloud': isJetpackCloudOAuth2Client( oauth2Client ),
 					'is-automattic-for-agencies-flow': isFromAutomatticForAgenciesPlugin,
@@ -798,7 +794,6 @@ export default connect(
 		isFromAkismet: isAkismetRedirect(
 			new URLSearchParams( getRedirectToOriginal( state )?.split( '?' )[ 1 ] ).get( 'back' )
 		),
-		isFromPassport: isPassportRedirect( getRedirectToOriginal( state ) ),
 		isUserAccountEmailUpdateRedirect: getIsUserAccountEmailUpdateRedirect( state ),
 
 		isFromAutomatticForAgenciesPlugin:

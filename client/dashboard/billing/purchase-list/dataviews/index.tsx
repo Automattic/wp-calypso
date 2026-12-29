@@ -8,7 +8,6 @@ import { Link as UILink, Stack } from '@wordpress/ui';
 import { useState } from 'react';
 import akismetIcon from 'calypso/assets/images/icons/akismet-icon.svg';
 import jetpackIcon from 'calypso/assets/images/icons/jetpack-icon.svg';
-import passportIcon from 'calypso/assets/images/icons/passport-icon.svg';
 import { useAuth } from '../../../app/auth';
 import { billingPaymentMethodsRoute } from '../../../app-dotcom/routes/me/billing/payment-methods/route';
 import { billingPurchaseRoute } from '../../../app-dotcom/routes/me/billing/purchases/purchase/route';
@@ -19,7 +18,6 @@ import {
 	isRetryingFailedRenewal,
 	isTransferredOwnership,
 	isAkismetHoldingSitePurchase,
-	isMarketplaceHoldingSitePurchase,
 	isMarketplacePlugin,
 	isStorageUpgrade,
 	isTitanMail,
@@ -133,19 +131,6 @@ function PurchaseItemSiteIcon( { site, purchase }: { site?: Site; purchase: Purc
 				src={ jetpackIcon }
 				alt={ __( 'Jetpack icon' ) }
 				style={ { display: 'block', width: size, height: size, minWidth: size } }
-			/>
-		);
-	}
-
-	if (
-		isMarketplaceHoldingSitePurchase( purchase ) &&
-		purchase.product_slug.startsWith( 'passport' )
-	) {
-		return (
-			<img
-				src={ passportIcon }
-				alt={ __( 'Passport icon' ) }
-				style={ { width: size, height: size, minWidth: size } }
 			/>
 		);
 	}

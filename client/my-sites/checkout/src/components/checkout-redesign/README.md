@@ -24,7 +24,7 @@ ExPlat records exposure when the assignment is fetched, which happens once eligi
 
 Only WordPress.com checkout, in the classic layout and in onboarding's StepContainerV2 layout (`isEligibleForCheckoutRedesign`). Everyone else stays on control:
 
-- Jetpack, Akismet, A4A and Passport checkouts, and siteless Marketplace checkout (a site's cart with a Marketplace product is eligible)
+- Jetpack, Akismet and A4A checkouts, and siteless Marketplace checkout (a site's cart with a Marketplace product is eligible)
 - Gravatar domains
 - gifts
 - renewals

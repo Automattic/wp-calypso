@@ -8,7 +8,6 @@ import A4ALogo from 'calypso/a8c-for-agencies/components/a4a-logo';
 import studioAppLogo from 'calypso/assets/images/icons/studio-app-logo.svg';
 import AkismetLogo from 'calypso/components/akismet-logo';
 import JetpackLogo from 'calypso/components/jetpack-logo';
-import PassportLogo from 'calypso/components/passport-logo';
 import { recordTracksEvent } from 'calypso/lib/analytics/tracks';
 import { isStudioCheckoutPath } from 'calypso/lib/studio/checkout-urls';
 import {
@@ -79,10 +78,6 @@ const CheckoutMasterbar = ( {
 
 		if ( window.location.pathname.startsWith( '/checkout/agency' ) ) {
 			return 'a4a';
-		}
-
-		if ( window.location.pathname.startsWith( '/checkout/passport' ) ) {
-			return 'passport';
 		}
 
 		if ( isStudioCheckoutPath( window.location.pathname ) ) {
@@ -167,8 +162,6 @@ const CheckoutMasterbar = ( {
 				return <JetpackLogo className="masterbar__jetpack-wordmark" full size={ 24 } />;
 			case 'akismet':
 				return <AkismetLogo className="masterbar__akismet-wordmark" />;
-			case 'passport':
-				return <PassportLogo className="masterbar__passport-wordmark" />;
 			case 'studio':
 				return (
 					<span className="masterbar__studio-logo">
@@ -192,7 +185,6 @@ const CheckoutMasterbar = ( {
 				'masterbar--is-jetpack': checkoutType === 'jetpack',
 				'masterbar--is-akismet': checkoutType === 'akismet',
 				'masterbar--is-a4a': checkoutType === 'a4a',
-				'masterbar--is-passport': checkoutType === 'passport',
 				'masterbar--is-studio': checkoutType === 'studio',
 			} ) }
 		>
