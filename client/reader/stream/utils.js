@@ -42,6 +42,15 @@ export function startsNewDay( items, index ) {
 	return previous < 0 || ! sameDay( items[ previous ], item );
 }
 
+/**
+ * Removes comments that were cross-posted from another site. Cross-posted posts stay.
+ * @param {Array} items Stream items.
+ * @returns {Array} The items without cross-posted comments.
+ */
+export function removeCrossPostedComments( items ) {
+	return items.filter( ( item ) => ! item.xPostMetadata?.commentURL );
+}
+
 export function sameXPost( postKey1, postKey2 ) {
 	return (
 		postKey1 &&

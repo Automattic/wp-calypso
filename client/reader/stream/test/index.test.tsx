@@ -190,6 +190,8 @@ interface ApiPost {
 	i_like?: boolean;
 	like_count?: number;
 	railcar?: Record< string, unknown >;
+	tags?: Record< string, unknown >;
+	metadata?: Array< { key: string; value: string } >;
 }
 
 function apiPost( id: number, overrides: Partial< ApiPost > = {} ): ApiPost {
@@ -363,6 +365,36 @@ describe( 'Stream — render states', () => {
 		renderStream( { streamKey: 'feed:1' } );
 		await waitFor( () => expect( screen.getByTestId( 'post-10' ) ).toBeVisible() );
 		expect( dayHeadings() ).toEqual( [] );
+	} );
+
+	const crossPost = ( originalUrl: string ) => ( {
+		tags: { 'p2-xpost': {} },
+		metadata: [ { key: '_xpost_original_permalink', value: originalUrl } ],
+	} );
+
+	it( 'leaves out cross-posted comments in the Compact view only', async () => {
+		const posts = [
+			apiPost( 12, {
+				date: '2026-04-12T12:00:00',
+				...crossPost( 'https://a.example.com/post/#comment-5' ),
+			} ),
+			apiPost( 11, {
+				date: '2026-04-11T12:00:00',
+				...crossPost( 'https://a.example.com/another-post/' ),
+			} ),
+			apiPost( 10, { date: '2026-04-10T12:00:00' } ),
+		];
+		mockFeedEndpoint( posts );
+		const { unmount } = renderStream( { streamKey: 'feed:1' }, compactState );
+		await waitFor( () => expect( screen.getByTestId( 'post-10' ) ).toBeVisible() );
+		expect( screen.getByTestId( 'post-11' ) ).toBeVisible();
+		expect( screen.queryByTestId( 'post-12' ) ).not.toBeInTheDocument();
+		expect( dayHeadings() ).toEqual( [ 'April 11, 2026', 'April 10, 2026' ] );
+		unmount();
+
+		mockFeedEndpoint( posts );
+		renderStream( { streamKey: 'feed:1' } );
+		await waitFor( () => expect( screen.getByTestId( 'post-12' ) ).toBeVisible() );
 	} );
 
 	it( 'has no day headings in a stream that is not in order of publish date', async () => {

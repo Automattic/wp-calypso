@@ -59,6 +59,7 @@ import {
 	injectCustomBlock,
 	injectPrompts,
 	injectRecommendations,
+	removeCrossPostedComments,
 	startsNewDay,
 } from './utils';
 // minimal size for the two-column layout to show without cut off
@@ -705,7 +706,13 @@ class ReaderStream extends Component {
 			isRequesting = true;
 		}
 
-		const hasNoPosts = this.isMounted && items.length === 0 && ! isRequesting && ! this.props.error;
+		const hasNoPosts =
+			this.isMounted &&
+			items.length === 0 &&
+			! isRequesting &&
+			! this.props.error &&
+			// Compact hides some items, so an empty list may still have posts on its next page.
+			( lastPage || this.props.view !== 'compact' );
 
 		const streamType = getStreamType( streamKey );
 
@@ -877,7 +884,9 @@ function getStreamKey( state, streamKey ) {
 
 const withStreamPosts = ( WrappedComponent ) =>
 	function StreamPostsContainer( props ) {
-		const { view } = useReaderView();
+		const { view: selectedView } = useReaderView();
+		// Previews of a feed keep their own small cards.
+		const view = props.useCompactCards ? 'summary' : selectedView;
 		const { count: followsCount } = useSiteSubscriptions();
 		const streamPostsQuery = useInfiniteStream( {
 			streamKey: props.streamKey,
@@ -901,6 +910,14 @@ const withStreamPosts = ( WrappedComponent ) =>
 		useStreamRenderAnalytics( recsStreamPostsQuery.pages, props.recsStreamKey );
 		useStreamErrorReporting( streamPostsQuery.error, props.streamKey );
 
+		// Compact rows are too brief to tell a comment from a post.
+		const hideComments = view === 'compact';
+		const streamItems = React.useMemo(
+			() =>
+				hideComments ? removeCrossPostedComments( streamPostsQuery.items ) : streamPostsQuery.items,
+			[ hideComments, streamPostsQuery.items ]
+		);
+
 		// Depend on presence, not identity: the block is a JSX element and would
 		// otherwise rebuild the item list on every parent render.
 		const hasInStreamBlock = !! props.inStreamBlock;
@@ -908,11 +925,11 @@ const withStreamPosts = ( WrappedComponent ) =>
 			const withRecommendations =
 				props.recsStreamKey && recsStreamPostsQuery.items.length > 0
 					? injectRecommendations(
-							streamPostsQuery.items,
+							streamItems,
 							recsStreamPostsQuery.items,
 							getDistanceBetweenRecs( followsCount )
 						)
-					: streamPostsQuery.items;
+					: streamItems;
 
 			const withPrompts = injectPrompts(
 				withRecommendations,
@@ -928,7 +945,7 @@ const withStreamPosts = ( WrappedComponent ) =>
 			props.inStreamBlockPosition,
 			props.recsStreamKey,
 			recsStreamPostsQuery.items,
-			streamPostsQuery.items,
+			streamItems,
 		] );
 
 		const streamType = getStreamType( props.streamKey ?? '' );
@@ -948,6 +965,7 @@ const withStreamPosts = ( WrappedComponent ) =>
 			localeSlug: props.localeSlug,
 			startDate: props.startDate,
 			shouldPoll,
+			hideComments,
 			items: streamPostsQuery.items,
 		} );
 
@@ -985,7 +1003,7 @@ const withStreamPosts = ( WrappedComponent ) =>
 			localeSlug: props.localeSlug,
 			feedId: props.selectedFeedId,
 			startDate: props.startDate,
-			items: streamPostsQuery.items,
+			items: streamItems,
 		} );
 
 		// `<Stream>` reads the selected post body for keyboard actions from the
@@ -999,8 +1017,7 @@ const withStreamPosts = ( WrappedComponent ) =>
 		return (
 			<WrappedComponent
 				{ ...props }
-				// Previews of a feed keep their own small cards.
-				view={ props.useCompactCards ? 'summary' : view }
+				view={ view }
 				items={ items }
 				lastPage={ streamPostsQuery.lastPage }
 				followsCount={ followsCount }
