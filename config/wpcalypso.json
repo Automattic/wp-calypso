@@ -54,6 +54,7 @@
 		"design-picker/use-assembler-styles": true,
 		"dev/account-settings-helper": true,
 		"dev/auth-helper": true,
+		"dev/blackbox-helper": true,
 		"dev/preferences-helper": true,
 		"dev/store-sandbox-helper": true,
 		"difm-offer/force-treatment": false,
