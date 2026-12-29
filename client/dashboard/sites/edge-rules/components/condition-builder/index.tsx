@@ -40,7 +40,7 @@ interface ConditionBuilderProps {
 	 */
 	minConditions?: number;
 	/**
-	 * Whether the rule takes condition groups, which `starts with one of` needs.
+	 * Whether the rule takes condition groups, which the `one of` operators for text need.
 	 */
 	allowGroups?: boolean;
 	onChange: ( conditions: ConditionDraft[] ) => void;

@@ -3,13 +3,14 @@
  */
 
 import { ReaderUser, UserSitesResponse } from '@automattic/api-core';
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen } from '@testing-library/react';
+import { QueryClient } from '@tanstack/react-query';
+import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import nock from 'nock';
 import { ComponentProps } from 'react';
 import { vi } from 'vitest';
 import UserAvatar from 'calypso/blocks/user-avatar';
+import { renderWithProvider } from 'calypso/test-helpers/testing-library';
 import UserProfileHeader from '../index';
 
 vi.mock( 'calypso/blocks/user-avatar', () => ( {
@@ -94,7 +95,10 @@ describe( 'UserProfileHeader', () => {
 	} );
 
 	function renderWithClient( ui: React.ReactNode ) {
-		return render( <QueryClientProvider client={ queryClient }>{ ui }</QueryClientProvider> );
+		return renderWithProvider( ui, {
+			initialState: { currentUser: { id: 1 } },
+			queryClient,
+		} );
 	}
 
 	function nockGetUserSites( userId: number, response: UserSitesResponse ) {
@@ -110,6 +114,15 @@ describe( 'UserProfileHeader', () => {
 		const avatar = screen.getByTestId( 'user-avatar' );
 		expect( avatar ).toBeVisible();
 		expect( avatar ).toHaveAttribute( 'data-user-id', defaultUser.ID?.toString() );
+	} );
+
+	test( 'should offer the view menu on the Posts tab only', () => {
+		const { unmount } = renderWithClient( <UserProfileHeader user={ defaultUser } view="posts" /> );
+		expect( screen.getByRole( 'button', { name: 'View options' } ) ).toBeVisible();
+		unmount();
+
+		renderWithClient( <UserProfileHeader user={ defaultUser } view="lists" /> );
+		expect( screen.queryByRole( 'button', { name: 'View options' } ) ).not.toBeInTheDocument();
 	} );
 
 	test( 'should render the user display name', () => {
@@ -315,12 +328,7 @@ describe( 'UserProfileHeader', () => {
 
 		// Re-render with slightly different bio to trigger useLayoutEffect
 		rerender(
-			<QueryClientProvider client={ queryClient }>
-				<UserProfileHeader
-					user={ { ...userWithLongBio, description: longBio + '.' } }
-					view="posts"
-				/>
-			</QueryClientProvider>
+			<UserProfileHeader user={ { ...userWithLongBio, description: longBio + '.' } } view="posts" />
 		);
 
 		const showMoreButton = screen.getByText( /show more/i );

@@ -6,7 +6,7 @@ import { Children, isValidElement, useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useOdieAssistantContext } from '../../context';
 import { uriTransformer } from './uri-transformer';
-import { isOnWooCommerceCom } from './utils/is-woocommerce-com-link';
+import { isOnWooCommerceCom, isWooDocForArticleView } from './utils/is-woocommerce-com-link';
 
 // This component will be extended in the future to support other types of links.
 // For now, it only supports prompt:// links. But in the future might be more protocols like:
@@ -33,7 +33,8 @@ const CustomALink = ( {
 	const wrapsImage = Children.toArray( children ).some(
 		( child ) => isValidElement( child ) && child.type === 'img'
 	);
-	const isSupportArticleLink = isThisASupportArticleLink( transformedHref );
+	const isWooDoc = isWooDocForArticleView( transformedHref );
+	const isSupportArticleLink = isWooDoc || isThisASupportArticleLink( transformedHref );
 	// On WooCommerce.com, a link that opens in the same tab replaces the page the chat is on, so web
 	// links open in a new tab there. Support articles keep the article view.
 	const opensInNewTab =
@@ -64,7 +65,9 @@ const CustomALink = ( {
 				onClick={ ( e ) => {
 					// Open support article links in the Help Center.
 					if ( isSupportArticleLink ) {
-						navigate( `/post?link=${ transformedHref }` );
+						// Encoded, so the article view gets the section a Woo doc link points to.
+						const articleLink = isWooDoc ? encodeURIComponent( transformedHref ) : transformedHref;
+						navigate( `/post?link=${ articleLink }` );
 						e.preventDefault();
 					}
 					trackEvent( 'chat_message_action_click', {

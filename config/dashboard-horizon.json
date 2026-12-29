@@ -26,7 +26,6 @@
 		"dark-mode": true,
 		"dashboard/account-recovery-interstitial": false,
 		"dashboard/dark-mode-rollout": true,
-		"dashboard/plans": true,
 		"dashboard/wp-beta-program": true,
 		"dev/auth-helper": true,
 		"dev/preferences-helper": true,
