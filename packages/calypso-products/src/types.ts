@@ -83,11 +83,16 @@ export type Feature = string;
 
 export type FeatureObject = {
 	getSlug: () => string;
-	getTitle: ( params?: { domainName?: string; isExperimentVariant?: boolean } ) => TranslateResult;
+	getTitle: ( params?: {
+		domainName?: string;
+		formattedPrice?: string;
+		isExperimentVariant?: boolean;
+	} ) => TranslateResult;
 	getAlternativeTitle?: () => TranslateResult;
 	getHeader?: () => TranslateResult;
 	getDescription?: ( params?: {
 		domainName?: string;
+		formattedPrice?: string;
 		isExperimentVariant?: boolean;
 	} ) => TranslateResult;
 	getStoreSlug?: () => string;

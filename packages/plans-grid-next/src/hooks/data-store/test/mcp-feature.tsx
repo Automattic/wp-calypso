@@ -19,8 +19,9 @@ import {
 	getFeaturesList,
 	getPlanFeaturesGroupedForComparisonGrid,
 } from '@automattic/calypso-products';
-import { setGeoLocation } from '@automattic/number-formatters';
+import { setGeoLocation, setLocale } from '@automattic/number-formatters';
 import { renderHook } from '@testing-library/react';
+import i18n from 'i18n-calypso';
 import { withAdCreditCurrency } from '../../../lib/get-plan-features-object';
 import usePlanFeaturesForGridPlans from '../use-plan-features-for-grid-plans';
 import useRestructuredPlanFeaturesForComparisonGrid from '../use-restructured-plan-features-for-comparison-grid';
@@ -150,7 +151,35 @@ describe( 'staging site now that dev tools are on all paid plans', () => {
 } );
 
 describe( 'Blaze ad credits', () => {
-	afterEach( () => setGeoLocation( '' ) );
+	afterEach( () => {
+		setGeoLocation( '' );
+		setLocale( 'en' );
+		i18n.setLocale( { '': { localeSlug: 'en' } } );
+	} );
+
+	it( 'keeps existing translations until the amount placeholders are translated', () => {
+		i18n.setLocale( {
+			'': { localeSlug: 'fr' },
+			'$200 in ad credits': [ '200 $ de crédits publicitaires' ],
+			'Free advertising credits worth $200': [ '200 $ de crédits publicitaires inclus' ],
+		} );
+		const card = cardFeatures( PLAN_BUSINESS, false, 'EUR' ).find(
+			( item ) => item.getSlug() === FEATURE_BLAZE_AD_CREDITS
+		);
+		expect( card?.getTitle() ).toBe( '200 $ de crédits publicitaires' );
+		expect(
+			getFeaturesList()[ FEATURE_BLAZE_AD_CREDITS ].getTitle( { isExperimentVariant: true } )
+		).toBe( '200 $ de crédits publicitaires inclus' );
+	} );
+
+	it( 'keeps the currency after the amount when the locale requires it', () => {
+		setLocale( 'fr' );
+		setGeoLocation( 'AU' );
+		const feature = cardFeatures( PLAN_BUSINESS, false, 'EUR' ).find(
+			( item ) => item.getSlug() === FEATURE_BLAZE_AD_CREDITS
+		);
+		expect( feature?.getTitle() ).toBe( '200\u00a0US$ in ad credits' );
+	} );
 
 	it( 'identifies US dollars beside euro prices even in the US', () => {
 		setGeoLocation( 'US' );

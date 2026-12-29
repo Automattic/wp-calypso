@@ -1,7 +1,7 @@
 import { isEnabled } from '@automattic/calypso-config';
 import { MaterialIcon, ExternalLink } from '@automattic/components';
 import { localizeUrl } from '@automattic/i18n-utils';
-import { formatNumber } from '@automattic/number-formatters';
+import { formatCurrency, formatNumber } from '@automattic/number-formatters';
 import { DOMAIN_PRICING_AND_AVAILABLE_TLDS } from '@automattic/urls';
 import i18n from 'i18n-calypso';
 import { MemoExoticComponent } from 'react';
@@ -3356,16 +3356,59 @@ const FEATURES_LIST: FeatureList = {
 	},
 	[ FEATURE_BLAZE_AD_CREDITS ]: {
 		getSlug: () => FEATURE_BLAZE_AD_CREDITS,
-		getTitle: ( params ) =>
-			params?.isExperimentVariant
-				? i18n.translate( 'Free advertising credits worth $200' )
-				: i18n.translate( 'Blaze - Free ad credits ($200)' ),
-		getDescription: ( params ) =>
-			params?.isExperimentVariant
-				? i18n.translate( 'Promote your content with Blaze ads.' )
-				: i18n.translate(
-						'Promote your content across millions of sites with $200 in free Blaze ad credits.'
-					),
+		getTitle: ( params ) => {
+			const amount = params?.formattedPrice ?? formatCurrency( 200, 'USD', { stripZeros: true } );
+			if ( params?.isExperimentVariant ) {
+				if (
+					! i18n.hasTranslation( 'Free advertising credits worth %(amount)s' ) &&
+					i18n.hasTranslation( 'Free advertising credits worth $200' )
+				) {
+					return i18n.translate( 'Free advertising credits worth $200' );
+				}
+				return i18n.translate( 'Free advertising credits worth %(amount)s', {
+					args: { amount },
+					comment:
+						'%(amount)s is the ad credit value in US dollars, including the currency symbol, e.g. US$200.',
+				} );
+			}
+			if (
+				! i18n.hasTranslation( 'Blaze - Free ad credits (%(amount)s)' ) &&
+				i18n.hasTranslation( 'Blaze - Free ad credits ($200)' )
+			) {
+				return i18n.translate( 'Blaze - Free ad credits ($200)' );
+			}
+			return i18n.translate( 'Blaze - Free ad credits (%(amount)s)', {
+				args: { amount },
+				comment:
+					'%(amount)s is the ad credit value in US dollars, including the currency symbol, e.g. US$200.',
+			} );
+		},
+		getDescription: ( params ) => {
+			if ( params?.isExperimentVariant ) {
+				return i18n.translate( 'Promote your content with Blaze ads.' );
+			}
+			if (
+				! i18n.hasTranslation(
+					'Promote your content across millions of sites with %(amount)s in free Blaze ad credits.'
+				) &&
+				i18n.hasTranslation(
+					'Promote your content across millions of sites with $200 in free Blaze ad credits.'
+				)
+			) {
+				return i18n.translate(
+					'Promote your content across millions of sites with $200 in free Blaze ad credits.'
+				);
+			}
+			const amount = params?.formattedPrice ?? formatCurrency( 200, 'USD', { stripZeros: true } );
+			return i18n.translate(
+				'Promote your content across millions of sites with %(amount)s in free Blaze ad credits.',
+				{
+					args: { amount },
+					comment:
+						'%(amount)s is the ad credit value in US dollars, including the currency symbol, e.g. US$200.',
+				}
+			);
+		},
 	},
 
 	[ FEATURE_UNLIMITED_ENTITIES ]: {

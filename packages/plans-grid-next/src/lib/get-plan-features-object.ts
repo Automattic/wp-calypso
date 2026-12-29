@@ -46,19 +46,20 @@ export function withAdCreditCurrency(
 	const otherCurrency = plans.some(
 		( { pricing } ) => pricing?.currencyCode && pricing.currencyCode !== 'USD'
 	);
-	const identifyUSD = ( text: ReturnType< FeatureObject[ 'getTitle' ] > ) => {
-		if ( typeof text !== 'string' || /\bUSD?\b/.test( text ) ) {
-			return text;
-		}
-		return otherCurrency || formatCurrency( 1, 'USD' ).includes( 'US' )
-			? text.replace( '$', 'US$' )
-			: text;
+	if ( ! otherCurrency ) {
+		return feature;
+	}
+
+	const price = () => {
+		const amount = formatCurrency( 200, 'USD', { stripZeros: true } );
+		return amount.includes( 'US' ) ? amount : amount.replace( '$', 'US$' );
 	};
 
 	return {
 		...feature,
-		getTitle: ( params ) => identifyUSD( feature.getTitle( params ) ),
+		getTitle: ( params ) => feature.getTitle( { ...params, formattedPrice: price() } ),
 		getDescription:
-			feature.getDescription && ( ( params ) => identifyUSD( feature.getDescription!( params ) ) ),
+			feature.getDescription &&
+			( ( params ) => feature.getDescription!( { ...params, formattedPrice: price() } ) ),
 	};
 }
