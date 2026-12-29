@@ -16,7 +16,7 @@ import plugin from '../../..';
 // Tests
 //------------------------------------------------------------------------------
 
-/* eslint-disable wpcalypso/no-token-fallback-values */
+/* eslint-disable wpcalypso/no-token-fallback-values, @wordpress/no-ds-tokens, @wordpress/no-unknown-ds-tokens */
 
 const error = ( token ) => ( { messageId: 'noFallback', data: { token } } );
 

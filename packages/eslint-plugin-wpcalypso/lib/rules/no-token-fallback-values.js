@@ -5,6 +5,8 @@
  * See LICENSE.md file in root directory for full license.
  */
 
+/* eslint-disable @wordpress/no-ds-tokens */
+
 //------------------------------------------------------------------------------
 // Rule Definition
 //------------------------------------------------------------------------------
