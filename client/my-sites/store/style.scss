@@ -1,38 +1,38 @@
-@import 'calypso/assets/stylesheets/shared/functions/z-index';
+@import "calypso/assets/stylesheets/shared/functions/z-index";
 
-@import '@automattic/typography/styles/variables';
-@import 'calypso/assets/stylesheets/shared/mixins/breakpoints';
-@import 'calypso/my-sites/stats/modernized-tooltip-styles';
-@import 'calypso/my-sites/stats/modernized-layout-styles';
-@import 'calypso/my-sites/stats/interactive-colors';
-@import '@automattic/calypso-color-schemes/src/__wp-base-styles/admin-theme-colors';
+@import "@automattic/typography/styles/variables";
+@import "calypso/assets/stylesheets/shared/mixins/breakpoints";
+@import "calypso/my-sites/stats/modernized-tooltip-styles";
+@import "calypso/my-sites/stats/modernized-layout-styles";
+@import "calypso/my-sites/stats/interactive-colors";
+@import "@automattic/calypso-color-schemes/src/__wp-base-styles/admin-theme-colors";
 
 // Store Stats reuses the Stats chart and controls, so it follows the same admin theme colour. It has its own roots rather than .stats-main, hence the separate include. `.woocommerce` is the one class all of them share — the main page mounts as `store-stats woocommerce`, the Products/Categories/Coupons views as `store-stats__list-view woocommerce` — so it is the root that both sets the token and reads it.
-@include wp-admin-theme-colors( '.woocommerce', '.is-section-woocommerce' );
+@include wp-admin-theme-colors(".woocommerce", ".is-section-woocommerce");
 
 .is-section-woocommerce .woocommerce {
 	@include stats-interactive-colors;
 }
 
 .woocommerce {
-	@import 'app/store-stats/store-stats-chart/style';
-	@import 'app/store-stats/store-stats-module/style';
-	@import 'app/store-stats/store-stats-widget-list/style';
-	@import 'app/store-stats/style';
+	@import "app/store-stats/store-stats-chart/style";
+	@import "app/store-stats/store-stats-module/style";
+	@import "app/store-stats/store-stats-widget-list/style";
+	@import "app/store-stats/style";
 
-	@import 'components/delta/style';
-	@import 'components/sparkline/style';
-	@import 'components/table/style';
+	@import "components/delta/style";
+	@import "components/sparkline/style";
+	@import "components/table/style";
 
 	.main {
 		padding-top: 72px;
 
-		@include breakpoint-deprecated( '>660px' ) {
+		@include breakpoint-deprecated( ">660px" ) {
 			padding-top: 35px;
 		}
 	}
 
-	@include breakpoint-deprecated( '>660px' ) {
+	@include breakpoint-deprecated( ">660px" ) {
 		&.store-stats {
 			.stats-navigation .section-nav {
 				margin-top: 0;
@@ -44,9 +44,9 @@
 .is-section-woocommerce {
 	// overwrite notice styles due to sticky bar
 	.global-notices {
-		z-index: z-index( 'root', '.is-section-woocommerce .global-notices' );
+		z-index: z-index("root", ".is-section-woocommerce .global-notices");
 
-		@include breakpoint-deprecated( '>660px' ) {
+		@include breakpoint-deprecated( ">660px" ) {
 			top: 115px;
 		}
 	}
@@ -55,7 +55,7 @@
 		margin: 35px 200px 0 0;
 		max-width: initial;
 
-		@include breakpoint-deprecated( '<660px' ) {
+		@include breakpoint-deprecated( "<660px" ) {
 			margin: 0;
 		}
 	}
