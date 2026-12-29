@@ -28,6 +28,8 @@ interface Props {
 	onInputChange?: OnInputChange;
 	onInputEnter: OnInputEnter;
 	placeholder?: string;
+	/** Shown after the importer list link. */
+	secondaryLink?: ReactNode;
 	skipInitialChecking?: boolean;
 }
 const CaptureInput: FunctionComponent< Props > = ( props ) => {
@@ -44,6 +46,7 @@ const CaptureInput: FunctionComponent< Props > = ( props ) => {
 		hideImporterListLink = false,
 		initialUrl,
 		nextLabelText,
+		secondaryLink,
 	} = props;
 
 	const translate = useTranslate();
@@ -180,6 +183,7 @@ const CaptureInput: FunctionComponent< Props > = ( props ) => {
 							} ),
 						}
 					) }
+				{ secondaryLink }
 			</div>
 		</form>
 	);

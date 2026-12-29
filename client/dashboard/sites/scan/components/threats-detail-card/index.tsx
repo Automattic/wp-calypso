@@ -1,6 +1,7 @@
-import { Icon, __experimentalText as Text } from '@wordpress/components';
+import { Icon } from '@wordpress/components';
 import { Stack } from '@wordpress/ui';
 import { Card, CardBody, CardDivider } from '../../../../components/card';
+import { Text } from '../../../../components/text';
 import { getThreatIcon } from '../../utils';
 import { SeverityBadge } from '../severity-badge';
 import type { Threat } from '@automattic/api-core';
@@ -17,8 +18,8 @@ export function ThreatsDetailCard( { threats }: { threats: Threat[] } ) {
 						style={ { flexShrink: 0 } }
 					/>
 					<Stack direction="column" gap="xs" justify="flex-start" wrap="wrap">
-						<Text weight={ 500 }>{ threat.title }</Text>
-						<Text variant="muted">
+						<Text variant="heading-md">{ threat.title }</Text>
+						<Text tone="muted">
 							{ threats.length > 1 ? threat.fix_description : threat.vulnerability_description }
 						</Text>
 					</Stack>

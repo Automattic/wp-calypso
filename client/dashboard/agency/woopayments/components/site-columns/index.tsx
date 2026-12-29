@@ -2,7 +2,6 @@ import { localizeUrl } from '@automattic/i18n-utils';
 import { formatCurrency } from '@automattic/number-formatters';
 import {
 	__experimentalDropdownContentWrapper as DropdownContentWrapper,
-	__experimentalText as Text,
 	Button,
 	Dropdown,
 } from '@wordpress/components';
@@ -10,13 +9,14 @@ import { __ } from '@wordpress/i18n';
 import { info } from '@wordpress/icons';
 import { Badge, Stack } from '@wordpress/ui';
 import { memo, ComponentProps } from 'react';
+import { Text } from '../../../../components/text';
 import { urlToSlug } from '../../../../utils/url';
 import type { RecordTracksEvent } from '../../types';
 import type { WooPaymentsData } from '@automattic/api-core';
 
 import './style.scss';
 
-const EmptyValueIndicator = () => <Text variant="muted">&mdash;</Text>;
+const EmptyValueIndicator = () => <Text tone="muted">&mdash;</Text>;
 
 interface IneligibleReasonInfo {
 	message: string;

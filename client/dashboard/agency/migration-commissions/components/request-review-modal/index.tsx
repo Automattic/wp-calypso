@@ -4,11 +4,12 @@ import {
 	requestMigrationReverificationMutation,
 } from '@automattic/api-queries';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { Button, Modal, TextareaControl, __experimentalText as Text } from '@wordpress/components';
+import { Button, Modal, TextareaControl } from '@wordpress/components';
 import { createInterpolateElement } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
 import { Stack } from '@wordpress/ui';
 import { useState } from 'react';
+import { Text } from '../../../../components/text';
 import type { RecordTracksEvent, ShowSuccessNotice, TaggedSite } from '../../types';
 
 export default function RequestReviewModal( {

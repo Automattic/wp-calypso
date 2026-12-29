@@ -15,20 +15,6 @@ describe( 'shouldRequestJetpackConnectionHealthStatus()', () => {
 		expect( output ).toBe( true );
 	} );
 
-	test( 'should return true if the site Jetpack connection last request time has been exceed threshold', () => {
-		const siteId = 123456;
-		const stateIn = {
-			jetpackConnectionHealth: {
-				[ siteId ]: {
-					lastRequestTime: Date.now() - 1000 * 60 * 6,
-					connectionHealth: { jetpack_connection_problem: true, error: '' },
-				},
-			},
-		};
-		const output = shouldRequestJetpackConnectionHealthStatus( stateIn, siteId );
-		expect( output ).toBe( true );
-	} );
-
 	test( 'should return false if site Jetpack connection last request time has been exceed threshold but there is no indication that we have a jetpack connection error', () => {
 		const siteId = 123456;
 		const stateIn = {

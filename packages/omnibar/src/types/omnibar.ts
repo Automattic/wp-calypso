@@ -45,5 +45,6 @@ export interface OmnibarNodes {
 export interface OmnibarProps {
 	nodes: OmnibarNodes;
 	onClickResponsiveMenu?: () => void;
+	onClickLink?: ( event: React.MouseEvent, node: OmnibarNode ) => void;
 	className?: string;
 }

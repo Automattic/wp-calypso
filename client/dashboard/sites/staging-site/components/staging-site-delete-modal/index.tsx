@@ -5,13 +5,14 @@ import {
 } from '@automattic/api-queries';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
-import { __experimentalText as Text, Button, Modal } from '@wordpress/components';
+import { Button, Modal } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
 import { Stack } from '@wordpress/ui';
 import { useAnalytics } from '../../../../app/analytics';
 import { withSnackbar } from '../../../../app/snackbars/with-snackbar';
 import { ButtonStack } from '../../../../components/button-stack';
 import Notice from '../../../../components/notice';
+import { Text } from '../../../../components/text';
 import { getProductionSiteId, isStagingSiteSyncing } from '../../utils';
 import type { Site } from '@automattic/api-core';
 
@@ -81,7 +82,7 @@ export default function StagingSiteDeleteModal( {
 						</Text>
 					</Notice>
 				) }
-				<Text as="p">
+				<Text render={ <p /> }>
 					{ __(
 						'Are you sure you want to delete this staging site? This action cannot be undone and will permanently remove all staging site content.'
 					) }

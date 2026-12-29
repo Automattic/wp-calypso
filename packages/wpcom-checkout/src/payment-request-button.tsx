@@ -1,7 +1,6 @@
 import { Button, useFormStatus, FormStatus } from '@automattic/composite-checkout';
 import styled from '@emotion/styled';
 import { useI18n } from '@wordpress/react-i18n';
-import PropTypes from 'prop-types';
 import { MouseEvent } from 'react';
 import { GooglePayMark } from './google-pay-mark';
 import type { PaymentRequest } from '@stripe/stripe-js';
@@ -68,13 +67,6 @@ export default function PaymentRequestButton( {
 		</Button>
 	);
 }
-
-PaymentRequestButton.propTypes = {
-	paymentRequest: PropTypes.object,
-	paymentType: PropTypes.string.isRequired,
-	disabled: PropTypes.bool,
-	disabledReason: PropTypes.string,
-};
 
 interface PaymentRequestButtonProps {
 	paymentRequest?: PaymentRequest | null;

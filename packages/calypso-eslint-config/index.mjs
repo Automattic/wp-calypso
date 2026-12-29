@@ -388,6 +388,7 @@ function build( rootDir ) {
 				'**/test/**',
 				'**/webpack.config.js',
 				'**/eslint.config.mjs',
+				'vitest.config.mjs',
 				'.agents/**',
 			],
 		},

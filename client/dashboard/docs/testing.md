@@ -94,5 +94,5 @@ Don't:
 ## Traps
 
 - **Creating your own `QueryClient`:** set `staleTime: Infinity`. Otherwise, on a slow run, the component can request the same data twice, and the second request has no mock.
-- **Rendering a screen that reads data with `useSuspenseQuery`:** use `await renderLoaded()`, as the [Domains test](../app-dotcom/routes/domains/test/index.test.tsx) does. With `render()`, the screen suspends, and React holds back what replaces a loading fallback for 300 ms, so every test waits that long. Use `render()` to test a loading state.
+- **Rendering a component that reads data with `useSuspenseQuery`, itself or in a child:** to test what shows after the data loads, use `await renderLoaded()`, as the [Domains test](../app-dotcom/routes/domains/test/index.test.tsx) does. With `render()`, the component suspends, and React holds back what replaces a loading fallback for 300 ms, so every test waits that long. Use `render()` for anything else, such as a loading state or a change to the URL.
 - **Checking the URL after `router.history.push()`:** use `router.history.location.search`. `window.location` updates a moment later, so you could be checking the old URL.

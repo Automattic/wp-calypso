@@ -1,4 +1,5 @@
-const parse = ( url: unknown ): URL | null => {
+/** `null` for what is not a url. */
+export const parseUrl = ( url: unknown ): URL | null => {
 	if ( typeof url !== 'string' || ! url.trim() ) {
 		return null;
 	}
@@ -20,14 +21,14 @@ const pageKey = ( { origin, pathname, search }: URL ): string =>
  * what is not a url.
  */
 export const urlKey = ( url: unknown ): string | null => {
-	const parsed = parse( url );
+	const parsed = parseUrl( url );
 
 	return parsed && pageKey( parsed ) + parsed.hash;
 };
 
 /** Whether two links point at the same page. The fragment does not count. */
 export const sameUrl = ( a: unknown, b: unknown ): boolean => {
-	const [ x, y ] = [ parse( a ), parse( b ) ];
+	const [ x, y ] = [ parseUrl( a ), parseUrl( b ) ];
 
 	return !! x && !! y && pageKey( x ) === pageKey( y );
 };

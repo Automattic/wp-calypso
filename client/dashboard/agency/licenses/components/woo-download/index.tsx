@@ -48,7 +48,7 @@ function WooDownloadStep( { licenseKey, productName, siteUrl }: WooDownloadReque
 					__(
 						'<product /> has been assigned to <site />, but more action is required. Download the extension, then upload and activate it on the site.'
 					),
-					{ product: <>{ productName }</>, site: <Text weight={ 600 }>{ siteUrl }</Text> }
+					{ product: <>{ productName }</>, site: <Text variant="heading-md">{ siteUrl }</Text> }
 				) }
 			</Text>
 			<ClipboardInputControl

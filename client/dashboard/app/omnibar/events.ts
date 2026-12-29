@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import type { OmnibarNode } from '@automattic/omnibar';
 
 type Listener< T = void > = ( payload: T ) => void;
 
@@ -24,6 +25,7 @@ export const omnibarEvents = {
 	notificationsUnseenCount: createOmnibarEvent< number >(),
 	notificationsOpen: createOmnibarEvent< boolean >(),
 	notificationsSubscriberReceived: createOmnibarEvent(),
+	linkClick: createOmnibarEvent< { event: React.MouseEvent; node: OmnibarNode } >(),
 };
 
 type OmnibarEvents = typeof omnibarEvents;

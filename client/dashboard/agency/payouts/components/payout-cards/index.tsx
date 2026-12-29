@@ -1,9 +1,10 @@
 import { formatCurrency } from '@automattic/number-formatters';
-import { __experimentalText as Text, __experimentalVStack as VStack } from '@wordpress/components';
+import { __experimentalVStack as VStack } from '@wordpress/components';
 import { __, sprintf } from '@wordpress/i18n';
 import { Stack } from '@wordpress/ui';
 import ConsolidatedStatCard from '../../../../components/consolidated-stat-card';
 import InlineSupportLink from '../../../../components/inline-support-link';
+import { Text } from '../../../../components/text';
 import { formatDate } from '../../../../utils/datetime';
 import useGetPayoutData from '../../hooks/use-payout-data';
 
@@ -51,7 +52,7 @@ function PayoutAmount( {
 
 					<VStack spacing={ 0.5 }>
 						<Text>{ __( 'Payout range:' ) }</Text>
-						<Text weight={ 600 }>{ activityWindow }</Text>
+						<Text variant="heading-md">{ activityWindow }</Text>
 						{ handleHalfQuarter && (
 							<Text>
 								{ sprintf(
@@ -68,7 +69,7 @@ function PayoutAmount( {
 
 					<VStack spacing={ 0.5 }>
 						<Text>{ __( 'Payout date:' ) }</Text>
-						<Text weight={ 600 }>{ payoutDate }*</Text>
+						<Text variant="heading-md">{ payoutDate }*</Text>
 					</VStack>
 
 					<Text>

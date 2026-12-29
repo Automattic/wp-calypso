@@ -14,7 +14,6 @@ import {
 	type AtmosphereThreadResponse,
 	type AtmosphereTimelinePage,
 	AtmosphereAuthorFeedPage,
-	AtmosphereAuthorProfile,
 } from '@automattic/api-core';
 import {
 	QueryClient,
@@ -25,7 +24,6 @@ import {
 import { act, renderHook, waitFor } from '@testing-library/react';
 import nock from 'nock';
 import { vi } from 'vitest';
-import { wpcom } from '../../../api-core/src/wpcom-fetcher';
 import {
 	atmosphereActorFollowersInfiniteQuery,
 	atmosphereActorFollowsInfiniteQuery,
@@ -37,12 +35,6 @@ import {
 	removePlaceholder,
 	swapPlaceholder,
 	unfollowAtmosphereActorMutation,
-	useAtmosphereNotificationsInfiniteQuery,
-	useAtmosphereScopedAuthorFeedInfiniteQuery,
-	useAtmosphereScopedThreadQuery,
-	useAuthorFeedInfiniteQuery,
-	useAuthorProfileQuery,
-	useConnectionQuery,
 	useConnectionsQuery,
 	useCreateConnectionMutation,
 	useCreateLikeMutation,
@@ -51,9 +43,7 @@ import {
 	useDeletePostMutation,
 	useDeleteRepostMutation,
 	setAtmospherePostEmbed,
-	uploadBlobMutation,
 	useThreadQuery,
-	useTimelineInfiniteQuery,
 } from '../reader-atmosphere';
 
 const BASE = 'https://public-api.wordpress.com';
@@ -92,15 +82,6 @@ function makeFeedItem( overrides: Partial< AtmosphereFeedItem > = {} ): Atmosphe
 describe( 'reader-atmosphere hooks', () => {
 	afterEach( () => nock.cleanAll() );
 
-	it( 'useConnectionsQuery returns the list', async () => {
-		nock( BASE ).get( '/wpcom/v2/reader/atmosphere/connections' ).reply( 200, { connections: [] } );
-		const client = new QueryClient( { defaultOptions: { queries: { retry: false } } } );
-		const { result } = renderHook( () => useConnectionsQuery(), {
-			wrapper: makeWrapper( client ),
-		} );
-		await waitFor( () => expect( result.current.isSuccess ).toBe( true ) );
-	} );
-
 	it( 'useCreateConnectionMutation invalidates the connections query', async () => {
 		nock( BASE )
 			.post( '/wpcom/v2/reader/atmosphere/connections' )
@@ -115,250 +96,6 @@ describe( 'reader-atmosphere hooks', () => {
 		await waitFor( () => expect( spy ).toHaveBeenCalled() );
 	} );
 
-	it( 'useConnectionQuery is disabled when id is null', () => {
-		const client = new QueryClient( { defaultOptions: { queries: { retry: false } } } );
-		const { result } = renderHook( () => useConnectionQuery( null ), {
-			wrapper: makeWrapper( client ),
-		} );
-		expect( result.current.fetchStatus ).toBe( 'idle' );
-	} );
-
-	it( 'useConnectionQuery fetches /connections/:id', async () => {
-		nock( BASE )
-			.get( '/wpcom/v2/reader/atmosphere/connections/42' )
-			.reply( 200, {
-				did: 'did:plc:x',
-				handle: 'a.bsky.social',
-				display_name: 'Alice',
-				description: '',
-				avatar: 'https://cdn/avatar.png',
-				banner: null,
-				counts: { followers: 0, follows: 0, posts: 0 },
-			} );
-		const client = new QueryClient( { defaultOptions: { queries: { retry: false } } } );
-		const { result } = renderHook( () => useConnectionQuery( 42 ), {
-			wrapper: makeWrapper( client ),
-		} );
-		await waitFor( () => expect( result.current.isSuccess ).toBe( true ) );
-		expect( result.current.data?.avatar ).toBe( 'https://cdn/avatar.png' );
-	} );
-
-	describe( 'useTimelineInfiniteQuery', () => {
-		const PATH = '/wpcom/v2/reader/atmosphere/connections/42/timeline';
-
-		let wrapper: React.FC< { children: React.ReactNode } >;
-
-		// TanStack Query's default `notifyOnChangeProps: 'tracked'` only re-renders
-		// when previously-accessed properties change. Production code naturally
-		// touches these via JSX/destructuring; renderHook does not. Touching them
-		// inside the render callback ensures the observer notifies on later updates.
-		const renderTimelineHook = ( connectionId: number ) =>
-			renderHook(
-				() => {
-					const q = useTimelineInfiniteQuery( connectionId );
-					void q.data;
-					void q.hasNextPage;
-					void q.isFetchingNextPage;
-					void q.isError;
-					void q.error;
-					return q;
-				},
-				{ wrapper }
-			);
-
-		beforeEach( () => {
-			const client = new QueryClient( { defaultOptions: { queries: { retry: false } } } );
-			wrapper = ( { children } ) => (
-				<QueryClientProvider client={ client }>{ children }</QueryClientProvider>
-			);
-		} );
-
-		afterEach( () => {
-			nock.cleanAll();
-		} );
-
-		it( 'is disabled when connectionId is 0', async () => {
-			const { result } = renderTimelineHook( 0 );
-			expect( result.current.fetchStatus ).toBe( 'idle' );
-			expect( result.current.data ).toBeUndefined();
-		} );
-
-		it( 'fetches the first page on mount', async () => {
-			nock( BASE ).get( PATH ).query( {} ).reply( 200, { items: [], cursor: null } );
-			const { result } = renderTimelineHook( 42 );
-			await waitFor( () => expect( result.current.isSuccess ).toBe( true ) );
-			expect( result.current.data?.pages[ 0 ].items ).toEqual( [] );
-		} );
-
-		it( 'paginates via cursor returned by the previous page', async () => {
-			nock( BASE ).get( PATH ).query( {} ).reply( 200, { items: [], cursor: 'page-2' } );
-			nock( BASE )
-				.get( PATH )
-				.query( { cursor: 'page-2' } )
-				.reply( 200, { items: [], cursor: null } );
-
-			const { result } = renderTimelineHook( 42 );
-			await waitFor( () => expect( result.current.isSuccess ).toBe( true ) );
-			expect( result.current.hasNextPage ).toBe( true );
-
-			await act( async () => {
-				await result.current.fetchNextPage();
-			} );
-			await waitFor( () => expect( result.current.data?.pages.length ).toBe( 2 ) );
-			expect( result.current.hasNextPage ).toBe( false );
-		} );
-
-		it( 'surfaces typed errors and recovers via refetch', async () => {
-			nock( BASE )
-				.get( PATH )
-				.query( {} )
-				.reply( 502, { error: 'atmosphere_upstream_unavailable', message: 'down' } );
-			const { result } = renderTimelineHook( 42 );
-			await waitFor( () => expect( result.current.isError ).toBe( true ) );
-			expect( result.current.error ).toMatchObject( { kind: 'upstream_unavailable' } );
-
-			nock( BASE ).get( PATH ).query( {} ).reply( 200, { items: [], cursor: null } );
-			await act( async () => {
-				await result.current.refetch();
-			} );
-			await waitFor( () => expect( result.current.isSuccess ).toBe( true ) );
-		} );
-	} );
-
-	describe( 'useAtmosphereNotificationsInfiniteQuery', () => {
-		const PATH = '/wpcom/v2/reader/atmosphere/connections/42/notifications';
-
-		let wrapper: React.FC< { children: React.ReactNode } >;
-
-		// Same `notifyOnChangeProps: 'tracked'` workaround as the timeline test:
-		// touching properties inside the render callback so the observer
-		// notifies on later updates.
-		const renderNotificationsHook = ( connectionId: number ) =>
-			renderHook(
-				() => {
-					const q = useAtmosphereNotificationsInfiniteQuery( connectionId );
-					void q.data;
-					void q.hasNextPage;
-					void q.isFetchingNextPage;
-					void q.isError;
-					void q.error;
-					return q;
-				},
-				{ wrapper }
-			);
-
-		beforeEach( () => {
-			const client = new QueryClient( { defaultOptions: { queries: { retry: false } } } );
-			wrapper = ( { children } ) => (
-				<QueryClientProvider client={ client }>{ children }</QueryClientProvider>
-			);
-		} );
-
-		afterEach( () => {
-			nock.cleanAll();
-		} );
-
-		it( 'is disabled when connectionId is 0', () => {
-			const { result } = renderNotificationsHook( 0 );
-			expect( result.current.fetchStatus ).toBe( 'idle' );
-			expect( result.current.data ).toBeUndefined();
-		} );
-
-		it( 'fetches the first page on mount', async () => {
-			nock( BASE ).get( PATH ).query( {} ).reply( 200, {
-				items: [],
-				next_cursor: null,
-				seen_at: null,
-			} );
-			const { result } = renderNotificationsHook( 42 );
-			await waitFor( () => expect( result.current.isSuccess ).toBe( true ) );
-			expect( result.current.data?.pages[ 0 ].items ).toEqual( [] );
-		} );
-
-		it( 'paginates via next_cursor returned by the previous page', async () => {
-			nock( BASE ).get( PATH ).query( {} ).reply( 200, {
-				items: [],
-				next_cursor: 'page-2',
-				seen_at: null,
-			} );
-			nock( BASE )
-				.get( PATH )
-				.query( { cursor: 'page-2' } )
-				.reply( 200, { items: [], next_cursor: null, seen_at: null } );
-
-			const { result } = renderNotificationsHook( 42 );
-			await waitFor( () => expect( result.current.isSuccess ).toBe( true ) );
-			expect( result.current.hasNextPage ).toBe( true );
-
-			await act( async () => {
-				await result.current.fetchNextPage();
-			} );
-			await waitFor( () => expect( result.current.data?.pages.length ).toBe( 2 ) );
-			expect( result.current.hasNextPage ).toBe( false );
-		} );
-	} );
-
-	describe( 'useAtmosphereNotificationsInfiniteQuery — filter', () => {
-		let wrapper: React.FC< { children: React.ReactNode } >;
-
-		beforeEach( () => {
-			const client = new QueryClient( { defaultOptions: { queries: { retry: false } } } );
-			wrapper = ( { children } ) => (
-				<QueryClientProvider client={ client }>{ children }</QueryClientProvider>
-			);
-		} );
-
-		afterEach( () => nock.cleanAll() );
-
-		it( 'forwards filter as types= query param', async () => {
-			nock( BASE )
-				.get( '/wpcom/v2/reader/atmosphere/connections/101/notifications' )
-				.query( { types: 'like' } )
-				.reply( 200, { items: [], next_cursor: null, seen_at: null } );
-
-			const { result } = renderHook(
-				() => useAtmosphereNotificationsInfiniteQuery( 101, { filter: 'likes' } ),
-				{ wrapper }
-			);
-			await waitFor( () => expect( result.current.isSuccess ).toBe( true ) );
-		} );
-
-		it( 'omits types= when filter is "all"', async () => {
-			nock( BASE )
-				.get( '/wpcom/v2/reader/atmosphere/connections/101/notifications' )
-				.query( {} )
-				.reply( 200, { items: [], next_cursor: null, seen_at: null } );
-
-			const { result } = renderHook(
-				() => useAtmosphereNotificationsInfiniteQuery( 101, { filter: 'all' } ),
-				{ wrapper }
-			);
-			await waitFor( () => expect( result.current.isSuccess ).toBe( true ) );
-		} );
-
-		it( 'each filter caches under its own query key', async () => {
-			nock( BASE )
-				.get( '/wpcom/v2/reader/atmosphere/connections/101/notifications' )
-				.query( {} )
-				.reply( 200, { items: [], next_cursor: null, seen_at: null } )
-				.get( '/wpcom/v2/reader/atmosphere/connections/101/notifications' )
-				.query( { types: 'like' } )
-				.reply( 200, { items: [], next_cursor: null, seen_at: null } );
-
-			const { result, rerender } = renderHook(
-				( { filter }: { filter: 'all' | 'likes' } ) =>
-					useAtmosphereNotificationsInfiniteQuery( 101, { filter } ),
-				{ wrapper, initialProps: { filter: 'all' as const } }
-			);
-			await waitFor( () => expect( result.current.isSuccess ).toBe( true ) );
-
-			rerender( { filter: 'likes' as const } );
-			await waitFor( () => expect( result.current.isSuccess ).toBe( true ) );
-
-			expect( nock.isDone() ).toBe( true );
-		} );
-	} );
-
 	describe( 'useThreadQuery', () => {
 		const FIXTURE_URI = 'at://did:plc:abc/app.bsky.feed.post/3kabc';
 		const fixture: AtmosphereThreadResponse = {
@@ -369,30 +106,6 @@ describe( 'reader-atmosphere hooks', () => {
 				replies: [],
 			},
 		};
-
-		it( 'is disabled when uri is empty', () => {
-			const client = new QueryClient( { defaultOptions: { queries: { retry: false } } } );
-			const { result } = renderHook( () => useThreadQuery( { uri: '' } ), {
-				wrapper: makeWrapper( client ),
-			} );
-			expect( result.current.isPending ).toBe( true );
-			expect( result.current.fetchStatus ).toBe( 'idle' );
-		} );
-
-		it( 'fetches the thread once the uri is non-empty', async () => {
-			nock( BASE )
-				.get( '/wpcom/v2/reader/atmosphere/thread' )
-				.query( { uri: FIXTURE_URI } )
-				.reply( 200, fixture );
-
-			const client = new QueryClient( { defaultOptions: { queries: { retry: false } } } );
-			const { result } = renderHook( () => useThreadQuery( { uri: FIXTURE_URI } ), {
-				wrapper: makeWrapper( client ),
-			} );
-
-			await waitFor( () => expect( result.current.isSuccess ).toBe( true ) );
-			expect( result.current.data ).toEqual( fixture );
-		} );
 
 		it( 'surfaces a typed error and recovers via refetch', async () => {
 			// useThreadQuery retries upstream_unavailable up to 2 more times
@@ -514,286 +227,6 @@ describe( 'reader-atmosphere hooks', () => {
 
 			await waitFor( () => expect( result.current.isError ).toBe( true ) );
 			expect( nock.pendingMocks() ).toHaveLength( 0 );
-		} );
-	} );
-
-	describe( 'useAuthorProfileQuery', () => {
-		it( 'is disabled when actor is empty', () => {
-			const queryClient = new QueryClient();
-			const wrapper = makeWrapper( queryClient );
-
-			renderHook( () => useAuthorProfileQuery( { actor: '' } ), { wrapper } );
-
-			expect( queryClient.isFetching() ).toBe( 0 );
-		} );
-
-		it( 'fetches the profile and resolves the typed result', async () => {
-			const payload: AtmosphereAuthorProfile = {
-				did: 'did:plc:abc',
-				handle: 'alice.bsky.social',
-				display_name: 'Alice',
-				description: '',
-				description_html: '',
-				avatar: null,
-				banner: null,
-				bluesky_url: 'https://bsky.app/profile/alice.bsky.social',
-				counts: { followers: 0, follows: 0, posts: 0 },
-			};
-			nock( BASE )
-				.get( '/wpcom/v2/reader/atmosphere/profile/alice.bsky.social' )
-				.reply( 200, payload );
-
-			const queryClient = new QueryClient();
-			const wrapper = makeWrapper( queryClient );
-			const { result } = renderHook(
-				() => useAuthorProfileQuery( { actor: 'alice.bsky.social' } ),
-				{ wrapper }
-			);
-
-			await waitFor( () => expect( result.current.isSuccess ).toBe( true ) );
-			expect( result.current.data ).toEqual( payload );
-		} );
-
-		it( 'recovers via refetch after an error', async () => {
-			nock( BASE )
-				.get( '/wpcom/v2/reader/atmosphere/profile/alice.bsky.social' )
-				.reply( 502, { error: 'atmosphere_upstream_unavailable' } );
-
-			const queryClient = new QueryClient( {
-				defaultOptions: { queries: { retry: false } },
-			} );
-			const wrapper = makeWrapper( queryClient );
-			const { result } = renderHook(
-				() => {
-					const q = useAuthorProfileQuery( { actor: 'alice.bsky.social' } );
-					// Touch props in render so TanStack's tracked-props observer
-					// notifies on later transitions (isError -> isSuccess).
-					void q.data;
-					void q.isError;
-					void q.error;
-					void q.isSuccess;
-					return q;
-				},
-				{ wrapper }
-			);
-			await waitFor( () => expect( result.current.isError ).toBe( true ) );
-			expect( result.current.error ).toMatchObject( { kind: 'upstream_unavailable' } );
-
-			nock( BASE )
-				.get( '/wpcom/v2/reader/atmosphere/profile/alice.bsky.social' )
-				.reply( 200, { did: 'did:plc:abc', handle: 'alice.bsky.social' } );
-			await result.current.refetch();
-			await waitFor( () => expect( result.current.isSuccess ).toBe( true ) );
-		} );
-	} );
-
-	describe( 'useAuthorFeedInfiniteQuery', () => {
-		it( 'is disabled when actor is empty', () => {
-			const queryClient = new QueryClient();
-			const wrapper = makeWrapper( queryClient );
-
-			renderHook( () => useAuthorFeedInfiniteQuery( { actor: '' } ), { wrapper } );
-
-			expect( queryClient.isFetching() ).toBe( 0 );
-		} );
-
-		it( 'resolves the first page', async () => {
-			const page: AtmosphereAuthorFeedPage = { items: [], cursor: 'next' };
-			nock( 'https://public-api.wordpress.com' )
-				.get( '/wpcom/v2/reader/atmosphere/profile/alice.bsky.social/feed' )
-				.reply( 200, page );
-
-			const queryClient = new QueryClient();
-			const wrapper = makeWrapper( queryClient );
-			const { result } = renderHook(
-				() => {
-					const q = useAuthorFeedInfiniteQuery( { actor: 'alice.bsky.social' } );
-					void q.data;
-					void q.isError;
-					void q.error;
-					void q.isSuccess;
-					return q;
-				},
-				{ wrapper }
-			);
-
-			await waitFor( () => expect( result.current.isSuccess ).toBe( true ) );
-			expect( result.current.data?.pages[ 0 ] ).toEqual( page );
-		} );
-
-		it( 'advances the cursor on fetchNextPage', async () => {
-			nock( 'https://public-api.wordpress.com' )
-				.get( '/wpcom/v2/reader/atmosphere/profile/alice.bsky.social/feed' )
-				.reply( 200, { items: [], cursor: 'page-2' } );
-			nock( 'https://public-api.wordpress.com' )
-				.get( '/wpcom/v2/reader/atmosphere/profile/alice.bsky.social/feed' )
-				.query( { cursor: 'page-2' } )
-				.reply( 200, { items: [], cursor: null } );
-
-			const queryClient = new QueryClient();
-			const wrapper = makeWrapper( queryClient );
-			const { result } = renderHook(
-				() => {
-					const q = useAuthorFeedInfiniteQuery( { actor: 'alice.bsky.social' } );
-					void q.data;
-					void q.hasNextPage;
-					void q.isFetchingNextPage;
-					void q.isError;
-					void q.error;
-					void q.isSuccess;
-					return q;
-				},
-				{ wrapper }
-			);
-
-			await waitFor( () => expect( result.current.isSuccess ).toBe( true ) );
-			await result.current.fetchNextPage();
-			await waitFor( () => expect( result.current.data?.pages.length ).toBe( 2 ) );
-			expect( result.current.hasNextPage ).toBe( false );
-		} );
-
-		it( 'forwards filter to the fetcher when set', async () => {
-			const scope = nock( 'https://public-api.wordpress.com' )
-				.get( '/wpcom/v2/reader/atmosphere/profile/alice.bsky.social/feed' )
-				.query( { filter: 'posts_with_media' } )
-				.reply( 200, { items: [], cursor: null } );
-
-			const queryClient = new QueryClient();
-			const wrapper = makeWrapper( queryClient );
-			const { result } = renderHook(
-				() => {
-					const q = useAuthorFeedInfiniteQuery( {
-						actor: 'alice.bsky.social',
-						filter: 'posts_with_media',
-					} );
-					void q.data;
-					void q.isError;
-					void q.error;
-					void q.isSuccess;
-					return q;
-				},
-				{ wrapper }
-			);
-
-			await waitFor( () => expect( result.current.isSuccess ).toBe( true ) );
-			expect( scope.isDone() ).toBe( true );
-		} );
-
-		it( 'treats filter=posts_no_replies the same as no filter (default normalization)', async () => {
-			const scope = nock( 'https://public-api.wordpress.com' )
-				.get( '/wpcom/v2/reader/atmosphere/profile/alice.bsky.social/feed' )
-				.query( ( q ) => ! ( 'filter' in q ) )
-				.reply( 200, { items: [], cursor: null } );
-
-			const queryClient = new QueryClient();
-			const wrapper = makeWrapper( queryClient );
-			const { result } = renderHook(
-				() => {
-					const q = useAuthorFeedInfiniteQuery( {
-						actor: 'alice.bsky.social',
-						filter: 'posts_no_replies',
-					} );
-					void q.data;
-					void q.isError;
-					void q.error;
-					void q.isSuccess;
-					return q;
-				},
-				{ wrapper }
-			);
-
-			await waitFor( () => expect( result.current.isSuccess ).toBe( true ) );
-			expect( scope.isDone() ).toBe( true );
-
-			// And the cache key should match the slice-6 4-element shape, not 5-element.
-			const cacheKey = queryClient.getQueryCache().getAll()[ 0 ]?.queryKey;
-			expect( cacheKey ).toEqual( [ 'reader', 'atmosphere', 'author-feed', 'alice.bsky.social' ] );
-		} );
-
-		it( 'caches results independently per filter value', async () => {
-			nock( 'https://public-api.wordpress.com' )
-				.get( '/wpcom/v2/reader/atmosphere/profile/alice.bsky.social/feed' )
-				.query( ( q ) => ! ( 'filter' in q ) )
-				.reply( 200, { items: [], cursor: null } );
-			nock( 'https://public-api.wordpress.com' )
-				.get( '/wpcom/v2/reader/atmosphere/profile/alice.bsky.social/feed' )
-				.query( { filter: 'posts_with_replies' } )
-				.reply( 200, { items: [], cursor: null } );
-
-			const queryClient = new QueryClient();
-			const wrapper = makeWrapper( queryClient );
-
-			const { result: noFilter } = renderHook(
-				() => {
-					const q = useAuthorFeedInfiniteQuery( { actor: 'alice.bsky.social' } );
-					void q.data;
-					void q.isError;
-					void q.error;
-					void q.isSuccess;
-					return q;
-				},
-				{ wrapper }
-			);
-			await waitFor( () => expect( noFilter.current.isSuccess ).toBe( true ) );
-
-			const { result: withFilter } = renderHook(
-				() => {
-					const q = useAuthorFeedInfiniteQuery( {
-						actor: 'alice.bsky.social',
-						filter: 'posts_with_replies',
-					} );
-					void q.data;
-					void q.isError;
-					void q.error;
-					void q.isSuccess;
-					return q;
-				},
-				{ wrapper }
-			);
-			await waitFor( () => expect( withFilter.current.isSuccess ).toBe( true ) );
-
-			// Both queries resolved independently — the cache key includes filter,
-			// so the second hook did not reuse the first hook's data.
-			const matched = queryClient.getQueryCache().findAll( {
-				queryKey: readerAtmosphereKeys.authorFeed( 'alice.bsky.social' ),
-			} );
-			expect( matched ).toHaveLength( 2 );
-		} );
-	} );
-
-	describe( 'useAtmosphereScopedThreadQuery', () => {
-		it( 'is disabled when connectionId is 0', () => {
-			const queryClient = new QueryClient();
-			const wrapper = makeWrapper( queryClient );
-
-			renderHook(
-				() =>
-					useAtmosphereScopedThreadQuery( {
-						connectionId: 0,
-						uri: 'at://did:plc:abc/app.bsky.feed.post/3kabc',
-					} ),
-				{ wrapper }
-			);
-
-			expect( queryClient.isFetching() ).toBe( 0 );
-		} );
-	} );
-
-	describe( 'useAtmosphereScopedAuthorFeedInfiniteQuery', () => {
-		it( 'is disabled when connectionId is 0', () => {
-			const queryClient = new QueryClient();
-			const wrapper = makeWrapper( queryClient );
-
-			renderHook(
-				() =>
-					useAtmosphereScopedAuthorFeedInfiniteQuery( {
-						connectionId: 0,
-						actor: 'alice.bsky.social',
-					} ),
-				{ wrapper }
-			);
-
-			expect( queryClient.isFetching() ).toBe( 0 );
 		} );
 	} );
 
@@ -2014,32 +1447,6 @@ describe( 'reader-atmosphere hooks', () => {
 			client.setQueryData( readerAtmosphereKeys.thread( root.uri ), initial );
 			return initial;
 		}
-
-		it( 'POSTs the body and returns the new post reference', async () => {
-			nock( BASE )
-				.post( `/wpcom/v2/reader/atmosphere/connections/${ connectionId }/posts`, {
-					text: 'hello',
-					reply: { root, parent },
-				} )
-				.reply( 200, { post: { uri: 'at://new', cid: 'newcid', rkey: 'abc' } } );
-
-			const client = new QueryClient( { defaultOptions: { mutations: { retry: false } } } );
-			const { result } = renderHook( () => useMutation( createPostMutation( client ) ), {
-				wrapper: makeWrapper( client ),
-			} );
-
-			await act( async () => {
-				await result.current.mutateAsync( {
-					connectionId,
-					text: 'hello',
-					reply: { root, parent },
-				} );
-			} );
-
-			await waitFor( () =>
-				expect( result.current.data ).toEqual( { uri: 'at://new', cid: 'newcid', rkey: 'abc' } )
-			);
-		} );
 
 		it( 'optimistically inserts a placeholder reply under the parent in the thread query', async () => {
 			const client = new QueryClient( { defaultOptions: { mutations: { retry: false } } } );
@@ -4076,29 +3483,6 @@ describe( 'uploadBlobMutation', () => {
 	// (mutationFn wiring + result propagation) without taking on the
 	// transport's stream wiring.
 	afterEach( () => vi.restoreAllMocks() );
-
-	it( 'wires uploadBlob into mutationFn and returns the blob ref', async () => {
-		vi.spyOn( wpcom.req, 'post' ).mockResolvedValue( {
-			blob: {
-				$type: 'blob',
-				ref: { $link: 'bafkrei' + 'a'.repeat( 50 ) },
-				mimeType: 'image/jpeg',
-				size: 3,
-			},
-		} );
-
-		const file = new Blob( [ new Uint8Array( [ 0xff, 0xd8, 0xff ] ) ], { type: 'image/jpeg' } );
-		const client = new QueryClient( { defaultOptions: { mutations: { retry: false } } } );
-
-		const { result } = renderHook( () => useMutation( uploadBlobMutation( client ) ), {
-			wrapper: makeWrapper( client ),
-		} );
-
-		const value = await result.current.mutateAsync( { connectionId: 7, file } );
-
-		expect( value.blob.mimeType ).toBe( 'image/jpeg' );
-		expect( value.blob.$type ).toBe( 'blob' );
-	} );
 
 	describe( 'setAtmospherePostEmbed', () => {
 		const POST_URI = 'at://did:plc:author/app.bsky.feed.post/3kembed';

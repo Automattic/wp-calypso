@@ -16,6 +16,7 @@ There is simpler implementation of infinite scroll - the [InfiniteScroll](../inf
 - `lastPage` Boolean, if last page of list was fetched
 - `fetchingNextPage` Boolean, if we are currently fetching more items
 - `guessedItemHeight` Number, height to be used when real rendered height is unknown
+- `layoutKey` String, optional. When it changes, the list measures its items again without scrolling. Use it when the same items are shown in a layout with different heights.
 - `itemsPerRow` Number (default: `1`), number of items per row if rendered as rows of items
 - `fetchNextPage` Function, called to trigger loading of next page, takes `options` as argument, described below
 - `getItemRef` Function, for given item returns a string usable as React `key` and as the list's internal item key

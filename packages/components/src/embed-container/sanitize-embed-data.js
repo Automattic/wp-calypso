@@ -90,6 +90,30 @@ function isInstagramPermalink( value ) {
 	);
 }
 
+// Any country site or subdomain, such as `uk.pinterest.com`, `www.pinterest.co.uk` or
+// `pinterest.com.au`.
+const PINTEREST_HOST = /^(?:[a-z]{1,3}\.)?pinterest\.(?:(?:co|com)\.)?[a-z]{2,3}$/;
+
+// Pinterest reads the pin ID straight out of the path, so nothing but the ID may follow `/pin/`.
+const PINTEREST_PIN_PATH = /^\/pin\/\d+\/?$/;
+
+/**
+ * Whether a link points at a single Pinterest pin.
+ * @param {Element} node - The link a pin embed is built from.
+ * @returns {boolean} Whether its href is an https pin URL on a Pinterest host.
+ */
+function isPinterestPinUrl( node ) {
+	const url = parseUrl( node.getAttribute( 'href' ) ?? '' );
+	return (
+		!! url &&
+		url.protocol === 'https:' &&
+		! hasCredentials( url ) &&
+		! url.port &&
+		PINTEREST_HOST.test( url.hostname ) &&
+		PINTEREST_PIN_PATH.test( url.pathname )
+	);
+}
+
 // Attributes a provider navigates to, either as the `src` of a frame it inserts into our document
 // or as a `window.open` target from a document-level click handler. The Instagram permalink is
 // held to its own hosts as well, so the runtime cannot be pointed at an arbitrary origin either.
@@ -223,6 +247,21 @@ function sanitizeAttribute( node, name, value ) {
 	// Anything else outside the `data-` namespace is markup we render ourselves, not configuration
 	// a provider reads back.
 	if ( ! isAllowedUrl && ! name.startsWith( 'data-' ) ) {
+		return;
+	}
+
+	// Single pins are the only Pinterest widget the Reader embeds. The others build their own markup
+	// from the post's, so they are left as plain links, and so is a pin whose link isn't a pin URL.
+	if ( name === 'data-pin-do' && ( value !== 'embedPin' || ! isPinterestPinUrl( node ) ) ) {
+		debug( 'removing unsupported data-pin-do %s from', value, node );
+		node.removeAttribute( name );
+		return;
+	}
+
+	// Points the pin lookup at a Pinterest-internal API, which no post has a reason to use.
+	if ( name === 'data-pin-internal' ) {
+		debug( 'removing data-pin-internal from', node );
+		node.removeAttribute( name );
 		return;
 	}
 

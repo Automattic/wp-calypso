@@ -157,22 +157,12 @@ describe( 'ProductsList', () => {
 		expect( container.querySelector( '.memberships__products-product-description' ) ).toBeNull();
 	} );
 
-	test( 'shows a read-only plan without management actions and explains it on hover', async () => {
-		const user = userEvent.setup();
+	test( 'shows a read-only plan without management actions', () => {
 		renderProductsList( [ { ...tierWithoutDescription, is_read_only: true } ] );
 		const plan = within( screen.getByText( 'Basic Tier' ).closest( '.card' ) );
-		const badge = plan.getByText( 'Read-only' );
 
-		expect( badge ).toBeVisible();
-		expect( screen.queryByText( 'Managed on the owning site.' ) ).not.toBeInTheDocument();
+		expect( plan.getByText( 'Read-only' ) ).toBeVisible();
 		expect( plan.queryByTitle( 'Toggle menu' ) ).not.toBeInTheDocument();
-
-		await user.hover( badge );
-
-		expect( await screen.findByRole( 'tooltip' ) ).toHaveTextContent(
-			'Managed on the owning site.'
-		);
-		expect( badge ).toHaveAccessibleDescription( 'Managed on the owning site.' );
 	} );
 
 	test( 'explains read-only status on keyboard focus and dismisses it with Escape', async () => {

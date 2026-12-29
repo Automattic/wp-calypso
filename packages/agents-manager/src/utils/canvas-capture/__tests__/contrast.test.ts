@@ -113,9 +113,12 @@ function mountCanvas( roots: CanvasBlock[] ) {
 	vi.spyOn( view, 'getComputedStyle' ).mockImplementation( ( element, pseudo ) => {
 		// jsdom computes no pseudo-elements: none is generated unless a test says so.
 		const style = getComputedStyle( pseudo ? canvasDocument.createElement( 'span' ) : element );
+		const given = computed.get( element )?.[ pseudo ?? '' ];
 		const overrides = {
 			...( pseudo && { content: 'none' } ),
-			...computed.get( element )?.[ pseudo ?? '' ],
+			// The fill defaults to `color`.
+			...( given?.color && { webkitTextFillColor: given.color } ),
+			...given,
 		};
 
 		Object.entries( overrides ).forEach( ( [ property, value ] ) =>

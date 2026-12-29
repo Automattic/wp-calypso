@@ -1,15 +1,11 @@
-import {
-	Button,
-	SelectControl,
-	TextareaControl,
-	__experimentalText as Text,
-} from '@wordpress/components';
+import { Button, SelectControl, TextareaControl } from '@wordpress/components';
 import { __, sprintf } from '@wordpress/i18n';
 import { check, copy } from '@wordpress/icons';
 import { Link, Stack } from '@wordpress/ui';
 import { useCallback, useMemo, useState } from 'react';
 import { Card, CardBody } from '../../../../components/card';
 import { SectionHeader } from '../../../../components/section-header';
+import { Text } from '../../../../components/text';
 import { AGENT_CONFIGS, DEFAULT_AGENT_ID } from '../agent-configs';
 import type { RecordTracksEvent } from '../../types';
 import type { AgentConfig } from '../agent-configs';
@@ -22,7 +18,7 @@ function SetupSteps( { steps }: { steps: ReactNode[] } ) {
 		<ol className="mcp-connect-agent__steps">
 			{ steps.map( ( step, index ) => (
 				<li key={ index }>
-					<Text as="p" variant="muted">
+					<Text tone="muted" render={ <p /> }>
 						{ step }
 					</Text>
 				</li>
@@ -45,7 +41,7 @@ function ConfigSnippet( {
 	return (
 		<>
 			<Stack gap="sm" align="center" justify="space-between">
-				<Text as="p" variant="muted">
+				<Text tone="muted" render={ <p /> }>
 					{ file
 						? sprintf(
 								/* translators: %(file)s is the config file name */
@@ -159,14 +155,14 @@ export default function McpConnectAgent( {
 						<Stack direction="column" gap="lg">
 							<SectionHeader level={ 3 } title={ __( 'Quick setup' ) } />
 							{ selectedAgent.quickSetupDescription && (
-								<Text as="p" variant="muted">
+								<Text tone="muted" render={ <p /> }>
 									{ selectedAgent.quickSetupDescription }
 								</Text>
 							) }
 							{ hasSteps && <SetupSteps steps={ selectedAgent.quickSetup as ReactNode[] } /> }
 							{ selectedAgent.installAction && (
 								<>
-									<Text as="p" variant="muted">
+									<Text tone="muted" render={ <p /> }>
 										{ __(
 											'Or use the one-click install to add the Automattic for Agencies MCP app.'
 										) }
@@ -215,7 +211,7 @@ export default function McpConnectAgent( {
 					<CardBody>
 						<Stack direction="column" gap="lg">
 							<SectionHeader level={ 3 } title={ __( 'Older clients or troubleshooting' ) } />
-							<Text as="p" variant="muted">
+							<Text tone="muted" render={ <p /> }>
 								{ selectedAgent.fallbackSetup.description }
 							</Text>
 							{ selectedAgent.fallbackSetup.steps && (

@@ -1,7 +1,8 @@
-import { Icon, __experimentalText as Text } from '@wordpress/components';
+import { Icon } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
 import { Stack } from '@wordpress/ui';
 import { staging, production } from '../../../../components/icons';
+import { Text } from '../../../../components/text';
 
 export type EnvironmentType = 'production' | 'staging';
 
@@ -16,7 +17,7 @@ const Environment = ( { environmentType }: EnvironmentProps ) => {
 	return (
 		<Stack gap="sm" align="center" justify="flex-start" style={ { flexShrink: 0 } }>
 			<Icon icon={ icon } size={ 20 } />
-			<Text weight={ 500 }>{ label }</Text>
+			<Text variant="heading-md">{ label }</Text>
 		</Stack>
 	);
 };

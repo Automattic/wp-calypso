@@ -18,6 +18,10 @@
 		"no-duplicate-selectors": true,
 		"rule-empty-line-before": null,
 		"selector-class-pattern": null,
+		"selector-no-deprecated": [
+			true,
+			{ "ignoreSelectors": [ "acronym", "applet", "big", "font", "strike", "tt" ] }
+		],
 		"value-keyword-case": null,
 		"scss/operator-no-unspaced": null,
 		"scss/selector-no-redundant-nesting-selector": null,

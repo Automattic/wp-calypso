@@ -1,10 +1,10 @@
 import { formatCurrency } from '@automattic/number-formatters';
-import { __experimentalText as Text } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
 import { Stack } from '@wordpress/ui';
 import ConsolidatedStatCard from '../../../../components/consolidated-stat-card';
 import Grid from '../../../../components/grid';
 import InlineSupportLink from '../../../../components/inline-support-link';
+import { Text } from '../../../../components/text';
 import PayoutCards from '../../../payouts/components/payout-cards';
 import type { WooPaymentsData } from '@automattic/api-core';
 

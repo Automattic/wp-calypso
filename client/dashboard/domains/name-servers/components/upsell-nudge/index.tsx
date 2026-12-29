@@ -1,9 +1,9 @@
 import { SETTING_PRIMARY_DOMAIN } from '@automattic/urls';
-import { __experimentalText as Text } from '@wordpress/components';
 import { createInterpolateElement } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
 import { Callout } from '../../../../components/callout';
 import InlineSupportLink from '../../../../components/inline-support-link';
+import { Text } from '../../../../components/text';
 import { ThemedIllustration } from '../../../../components/themed-illustration';
 import UpsellCTAButton from '../../../../components/upsell-cta-button';
 import { wpcomLink } from '../../../../utils/link';
@@ -26,7 +26,7 @@ export default function UpsellNudge( { domainName, domainSiteSlug }: UpsellNudge
 			image={ <ThemedIllustration light={ illustrationUrl } dark={ illustrationDarkUrl } /> }
 			variant="highlight"
 			description={
-				<Text as="p">
+				<Text render={ <p /> }>
 					{ createInterpolateElement(
 						__(
 							'Upgrade to a paid plan to make <domain /> the primary address that your visitors see when they visit your site.<br /><learnMoreLink />'

@@ -34,6 +34,7 @@
 		"a4a-dashboard-opt-in": true,
 		"a4a-spacefast-promo": true,
 		"a4a/static-site-import": true,
+		"agent-discovery/force-treatment": false,
 		"bilmur-spa": true,
 		"calypso/ai-site-builder-flow": true,
 		"catch-js-errors": true,
@@ -76,7 +77,7 @@
 		"wordpress-agent-slack": true,
 		"wordpress-ai-tools": true,
 		"wordpress-labs": false,
-		"wpcom-gift/dashboard-promo": false,
+		"wpcom-gift/dashboard-promo": true,
 		"wpcom-user-bootstrap": true
 	},
 	"enable_all_sections": false,

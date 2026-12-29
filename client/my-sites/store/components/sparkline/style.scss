@@ -1,0 +1,24 @@
+.sparkline__chart {
+	aspect-ratio: 3;
+	box-sizing: border-box;
+	max-height: 50px;
+	// Leaves room for the highlight at the edges.
+	padding: 4px;
+	width: 100%;
+
+	&,
+	svg {
+		overflow: visible;
+	}
+}
+
+.sparkline__line {
+	fill: none;
+	stroke: var( --color-primary );
+	stroke-width: 1;
+	vector-effect: non-scaling-stroke;
+}
+
+.sparkline__highlight {
+	fill: var( --color-accent );
+}

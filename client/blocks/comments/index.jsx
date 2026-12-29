@@ -16,9 +16,7 @@ class PostComments extends Component {
 		useBlockEditor: false,
 	};
 
-	pollForNewComments = () => {
-		this.props.pollForNewComments();
-	};
+	pollForNewComments = () => this.props.pollForNewComments();
 
 	render() {
 		const {

@@ -54,6 +54,8 @@ interface ApiPost {
 	date_liked?: string;
 	content?: string;
 	railcar?: Record< string, unknown >;
+	tags?: Record< string, unknown >;
+	metadata?: Array< { key: string; value: string } >;
 }
 
 interface ApiSite {
@@ -121,6 +123,39 @@ describe( 'useStreamPendingPosts', () => {
 		expect( result.current.pendingCount ).toBe( 0 );
 		expect( nock.pendingMocks() ).toHaveLength( 0 );
 	} );
+
+	it.each( [
+		{ hideComments: true, expected: 1 },
+		{ hideComments: false, expected: 2 },
+	] )(
+		'counts $expected new when hideComments is $hideComments',
+		async ( { hideComments, expected } ) => {
+			const comment = apiPost( 1, {
+				tags: { 'p2-xpost': {} },
+				metadata: [
+					{
+						key: '_xpost_original_permalink',
+						value: 'https://a.example.com/post/#comment-5',
+					},
+				],
+			} );
+			nock( BASE )
+				.get( LIKES_PATH )
+				.query( true )
+				.reply( 200, {
+					posts: [ comment, apiPost( 2 ), apiPost( 3 ) ],
+					date_range: { after: null, before: null },
+				} );
+			const { Wrapper } = makeWrapper( makeQueryClient() );
+			const items = [ postKey( 3 ) ];
+			const { result } = renderHook(
+				() => useStreamPendingPosts( { streamKey: 'likes', items, hideComments } ),
+				{ wrapper: Wrapper }
+			);
+
+			await waitFor( () => expect( result.current.pendingCount ).toBe( expected ) );
+		}
+	);
 
 	it( 'polls the head and exposes pendingCount for unseen items', async () => {
 		// Items 2 and 3 are already visible; the polled head returns 1, 2, 3 so

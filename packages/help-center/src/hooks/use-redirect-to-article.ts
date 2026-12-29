@@ -1,5 +1,5 @@
 /* eslint-disable no-restricted-imports */
-import { isOnWooCommerceCom, isWooCommerceComLink } from '@automattic/odie-client';
+import { isWooPageForNewTab } from '@automattic/odie-client';
 import { useCallback } from '@wordpress/element';
 import { decodeEntities } from '@wordpress/html-entities';
 import { useNavigate } from 'react-router-dom';
@@ -17,8 +17,7 @@ type Options = {
 /**
  * Opens a search result: inside the Help Center when the result has a post id, in a new
  * tab otherwise. Only the no-post-id case records an event, because the in-app route records
- * its own. On WooCommerce.com, its docs open in a new tab too: the article view can't load
- * them yet.
+ * its own. On WooCommerce.com, its pages that aren't docs open in a new tab too.
  */
 export function useRedirectToArticle( { searchQuery, explicitSiteId }: Options ) {
 	const navigate = useNavigate();
@@ -42,7 +41,7 @@ export function useRedirectToArticle( { searchQuery, explicitSiteId }: Options )
 				return;
 			}
 
-			if ( isOnWooCommerceCom() && isWooCommerceComLink( result.link ) ) {
+			if ( isWooPageForNewTab( result.link ) ) {
 				window.open( result.link, '_blank' );
 				return;
 			}

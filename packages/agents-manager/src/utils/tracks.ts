@@ -16,6 +16,7 @@ import { select } from '@wordpress/data';
 import { DOLLY_AGENT_ID } from '../constants';
 import { getActiveSessionId } from './agent-session';
 import { getAgentsManagerInlineData } from './get-agents-manager-inline-data';
+import { getHostIsA11n } from './host-is-a11n';
 import { isReaderChatAgent, isReaderChatHost } from './is-reader-chat-agent';
 import { getLoadedProviderIds } from './loaded-provider-ids';
 import { getResolvedAgentId } from './resolved-agent-id';
@@ -67,10 +68,10 @@ type EditorSelectStore =
 type CoreSelectStore =
 	{ getEntityRecord?: ( kind: string, name: string, key?: number ) => unknown } | undefined;
 
-/** Reads the optional server-provided Automattician tracking signal. */
+/** Prefers the server's signal, which also counts proxied requests, over the host's `isA11n` prop. */
 export function getIsA11n(): boolean | undefined {
 	const isA11n = getAgentsManagerInlineData()?.isA11n;
-	return typeof isA11n === 'boolean' ? isA11n : undefined;
+	return typeof isA11n === 'boolean' ? isA11n : getHostIsA11n();
 }
 
 /** Reads the canonical server-provided blog ID when available. */
@@ -255,7 +256,6 @@ export function getAgentsManagerSurface(): string {
 }
 
 function getAgentsManagerBaseProps(): TracksProps {
-	const isA11n = getIsA11n();
 	const blogId = getBlogId();
 	return {
 		ai_session_id: getActiveSessionId(),
@@ -268,7 +268,8 @@ function getAgentsManagerBaseProps(): TracksProps {
 		...( typeof window !== 'undefined' && window.pagenow ? { screen: window.pagenow } : {} ),
 		path: typeof window !== 'undefined' ? window.location.pathname : '',
 		is_test: getIsTest(),
-		...( isA11n !== undefined ? { is_a11n: isA11n } : {} ),
+		// Never omitted, so events with an unknown identity stay visible in the data.
+		is_a11n: getIsA11n() ?? 'none',
 		...( blogId !== undefined ? { blog_id: blogId } : {} ),
 	};
 }

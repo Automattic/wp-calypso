@@ -55,14 +55,37 @@ function normalizeEmbedDimensions( embed: VideoEmbed ): VideoEmbed {
 	return embed;
 }
 
-// The card sizes the player itself, so the post's own inline styles, which the card doesn't contain,
-// are dropped.
+// Attributes the player needs. The card renders outside the post's embed handling, so everything else
+// the post put on the frame is dropped: inline styles, which the card doesn't contain since it sizes
+// the player itself, and the classes, ids and data attributes that embed scripts loaded elsewhere on
+// the page look for.
+const PLAYER_ATTRIBUTES = [
+	'src',
+	'width',
+	'height',
+	'allow',
+	'allowfullscreen',
+	'frameborder',
+	'title',
+	'sandbox',
+];
+
 function getEmbedHtml( html: string | undefined ) {
-	const player = html
+	const source = html
 		? new DOMParser().parseFromString( html, 'text/html' ).body.firstElementChild
 		: undefined;
-	player?.removeAttribute( 'style' );
-	return player?.outerHTML;
+	if ( ! source ) {
+		return undefined;
+	}
+
+	const player = source.ownerDocument.createElement( source.localName );
+	PLAYER_ATTRIBUTES.forEach( ( name ) => {
+		const value = source.getAttribute( name );
+		if ( value !== null ) {
+			player.setAttribute( name, value );
+		}
+	} );
+	return player.outerHTML;
 }
 
 export default function ReaderFeaturedVideo( {

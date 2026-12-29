@@ -1,5 +1,6 @@
 import { useTranslate } from 'i18n-calypso';
 import emailIllustration from 'calypso/assets/images/email-providers/email-illustration.svg';
+import QuerySiteDomains from 'calypso/components/data/query-site-domains';
 import EmptyContent from 'calypso/components/empty-content';
 import Main from 'calypso/components/main';
 import PromoCard from 'calypso/components/promo-section/promo-card';
@@ -84,11 +85,11 @@ const hasAtLeastOneMailbox = ( domains: ResponseDomain[] ) =>
 const showActiveDomainList = ( domains: ResponseDomain[] ) =>
 	domains.some( ( domain ) => hasPaidEmailWithUs( domain ) || hasEmailForwards( domain ) );
 
-const MailboxesManagement = ( {
-	selectedIntervalLength,
-}: {
+type MailboxesManagementProps = {
 	selectedIntervalLength: IntervalLength;
-} ) => {
+};
+
+const MailboxesContent = ( { selectedIntervalLength }: MailboxesManagementProps ) => {
 	const selectedSiteId = useSelector( getSelectedSiteId );
 	const canManageSite = useSelector( ( state ) =>
 		canCurrentUser( state, selectedSiteId ?? undefined, 'manage_options' )
@@ -135,6 +136,17 @@ const MailboxesManagement = ( {
 				/>
 			</>
 		</CalypsoShoppingCartProvider>
+	);
+};
+
+const MailboxesManagement = ( props: MailboxesManagementProps ) => {
+	const selectedSiteId = useSelector( getSelectedSiteId );
+
+	return (
+		<>
+			<QuerySiteDomains siteId={ selectedSiteId } />
+			<MailboxesContent { ...props } />
+		</>
 	);
 };
 

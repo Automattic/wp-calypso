@@ -1,12 +1,13 @@
 import { JetpackLogo } from '@automattic/components/src/logos/jetpack-logo';
 import { VIPLogo } from '@automattic/components/src/logos/vip-logo';
-import { Button, Modal, __experimentalText as Text } from '@wordpress/components';
+import { Button, Modal } from '@wordpress/components';
 import { __, sprintf } from '@wordpress/i18n';
 import { Stack } from '@wordpress/ui';
 import { useState } from 'react';
 import pressableLogo from 'calypso/assets/images/a8c-for-agencies/product-logos/pressable.svg';
 import wooLogo from 'calypso/assets/images/a8c-for-agencies/product-logos/woo.svg';
 import wordpressLogo from 'calypso/assets/images/a8c-for-agencies/product-logos/wordpress.svg';
+import { Text } from '../../../../components/text';
 import type { AgencyTierType, RecordTracksEvent } from '../../types';
 import type { AgencyPartnerDirectorySlug } from '@automattic/api-core';
 import type { Button as ButtonComponent } from '@wordpress/components';
@@ -165,7 +166,7 @@ export default function DownloadBadges( {
 			{ isModalOpen && (
 				<Modal size="medium" title={ __( 'Download your badges' ) } onRequestClose={ closeModal }>
 					<Stack direction="column" gap="lg">
-						<Text size={ 13 } lineHeight="20px">
+						<Text>
 							{ __(
 								'Impress potential clients by displaying your expertise in Automattic products on your website and materials.'
 							) }
@@ -190,9 +191,7 @@ export default function DownloadBadges( {
 										>
 											{ BADGE_ICONS[ badge.product ] }
 										</span>
-										<Text size={ 15 } lineHeight="24px">
-											{ badge.name }
-										</Text>
+										<Text variant="body-lg">{ badge.name }</Text>
 									</Stack>
 									<Button
 										variant="secondary"

@@ -15,6 +15,7 @@
 import './config';
 import AgentsManager, { AGENTS_MANAGER_STORE } from '@automattic/agents-manager';
 import { createCalypsoAuthProvider } from '@automattic/agents-manager/src/auth/calypso-auth-provider';
+import { wasReaderChatLeftOpen } from '@automattic/agents-manager/src/utils/reader-chat-open-state';
 import { hasAgentticTranslations, loadAgentticTranslations } from '@automattic/agenttic-ui';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { dispatch, select, subscribe } from '@wordpress/data';
@@ -1105,7 +1106,8 @@ function setupInitialSuggestions() {
  * feature.
  *
  * Three events:
- * - jetpack_reader_chat_opened: chat UI goes from closed -> open
+ * - jetpack_reader_chat_opened: chat UI goes from closed -> open, except when
+ *   a chat left open on the previous page reopens by itself
  * - jetpack_reader_chat_suggestion_click: a prompt suggestion chip was clicked
  * - jetpack_reader_chat_message_sent: the user submitted a message
  *   (button click or Enter keypress on the composer textarea)
@@ -1116,18 +1118,31 @@ function setupInitialSuggestions() {
  */
 function setupTracksEvents() {
 	const config = window.JetpackReaderChatConfig || {};
-	const baseProps = config.siteId ? { blog_id: config.siteId } : {};
+	const baseProps = {
+		is_a11n: config.isA11n ?? 'none',
+		...( config.siteId && { blog_id: config.siteId } ),
+	};
 
 	// Chat open: watch the shared store for isOpen transitioning from
 	// false -> true. Fires once per open; closing + reopening re-fires.
 	let wasOpen = false;
+	// Read before the chat mounts, which clears the saved state.
+	let isRestoring = wasReaderChatLeftOpen( readerAgentId );
 	const unsubscribe = subscribe( () => {
 		const isOpen = !! getAgentsManagerState()?.isOpen;
 		if ( isOpen && ! wasOpen ) {
-			recordTracksEvent( 'jetpack_reader_chat_opened', baseProps );
+			if ( ! isRestoring ) {
+				recordTracksEvent( 'jetpack_reader_chat_opened', baseProps );
+			}
+			isRestoring = false;
 		}
 		wasOpen = isOpen;
 	} );
+
+	// The send button is only told apart from the stop button by its label, which is translated.
+	const isActiveSendButton = ( button ) =>
+		! button.disabled &&
+		button.getAttribute( 'aria-label' ) === __( 'Send message', 'a8c-agenttic' );
 
 	// Suggestion click + send-button click via event delegation so we
 	// don't have to patch agenttic-ui or agents-manager.
@@ -1144,13 +1159,8 @@ function setupTracksEvents() {
 			} );
 			return;
 		}
-		// The send button is only told apart from the stop button by its label, which is translated.
-		const sendBtn = target.closest( 'button[aria-label]' );
-		if (
-			sendBtn &&
-			! sendBtn.disabled &&
-			sendBtn.getAttribute( 'aria-label' ) === __( 'Send message', 'a8c-agenttic' )
-		) {
+		const button = target.closest( 'button[aria-label]' );
+		if ( button && isActiveSendButton( button ) ) {
 			recordTracksEvent( 'jetpack_reader_chat_message_sent', {
 				...baseProps,
 				trigger: 'button',
@@ -1160,17 +1170,22 @@ function setupTracksEvents() {
 	// Enter-to-send on the composer textarea. Shift+Enter inserts a
 	// newline, plain Enter submits — match that convention.
 	const handleKeydown = ( event ) => {
-		if ( event.key !== 'Enter' || event.shiftKey || event.isComposing ) {
+		// Safari reports the Enter that ends an IME composition only through keyCode 229.
+		const isComposing = event.isComposing || event.keyCode === 229;
+		if ( event.key !== 'Enter' || event.shiftKey || isComposing ) {
 			return;
 		}
 		const target = event.target;
 		if ( ! target || target.tagName !== 'TEXTAREA' ) {
 			return;
 		}
-		if ( ! target.closest( '[data-slot="chat-input"]' ) ) {
+		const chatInput = target.closest( '[data-slot="chat-input"]' );
+		if ( ! chatInput ) {
 			return;
 		}
-		if ( target.value.trim() === '' ) {
+		// Enter sends only when the send button would, so not while a reply is running.
+		const buttons = [ ...chatInput.querySelectorAll( 'button[aria-label]' ) ];
+		if ( ! buttons.some( isActiveSendButton ) ) {
 			return;
 		}
 		recordTracksEvent( 'jetpack_reader_chat_message_sent', {
@@ -1252,6 +1267,7 @@ function ReaderChatApp() {
 				site={ site }
 				currentSiteId={ readerSiteId }
 				agentId={ readerAgentId }
+				isA11n={ config.isA11n }
 			/>
 		</QueryClientProvider>
 	);
@@ -1301,6 +1317,7 @@ if ( container ) {
 
 // Exported for unit tests only; injectScopedReset mutates document.head.
 export {
+	ReaderChatApp,
 	parseAgentSseResponse,
 	slugify,
 	getFallbackSuggestions,
@@ -1313,6 +1330,7 @@ export {
 	parseSuggestionsResponse,
 	getSuggestionsFetchHeaders,
 	injectScopedReset,
+	setupTracksEvents,
 	watchFirstChatOpen,
 	normalizeReaderLocale,
 	resolveReaderLocale,

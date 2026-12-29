@@ -49,7 +49,7 @@ export default function RequestClientPaymentForm( {
 					}
 				/>
 				{ emailError && (
-					<Text intent="error" role="alert">
+					<Text tone="error" role="alert">
 						{ emailError }
 					</Text>
 				) }

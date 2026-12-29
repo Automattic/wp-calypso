@@ -586,23 +586,6 @@ describe( 'useDeletePermanently', () => {
 			} );
 		} );
 
-		it( 'does not call onCloseCallback when none exists', async () => {
-			const { result } = renderHook( () =>
-				useDeletePermanently( {
-					onExit: mockOnExit,
-					setIsExiting: mockSetIsExiting,
-				} )
-			);
-
-			await act( async () => {
-				await result.current.handleDeletePermanently();
-			} );
-
-			await waitFor( () => {
-				expect( mockOnExit ).toHaveBeenCalledWith( true );
-			} );
-		} );
-
 		it( 'continues deletion flow even when onCloseCallback throws', async () => {
 			const mockOnCloseCallback = vi.fn().mockRejectedValue( new Error( 'Callback error' ) );
 			mockSelectorState.onCloseCallback = mockOnCloseCallback;

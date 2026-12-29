@@ -131,7 +131,9 @@ describe( 'WPiFrameResize', () => {
 	} );
 
 	it( 'does not navigate for a link message from an unfocused iframe', () => {
-		iframe.blur();
+		const button = document.createElement( 'button' );
+		wrapper.appendChild( button );
+		button.focus();
 
 		postMessageFromIframe( {
 			secret: SECRET,

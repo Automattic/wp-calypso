@@ -13,6 +13,7 @@ import { ImageStudioMode, type MetadataField } from '../types';
 import { getSessionId } from '../utils/session';
 import { contextProvider } from './client-context';
 import { parseErrorUrl } from './parse-error-url';
+import type { ImageEditModifier } from './image-edit-modifiers';
 import type { CreditsCtaType } from '@automattic/agents-manager';
 
 const TRACKS_PREFIX = 'jetpack_big_sky';
@@ -305,7 +306,7 @@ export function trackImageStudioClosed( { mode }: TrackImageStudioClosedOptions 
 
 /**
  * Tracks when a toolbar tool is accessed
- * @param toolName - Name of the tool ('annotate', 'alt_text', 'media_library', 'rotate_left', 'rotate_right', 'flip_horizontal', 'flip_vertical')
+ * @param toolName - Name of the tool ('annotate', 'alt_text', 'media_library', 'rotate_left', 'rotate_right', 'flip_horizontal', 'flip_vertical', 'crop')
  * @param action   - Optional action ('open' or 'close') for tools that toggle
  */
 export function trackImageStudioToolClick(
@@ -316,7 +317,8 @@ export function trackImageStudioToolClick(
 		| 'rotate_left'
 		| 'rotate_right'
 		| 'flip_horizontal'
-		| 'flip_vertical',
+		| 'flip_vertical'
+		| 'crop',
 	action?: 'open' | 'close'
 ): void {
 	const properties: Record< string, string > = {};
@@ -365,6 +367,30 @@ export function trackImageStudioImageSaved( {
 		properties.attachment_id = attachmentId;
 	}
 	recordImageStudioEvent( 'image_studio_image_saved', properties );
+}
+
+/**
+ * Tracks when a rotate, flip or crop edit is applied and saved as a new draft
+ * @param modifiers - The modifiers sent to the media edit route
+ */
+export function trackImageStudioTransformApplied( modifiers: ImageEditModifier[] ): void {
+	const properties: Record< string, number | boolean > = {
+		rotate_angle: 0,
+		flip_horizontal: false,
+		flip_vertical: false,
+		crop: false,
+	};
+	for ( const modifier of modifiers ) {
+		if ( modifier.type === 'rotate' ) {
+			properties.rotate_angle = modifier.args.angle;
+		} else if ( modifier.type === 'flip' ) {
+			properties.flip_horizontal = modifier.args.flip.horizontal;
+			properties.flip_vertical = modifier.args.flip.vertical;
+		} else {
+			properties.crop = true;
+		}
+	}
+	recordImageStudioEvent( 'image_studio_transform_applied', properties );
 }
 
 /**

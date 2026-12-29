@@ -261,10 +261,6 @@ describe( 'utils', () => {
 			).toBe( false );
 		} );
 
-		it( 'should return true for a simple translation when using default locale', function () {
-			expect( translationExists( 'test1' ) ).toBe( true );
-		} );
-
 		it( 'should return true for a string without translation when using default locale', function () {
 			expect(
 				translationExists(

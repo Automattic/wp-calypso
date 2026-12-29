@@ -114,7 +114,7 @@ export const useFields = ( {
 					item?.current_user_is_owner ? 'owned-by-me' : 'owned-by-someone-else',
 				render: ( { field, item } ) =>
 					field.getValue( { item } ) === 'owned-by-me' ? (
-						<Text intent="success">{ __( 'Owned by me' ) }</Text>
+						<Text tone="success">{ __( 'Owned by me' ) }</Text>
 					) : (
 						<IneligibleIndicator />
 					),

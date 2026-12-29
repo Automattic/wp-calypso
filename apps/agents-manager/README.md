@@ -12,6 +12,7 @@ The Agents Manager runs in multiple different environments:
 3. In Simple sites
    - as a plugin to Gutenberg editor.
    - as a wpadminbar menu item.
+   - as the teaser in the Gutenberg editor (`agents-manager-gutenberg-teaser`), on sites that cannot use the agent yet: the agent's button and panel with an upgrade prompt and no chat.
 4. In Atomic sites
    - as a plugin to Gutenberg editor.
    - as a wpadminbar menu item.

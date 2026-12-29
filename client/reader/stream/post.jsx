@@ -45,6 +45,7 @@ class ReaderPostCardAdapter extends Component {
 				isDiscoverStream={ this.props.isDiscoverStream }
 				postKey={ this.props.postKey }
 				compact={ this.props.compact }
+				view={ this.props.view }
 				showFollowButton={ this.props.showFollowButton }
 				fixedHeaderHeight={ this.props.fixedHeaderHeight }
 				streamKey={ this.props.streamKey }

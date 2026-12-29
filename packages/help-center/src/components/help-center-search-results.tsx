@@ -9,7 +9,7 @@ import {
 	SUPPORT_TYPE_CONTEXTUAL_HELP,
 } from '@automattic/data-stores';
 import { localizeUrl, useLocale } from '@automattic/i18n-utils';
-import { isOnWooCommerceCom, isWooCommerceComLink } from '@automattic/odie-client';
+import { isWooPageForNewTab } from '@automattic/odie-client';
 import { speak } from '@wordpress/a11y';
 import { Button } from '@wordpress/components';
 import { debounce } from '@wordpress/compose';
@@ -26,7 +26,6 @@ import {
 	page as pageIcon,
 	verse,
 } from '@wordpress/icons';
-import PropTypes from 'prop-types';
 import React, { Fragment, useEffect, useMemo } from 'react';
 import { preventWidows } from 'calypso/lib/formatting';
 import { useHelpCenterContext } from '../contexts/HelpCenterContext';
@@ -75,9 +74,8 @@ const HelpLink: React.FC< HelpLinkProps > = ( props ) => {
 
 	const wpAdminSections = [ 'wp-admin', 'gutenberg-editor' ].includes( sectionName );
 	const external = wpAdminSections || ( externalLinks && type !== SUPPORT_TYPE_ADMIN_SECTION );
-	// Matches useRedirectToArticle: on WooCommerce.com, its docs open in a new tab.
-	const opensInArticleView =
-		!! result.post_id && ! ( isOnWooCommerceCom() && isWooCommerceComLink( link ) );
+	// Matches useRedirectToArticle.
+	const opensInArticleView = !! result.post_id && ! isWooPageForNewTab( link );
 
 	const LinkIcon = () => {
 		if ( type === 'admin_section' ) {
@@ -417,10 +415,5 @@ function HelpSearchResults( {
 		</div>
 	);
 }
-
-HelpSearchResults.propTypes = {
-	searchQuery: PropTypes.string,
-	onSelect: PropTypes.func.isRequired,
-};
 
 export default HelpSearchResults;

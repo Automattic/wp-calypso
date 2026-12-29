@@ -1,8 +1,9 @@
-import { Icon, __experimentalText as Text } from '@wordpress/components';
+import { Icon } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
 import { check } from '@wordpress/icons';
 import { Tooltip, Stack } from '@wordpress/ui';
 import { FormattedTime } from '../../../components/formatted-time';
+import { Text } from '../../../components/text';
 import { formatYmd } from '../../../utils/datetime';
 import { SeverityBadge, getSeverityLabel } from '../components/severity-badge';
 import { getThreatIcon, sortSeverity } from '../utils';

@@ -1,9 +1,9 @@
-import { __experimentalText as Text } from '@wordpress/components';
 import { createInterpolateElement } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
 import { Icon, inbox } from '@wordpress/icons';
 import { Stack } from '@wordpress/ui';
 import { SectionHeader } from '../../../../components/section-header';
+import { Text } from '../../../../components/text';
 
 export function EmailConfirmation( { userEmail }: { userEmail: string } ) {
 	return (

@@ -1,7 +1,7 @@
 import { DotcomPlans, getPlanNames } from '@automattic/api-core';
 import { sitePlanBySlugQuery, siteBySlugQuery } from '@automattic/api-queries';
 import { useQuery, useSuspenseQuery } from '@tanstack/react-query';
-import { Button, __experimentalText as Text } from '@wordpress/components';
+import { Button } from '@wordpress/components';
 import { sprintf, __ } from '@wordpress/i18n';
 import { Link, Stack } from '@wordpress/ui';
 import { addQueryArgs } from '@wordpress/url';
@@ -11,6 +11,7 @@ import { ButtonStack } from '../../../../../components/button-stack';
 import { Card, CardBody } from '../../../../../components/card';
 import { PageHeader } from '../../../../../components/page-header';
 import PageLayout from '../../../../../components/page-layout';
+import { Text } from '../../../../../components/text';
 import UpsellCTAButton from '../../../../../components/upsell-cta-button';
 import SiteDeleteModal from '../../../../../sites/site-actions/components/site-delete-modal';
 import { redirectToDashboardLink, wpcomLink } from '../../../../../utils/link';
@@ -74,7 +75,7 @@ export default function SiteTrialEndedScreen( { siteSlug }: { siteSlug: string }
 							<Stack gap="sm" align="flex-start">
 								<Stack direction="column" gap="xs" style={ { flex: 1 } }>
 									<h2 className="site-trial-ended__title">{ product.name }</h2>
-									<Text variant="muted">{ product.tagline }</Text>
+									<Text tone="muted">{ product.tagline }</Text>
 								</Stack>
 								<Stack direction="column" gap="xs" align="flex-end" style={ { flex: 1 } }>
 									<Suspense fallback={ null }>
@@ -85,7 +86,7 @@ export default function SiteTrialEndedScreen( { siteSlug }: { siteSlug: string }
 											isSmallestUnit
 										/>
 									</Suspense>
-									<Text className="site-trial-ended__price-description" variant="muted">
+									<Text tone="muted" className="site-trial-ended__price-description">
 										{ sprintf(
 											/* translators: %(price)s is the price of the plan */
 											__( 'per month, %(price)s billed annually, excl. taxes' ),
@@ -116,7 +117,7 @@ export default function SiteTrialEndedScreen( { siteSlug }: { siteSlug: string }
 					</CardBody>
 				</Card>
 				<Stack gap="md" align="center" justify="flex-start">
-					<Text variant="muted">{ __( 'Not ready to upgrade?' ) }</Text>
+					<Text tone="muted">{ __( 'Not ready to upgrade?' ) }</Text>
 					<Link openInNewTab href={ wpcomLink( `/export/${ site.slug }` ) }>
 						{ __( 'Export your content' ) }
 					</Link>

@@ -7,7 +7,7 @@ import userEvent from '@testing-library/user-event';
 import nock from 'nock';
 import { vi } from 'vitest';
 import SitePerformanceBackendScreen from '..';
-import { render } from '../../../../../../../test-utils';
+import { renderLoaded } from '../../../../../../../test-utils';
 import type { ApmAggregateResponse, Site } from '@automattic/api-core';
 
 vi.mock( '@automattic/charts', () => ( {
@@ -141,7 +141,7 @@ describe( '<SitePerformanceBackendScreen>', () => {
 		mockSite( businessSite( false ) );
 		mockApmAggregate();
 
-		render( <SitePerformanceBackendScreen siteSlug={ siteSlug } /> );
+		await renderLoaded( <SitePerformanceBackendScreen siteSlug={ siteSlug } /> );
 
 		// Default timeframe is "last hour" (rolling), so the title reflects that.
 		expect(
@@ -162,7 +162,7 @@ describe( '<SitePerformanceBackendScreen>', () => {
 		mockSite( businessSite( true ) );
 		mockApmAggregate( aggregateFixture() );
 
-		render( <SitePerformanceBackendScreen siteSlug={ siteSlug } /> );
+		await renderLoaded( <SitePerformanceBackendScreen siteSlug={ siteSlug } /> );
 
 		expect(
 			await screen.findByRole( 'heading', { name: 'Response time breakdown' } )
@@ -177,7 +177,7 @@ describe( '<SitePerformanceBackendScreen>', () => {
 		mockSite( businessSite( true ) );
 		mockApmAggregate();
 
-		render( <SitePerformanceBackendScreen siteSlug={ siteSlug } /> );
+		await renderLoaded( <SitePerformanceBackendScreen siteSlug={ siteSlug } /> );
 
 		// The dashboard still renders with the "Capturing" notice — the empty
 		// state is reserved for when the user has to take action (APM off).
@@ -189,7 +189,7 @@ describe( '<SitePerformanceBackendScreen>', () => {
 		mockSite( businessSite( true ) );
 		mockApmAggregate( aggregateFixture() );
 
-		render( <SitePerformanceBackendScreen siteSlug={ siteSlug } tab="wordpress" /> );
+		await renderLoaded( <SitePerformanceBackendScreen siteSlug={ siteSlug } tab="wordpress" /> );
 
 		expect( await screen.findByRole( 'heading', { name: 'Plugins' } ) ).toBeVisible();
 		expect( screen.getByRole( 'heading', { name: 'Hooks' } ) ).toBeVisible();
@@ -200,7 +200,7 @@ describe( '<SitePerformanceBackendScreen>', () => {
 		mockSite( businessSite( true ) );
 		mockApmAggregate( aggregateFixture() );
 
-		render( <SitePerformanceBackendScreen siteSlug={ siteSlug } tab="transactions" /> );
+		await renderLoaded( <SitePerformanceBackendScreen siteSlug={ siteSlug } tab="transactions" /> );
 
 		expect( await screen.findByRole( 'heading', { name: 'Slowest transactions' } ) ).toBeVisible();
 		expect( screen.getByText( /GET \/wp-json\/wp\/v2\/posts/ ) ).toBeVisible();
@@ -211,7 +211,7 @@ describe( '<SitePerformanceBackendScreen>', () => {
 		mockSite( businessSite( true ) );
 		mockApmAggregate( aggregateFixture() );
 
-		render( <SitePerformanceBackendScreen siteSlug={ siteSlug } tab="database" /> );
+		await renderLoaded( <SitePerformanceBackendScreen siteSlug={ siteSlug } tab="database" /> );
 
 		expect( await screen.findByRole( 'heading', { name: 'Slowest queries' } ) ).toBeVisible();
 		expect( screen.getByText( /SELECT \* FROM wp_woocommerce_order_items/ ) ).toBeVisible();
@@ -221,7 +221,9 @@ describe( '<SitePerformanceBackendScreen>', () => {
 		mockSite( businessSite( true ) );
 		mockApmAggregate( aggregateFixture() );
 
-		render( <SitePerformanceBackendScreen siteSlug={ siteSlug } tab="external-requests" /> );
+		await renderLoaded(
+			<SitePerformanceBackendScreen siteSlug={ siteSlug } tab="external-requests" />
+		);
 
 		expect(
 			await screen.findByRole( 'heading', { name: 'Slowest external requests' } )
@@ -233,7 +235,7 @@ describe( '<SitePerformanceBackendScreen>', () => {
 		mockSite( businessSite( true ) );
 		mockApmAggregate( aggregateFixture() );
 
-		render( <SitePerformanceBackendScreen siteSlug={ siteSlug } /> );
+		await renderLoaded( <SitePerformanceBackendScreen siteSlug={ siteSlug } /> );
 
 		// With real data, the notice variant depends on the avg response time,
 		// but one of these three titles must always appear with the formatted avg.
@@ -248,7 +250,7 @@ describe( '<SitePerformanceBackendScreen>', () => {
 		mockSite( businessSite( true ) );
 		mockApmAggregate();
 
-		render( <SitePerformanceBackendScreen siteSlug={ siteSlug } /> );
+		await renderLoaded( <SitePerformanceBackendScreen siteSlug={ siteSlug } /> );
 
 		// Wait for the dashboard to render before asserting absence.
 		await screen.findByRole( 'heading', { name: 'Response time breakdown' } );
@@ -264,7 +266,7 @@ describe( '<SitePerformanceBackendScreen>', () => {
 		mockSite( businessSite( true ) );
 		mockApmAggregate( aggregateFixture() );
 
-		render( <SitePerformanceBackendScreen siteSlug={ siteSlug } /> );
+		await renderLoaded( <SitePerformanceBackendScreen siteSlug={ siteSlug } /> );
 
 		// Wait for the Slowest requests card to mount.
 		await screen.findByRole( 'heading', { name: 'Slowest requests' } );
@@ -284,7 +286,7 @@ describe( '<SitePerformanceBackendScreen>', () => {
 		mockApmAggregate();
 		const scope = mockApmToggle( true );
 
-		render( <SitePerformanceBackendScreen siteSlug={ siteSlug } /> );
+		await renderLoaded( <SitePerformanceBackendScreen siteSlug={ siteSlug } /> );
 
 		// With no data and APM off, both the header CTA and the empty-state CTA are
 		// rendered. Either one should perform the same POST; click the first one.
@@ -299,7 +301,7 @@ describe( '<SitePerformanceBackendScreen>', () => {
 	test( 'renders upsell when the site is on a plan below Business', async () => {
 		mockSite( personalSite );
 
-		render( <SitePerformanceBackendScreen siteSlug={ siteSlug } /> );
+		await renderLoaded( <SitePerformanceBackendScreen siteSlug={ siteSlug } /> );
 
 		expect( await screen.findByRole( 'button', { name: 'Upgrade plan' } ) ).toBeVisible();
 		expect( screen.queryByRole( 'button', { name: 'Start capturing' } ) ).not.toBeInTheDocument();

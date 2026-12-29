@@ -5,6 +5,10 @@ import { browserLocation } from '@automattic/calypso-url';
 import { screen, fireEvent } from '@testing-library/react';
 import { vi } from 'vitest';
 import SocialLoginForm from 'calypso/blocks/login/social';
+import {
+	getMcpOAuthQuery,
+	getRecordedSteps,
+} from 'calypso/login/magic-login/test/fixtures/mcp-oauth-query';
 import loginReducer from 'calypso/state/login/reducer';
 import routeReducer from 'calypso/state/route/reducer';
 import { renderWithProvider } from 'calypso/test-helpers/testing-library';
@@ -12,6 +16,7 @@ import { renderWithProvider } from 'calypso/test-helpers/testing-library';
 const mockRecordTracksEvent = vi.fn();
 const mockFlags = vi.hoisted( () => ( { chatgpt: false } ) );
 vi.mock( '@automattic/calypso-analytics', () => ( {
+	getTrackingPrefs: () => ( { buckets: { analytics: true } } ),
 	recordTracksEvent: ( ...args ) => mockRecordTracksEvent( ...args ),
 } ) );
 
@@ -357,5 +362,45 @@ describe( 'SocialLoginForm', () => {
 
 		// No fallback UsernameOrEmailButton — last used service is in the allowed list.
 		expect( screen.queryByText( /Continue with email/i ) ).not.toBeInTheDocument();
+	} );
+
+	test.each( [
+		[
+			'the login link of an MCP login',
+			getMcpOAuthQuery,
+			/Email me a login link/,
+			[ 'email_link' ],
+		],
+		[ 'the QR code of an MCP login', getMcpOAuthQuery, /Log in via Jetpack app/, [ 'other' ] ],
+		[ 'the login link outside MCP', () => ( {} ), /Email me a login link/, [] ],
+		[ 'a social service, which its handler records', getMcpOAuthQuery, /with Claude/, [] ],
+	] )( 'records the choice of %s', ( _, getQuery, label, methods ) => {
+		vi.spyOn( browserLocation, 'assign' ).mockImplementation( () => {} );
+		const query = getQuery();
+		render(
+			<SocialLoginForm
+				{ ...defaultProps }
+				showClaude
+				isSocialFirst
+				magicLoginLink="#link"
+				qrLoginLink="#qr"
+			/>,
+			{ initialState: { route: { query: { current: query, initial: query } } } }
+		);
+
+		fireEvent.click( screen.getByText( label ) );
+
+		const selections = getRecordedSteps( mockRecordTracksEvent ).filter(
+			( { step } ) => step === 'method_selected'
+		);
+		expect( selections ).toEqual(
+			methods.map( ( method ) => ( {
+				step: 'method_selected',
+				result: 'selected',
+				method,
+				entry: 'manual',
+				path: 'unknown',
+			} ) )
+		);
 	} );
 } );

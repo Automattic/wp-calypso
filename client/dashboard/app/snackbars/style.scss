@@ -19,6 +19,10 @@
 	}
 }
 
+body:has( .dashboard-gift-promo-bar ) .dashboard-snackbars {
+	margin-block-end: var( --dashboard-gift-promo-bar-height, 52px );
+}
+
 @media ( max-width: $break-small ) {
 	body:has( .dashboard-snackbar-back-button ) .dashboard-snackbars {
 		margin-bottom: calc( $grid-unit-20 + 52px );

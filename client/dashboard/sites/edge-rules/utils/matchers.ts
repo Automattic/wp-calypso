@@ -1,4 +1,6 @@
-import { __ } from '@wordpress/i18n';
+import { __, sprintf } from '@wordpress/i18n';
+import { takesContainsAny } from './condition-groups';
+import { CONTAINS_ANY_OP, STARTS_WITH_ANY_OP } from './rule-form';
 
 export function getFieldLabel( field: string ): string {
 	switch ( field ) {
@@ -52,35 +54,58 @@ export function getKeyLabel( field: string ): string {
 	}
 }
 
-export function getOperatorLabel( op: string ): string {
+export function getOperatorLabel( op: string, negate = false ): string {
 	switch ( op ) {
 		case 'eq':
-			return __( 'is' );
+			return negate ? __( 'is not' ) : __( 'is' );
 		case 'in':
-			return __( 'is one of' );
+			return negate ? __( 'is none of' ) : __( 'is one of' );
 		case 'in_cidr':
-			return __( 'is in the range' );
+			return negate ? __( 'is not in the range' ) : __( 'is in the range' );
 		case 'contains':
-			return __( 'contains' );
+			return negate ? __( 'doesn’t contain' ) : __( 'contains' );
+		case CONTAINS_ANY_OP:
+			return negate ? __( 'contains none of' ) : __( 'contains one of' );
 		case 'starts_with':
-			return __( 'starts with' );
+			return negate ? __( 'doesn’t start with' ) : __( 'starts with' );
+		case STARTS_WITH_ANY_OP:
+			return negate ? __( 'starts with none of' ) : __( 'starts with one of' );
 		case 'ends_with':
-			return __( 'ends with' );
+			return negate ? __( 'doesn’t end with' ) : __( 'ends with' );
 		case 'wildcard':
-			return __( 'matches the pattern' );
+			return negate ? __( 'doesn’t match the pattern' ) : __( 'matches the pattern' );
 		case 'exists':
-			return __( 'is present' );
+			return negate ? __( 'is missing' ) : __( 'is present' );
 		default:
-			return op;
+			return negate
+				? /* translators: %s: name of an operator, e.g. "contains" */
+					sprintf( __( 'not: %s' ), op )
+				: op;
 	}
 }
 
 /**
- * Operators the condition builder offers for a field. `neq` is left out: Not with `eq`
- * says the same.
+ * Operators the condition builder offers for a field, each of them also negated. `neq` is
+ * left out: `eq` negated says the same. So is `eq` for a country, which is picked from a
+ * list. Where a rule takes condition groups, `starts with one of` is added, and for the
+ * user agent also `contains one of`.
  */
-export function getOperatorsForField( ops: string[] = [] ): string[] {
-	return ops.filter( ( op ) => op !== 'neq' );
+export function getOperatorsForField(
+	field: string,
+	ops: string[] = [],
+	allowGroups = false
+): string[] {
+	return ops
+		.filter( ( op ) => op !== 'neq' && ! ( op === 'eq' && field === 'geo.country' ) )
+		.flatMap( ( op ) => {
+			if ( allowGroups && op === 'starts_with' ) {
+				return [ op, STARTS_WITH_ANY_OP ];
+			}
+			if ( allowGroups && op === 'contains' && takesContainsAny( field ) ) {
+				return [ op, CONTAINS_ANY_OP ];
+			}
+			return [ op ];
+		} );
 }
 
 /**

@@ -27,7 +27,7 @@ describe( 'describeRule', () => {
 				action: 'challenge',
 				conditions: [ { field: 'geo.country', op: 'in', values: [ 'CN', 'RU' ] } ],
 			} )
-		).toBe( 'Challenge requests where the country is CN or RU' );
+		).toBe( 'Challenge requests where the country is China or Russia' );
 	} );
 
 	test( 'joins conditions with "or" when any of them may match, and groups nested ones', () => {
@@ -51,6 +51,23 @@ describe( 'describeRule', () => {
 		);
 	} );
 
+	test( 'describes a group of starts_with conditions as one condition', () => {
+		expect(
+			describe_( 'managed.security_fence', {
+				action: 'block',
+				conditions: [
+					{
+						logic: 'any',
+						conditions: [
+							{ field: 'http.path', op: 'starts_with', value: '/wp-admin' },
+							{ field: 'http.path', op: 'starts_with', value: '/wp-login.php' },
+						],
+					},
+				],
+			} )
+		).toBe( 'Block requests where the path starts with /wp-admin or /wp-login.php' );
+	} );
+
 	test( 'describes keyed fields and the exists operator', () => {
 		expect(
 			describe_( 'managed.cache_bypass', {
@@ -70,7 +87,16 @@ describe( 'describeRule', () => {
 				action: 'skip_challenge',
 				ips: [ '1.1.1.1', '2.2.2.2', '3.3.3.3', '4.4.4.4', '5.5.5.5', '6.6.6.6' ],
 			} )
-		).toBe( 'Let 1.1.1.1, 2.2.2.2, 3.3.3.3, 4.4.4.4, and 2 more skip challenges' );
+		).toBe( 'Let 1.1.1.1, 2.2.2.2, 3.3.3.3, 4.4.4.4, and 2 more skip your challenge rules' );
+	} );
+
+	test.each( [
+		[ { path: '/new' }, 'Serve /new where the path is /old' ],
+		[ { path: '/new', query: 'lang=en' }, 'Serve /new?lang=en where the path is /old' ],
+		[ { query: 'lang=en' }, 'Change the query string to lang=en where the path is /old' ],
+	] )( 'describes a rewrite to %j', ( input, sentence ) => {
+		const conditions = [ { field: 'http.path', op: 'eq', value: '/old' } ];
+		expect( describe_( 'managed.rewrite', { ...input, conditions } ) ).toBe( sentence );
 	} );
 
 	test( 'describes headers, ignored query parameters and crawler rules', () => {
@@ -105,7 +131,7 @@ describe( 'describeRule', () => {
 				action: 'block',
 				conditions: [ { field: 'geo.country', op: 'in', values: [ 'CN', 'RU' ], negate: true } ],
 			} )
-		).toBe( 'Block requests where the country is none of CN and RU' );
+		).toBe( 'Block requests where the country is none of China and Russia' );
 		expect(
 			describe_( 'managed.security_fence', {
 				action: 'block',

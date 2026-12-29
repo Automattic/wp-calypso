@@ -25,6 +25,7 @@ describe( '/me/billing/history/$receiptId', () => {
 
 	test( 'renders', async () => {
 		nock( 'https://public-api.wordpress.com' )
+			.persist()
 			.get( '/rest/v1.2/me/billing-history/receipt/123' )
 			.query( true )
 			.reply( 200, {
@@ -38,6 +39,7 @@ describe( '/me/billing/history/$receiptId', () => {
 				cc_num: 'XXXX',
 			} );
 		nock( 'https://public-api.wordpress.com' )
+			.persist()
 			.get( '/rest/v1.1/me/vat-info' )
 			.query( true )
 			.reply( 200, {} );

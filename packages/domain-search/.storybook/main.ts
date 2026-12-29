@@ -1,4 +1,4 @@
-import storybookDefaultConfig from '@automattic/calypso-storybook';
+import storybookDefaultConfig from '@automattic/calypso-storybook/vite';
 const config = storybookDefaultConfig();
 
 export default {

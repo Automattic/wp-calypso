@@ -1,5 +1,7 @@
 import { __, _n, sprintf } from '@wordpress/i18n';
 import { getIntlLocale } from '../../../utils/locale';
+import { isRecord, readValuesGroup } from './condition-groups';
+import { getCountryName } from './countries';
 import type { EdgeRule } from '@automattic/api-core';
 
 interface Condition {
@@ -14,10 +16,6 @@ interface Condition {
 }
 
 const MAX_LISTED_VALUES = 5;
-
-function isRecord( value: unknown ): value is Record< string, unknown > {
-	return typeof value === 'object' && value !== null && ! Array.isArray( value );
-}
 
 function asStrings( value: unknown ): string[] {
 	if ( Array.isArray( value ) ) {
@@ -83,11 +81,18 @@ function describeField( field: string, key?: string ): string {
 
 function describeCondition( condition: Condition, locale: string ): string {
 	if ( Array.isArray( condition.conditions ) ) {
+		const valuesGroup = readValuesGroup( condition );
+		if ( valuesGroup ) {
+			return describeCondition( valuesGroup, locale );
+		}
 		return describeConditions( condition.conditions, condition.logic, locale, true );
 	}
 
 	const field = describeField( condition.field ?? '', condition.key );
-	const values = asStrings( condition.values ?? condition.value );
+	let values = asStrings( condition.values ?? condition.value );
+	if ( condition.field === 'geo.country' ) {
+		values = values.map( ( code ) => getCountryName( code, getIntlLocale( locale ) ) ?? code );
+	}
 	const negate = !! condition.negate;
 	const anyOf = formatList( values, locale, 'disjunction' );
 	const isNot = () =>
@@ -206,9 +211,9 @@ export function describeRule(
 			return withConditions(
 				input.action === 'allow'
 					? /* translators: %s: list of IP addresses or ranges */
-						sprintf( __( 'Let %s skip the other security rules' ), list( input.ips ) )
+						sprintf( __( 'Let %s skip your other security rules' ), list( input.ips ) )
 					: /* translators: %s: list of IP addresses or ranges */
-						sprintf( __( 'Let %s skip challenges' ), list( input.ips ) ),
+						sprintf( __( 'Let %s skip your challenge rules' ), list( input.ips ) ),
 				conditions
 			);
 		case 'managed.redirect': {
@@ -312,6 +317,18 @@ export function getRuleTypeDescription( ruleKey: string, fallback = '' ): string
 	switch ( ruleKey ) {
 		case 'managed.redirect':
 			return __( 'Send visitors from one URL to another, such as an old page to its new address.' );
+		case 'managed.rewrite':
+			return __(
+				'Show visitors a different page or query string, while the address in their browser stays the same.'
+			);
+		case 'managed.request_header':
+			return __(
+				'Set or remove a header on requests before they reach your site, for example to tell your code which country a visitor is in.'
+			);
+		case 'managed.response_header':
+			return __(
+				'Set or remove a header on what your site sends back, for example to keep some pages out of search results.'
+			);
 		case 'managed.cache_bypass':
 			return __(
 				'Never cache matching pages at the edge, so every visitor gets a fresh copy from your site.'
@@ -322,7 +339,7 @@ export function getRuleTypeDescription( ruleKey: string, fallback = '' ): string
 			);
 		case 'managed.ip_allowlist':
 			return __(
-				'Let IP addresses you trust, such as your office or your tools, skip browser checks or your other security rules.'
+				'Let IP addresses you trust, such as your office or your tools, skip your other security rules.'
 			);
 		case 'managed.security_fence':
 			return __(
