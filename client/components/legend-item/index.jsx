@@ -2,8 +2,6 @@ import { Component, cloneElement } from 'react';
 
 import './style.scss';
 
-export { default as LegendItemPlaceholder } from './placeholder';
-
 const SVG_SIZE = 30;
 const noop = () => {};
 
