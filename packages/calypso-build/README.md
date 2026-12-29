@@ -78,7 +78,7 @@ If you find that the command line options provided by the `calypso-build` tool d
 
 ```js
 const getBaseWebpackConfig = require( '@automattic/calypso-build/webpack.config.js' );
-const CopyWebpackPlugin = require( 'copy-webpack-plugin' );
+const webpack = require( 'webpack' );
 
 function getWebpackConfig( env, argv ) {
 	const webpackConfig = getBaseWebpackConfig( env, argv );
@@ -87,12 +87,9 @@ function getWebpackConfig( env, argv ) {
 		...webpackConfig,
 		plugins: [
 			...webpackConfig.plugins,
-			new CopyWebpackPlugin( [
-				{
-					from: 'src/index.json',
-					to: 'index.json',
-				},
-			] ),
+			new webpack.CopyPlugin( {
+				patterns: [ 'src/index.json' ],
+			} ),
 		],
 	};
 }

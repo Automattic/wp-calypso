@@ -5,7 +5,6 @@ const { existsSync } = require( 'fs' );
 const path = require( 'path' );
 const getBaseWebpackConfig = require( '@automattic/calypso-build/webpack.config.js' );
 const ReadableJsAssetsWebpackPlugin = require( '@wordpress/readable-js-assets-webpack-plugin' );
-const CopyPlugin = require( 'copy-webpack-plugin' );
 const webpack = require( 'webpack' );
 const GenerateChunksMapPlugin = require( '../../build-tools/webpack/generate-chunks-map-plugin' );
 
@@ -49,15 +48,14 @@ function getWebpackConfig( env = { block: '' }, argv ) {
 		plugins: [
 			...webpackConfig.plugins,
 			new ReadableJsAssetsWebpackPlugin(),
-			new CopyPlugin( {
+			new webpack.CopyPlugin( {
 				patterns: [
 					ifExists( {
 						from: path.resolve( blockPath, 'assets' ),
-						to: path.resolve( blockPath, 'build/assets', '[name][ext]' ),
+						to: 'assets',
 					} ),
 					ifExists( {
 						from: path.resolve( blockPath, 'index.php' ),
-						to: path.resolve( blockPath, 'build', '[name][ext]' ),
 						transform( content ) {
 							return content
 								.toString()
@@ -67,7 +65,6 @@ function getWebpackConfig( env = { block: '' }, argv ) {
 					} ),
 					ifExists( {
 						from: path.resolve( blockPath, 'includes.php' ),
-						to: path.resolve( blockPath, 'build', '[name][ext]' ),
 						transform( content ) {
 							return content
 								.toString()
@@ -77,11 +74,10 @@ function getWebpackConfig( env = { block: '' }, argv ) {
 					} ),
 					ifExists( {
 						from: path.resolve( blockPath, 'block.json' ),
-						to: path.resolve( blockPath, 'build', '[name][ext]' ),
 					} ),
 					ifExists( {
 						from: path.resolve( blockPath, 'rtl/block.json' ),
-						to: path.resolve( blockPath, 'build/rtl', '[name][ext]' ),
+						to: 'rtl',
 					} ),
 				].filter( Boolean ),
 			} ),

@@ -2,7 +2,6 @@ const path = require( 'path' );
 const getBaseWebpackConfig = require( '@automattic/calypso-build/webpack.config.js' );
 const DependencyExtractionWebpackPlugin = require( '@wordpress/dependency-extraction-webpack-plugin' );
 const ReadableJsAssetsWebpackPlugin = require( '@wordpress/readable-js-assets-webpack-plugin' );
-const CopyPlugin = require( 'copy-webpack-plugin' );
 const webpack = require( 'webpack' );
 const GenerateChunksMapPlugin = require( '../../build-tools/webpack/generate-chunks-map-plugin' );
 
@@ -250,13 +249,8 @@ function getWebpackConfig( env = { source: '' }, argv = {} ) {
 	// Copy the ESM provider wrapper for jetpack-ai-sidebar to dist.
 	// This file is pure ESM and doesn't need webpack processing — AM
 	// loads it via dynamic import() at runtime.
-	const copyEsmProviders = new CopyPlugin( {
-		patterns: [
-			{
-				from: path.join( __dirname, 'jetpack-ai-sidebar.provider.mjs' ),
-				to: path.join( __dirname, 'dist', 'jetpack-ai-sidebar.provider.mjs' ),
-			},
-		],
+	const copyEsmProviders = new webpack.CopyPlugin( {
+		patterns: [ path.join( __dirname, 'jetpack-ai-sidebar.provider.mjs' ) ],
 	} );
 
 	const configs = [

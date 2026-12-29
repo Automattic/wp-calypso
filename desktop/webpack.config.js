@@ -1,5 +1,5 @@
 const path = require( 'path' );
-const CopyPlugin = require( 'copy-webpack-plugin' );
+const webpack = require( 'webpack' );
 
 const DEVELOPMENT = process.env.NODE_ENV === 'development';
 
@@ -11,7 +11,7 @@ module.exports = {
 		libraryTarget: 'commonjs2',
 	},
 	plugins: [
-		new CopyPlugin( {
+		new webpack.CopyPlugin( {
 			patterns: [
 				{
 					from: path.join( __dirname, 'public_desktop' ),
