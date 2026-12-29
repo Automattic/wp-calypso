@@ -51,10 +51,18 @@ export function ButtonStack( {
 			align={ keyword?.align ?? alignment }
 			justify={ justify ?? keyword?.justify ?? 'center' }
 			wrap={ wrap ? 'wrap' : undefined }
-			render={ <Element style={ { flexDirection: direction, ...style } } /> }
+			render={
+				<Element
+					style={ {
+						flexDirection: direction,
+						width: expanded && ! isColumn ? '100%' : undefined,
+						height: expanded && isColumn ? '100%' : undefined,
+						...style,
+					} }
+				/>
+			}
 			className={ clsx(
 				isColumn ? 'dashboard-button-stack--column' : 'dashboard-button-stack--row',
-				{ 'is-expanded': expanded },
 				className
 			) }
 		>

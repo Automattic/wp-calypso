@@ -32,7 +32,7 @@ export function PriceDisplay( {
 			gap={ discounted ? undefined : 'xs' }
 			align="flex-start"
 			justify="flex-start"
-			className={ clsx( 'dashboard-price-display', { 'is-discounted': discounted } ) }
+			render={ <div style={ { gap: discounted ? '2px' : undefined } } /> }
 		>
 			{ priceObj.symbolPosition === 'before' ? (
 				<Currency symbol={ priceObj.symbol } discounted={ discounted } />
