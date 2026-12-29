@@ -140,12 +140,6 @@ const webpackConfig = {
 			'@automattic/calypso-config': 'calypso/server/config',
 		},
 	},
-	node: {
-		// Tell webpack we want to supply absolute paths for server code,
-		// specifically needed by the client code bundler.
-		__filename: true,
-		__dirname: true,
-	},
 	plugins: [
 		shouldEmitStats &&
 			new BundleAnalyzerPlugin( {
