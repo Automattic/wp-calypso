@@ -73,4 +73,5 @@ export interface EmailAccount {
 	emails: EmailBox[];
 	status: 'active' | 'pending' | 'suspended' | 'no_subscription' | 'other_provider';
 	can_user_add_email: boolean;
+	subscription_expired?: boolean;
 }

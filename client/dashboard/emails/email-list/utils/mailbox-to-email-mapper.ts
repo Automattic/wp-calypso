@@ -1,16 +1,10 @@
 import { EmailAccount, EmailBox } from '@automattic/api-core';
 import { __ } from '@wordpress/i18n';
 import { accountHasWarningWithSlug } from '../../../utils/email-utils';
-import { isExpiredOrRemoved } from '../../../utils/purchase';
 import type { EmailWarningType } from '../../../utils/email-utils';
 import type { Email } from '../../types';
-import type { Purchase } from '@automattic/api-core';
 
-export const mapMailboxToEmail = (
-	box: EmailBox,
-	emailAccount: EmailAccount,
-	purchases: Purchase[] = []
-): Email => {
+export const mapMailboxToEmail = ( box: EmailBox, emailAccount: EmailAccount ): Email => {
 	const provider = emailAccount.account_type;
 
 	let providerDisplayName: string = __( 'Email Forwarding' );
@@ -28,12 +22,8 @@ export const mapMailboxToEmail = (
 	let status: Email[ 'status' ] = emailAccount.status;
 
 	// Titan also suspends active orders, for example for abuse.
-	// Site admins who don't own the subscription don't get its purchase, so they see "Suspended".
-	if ( status === 'suspended' ) {
-		const purchase = purchases.find( ( p ) => p.ID === emailAccount.subscription_id );
-		if ( purchase && isExpiredOrRemoved( purchase ) ) {
-			status = 'expired';
-		}
+	if ( status === 'suspended' && emailAccount.subscription_expired ) {
+		status = 'expired';
 	}
 	const accountStatus = status;
 

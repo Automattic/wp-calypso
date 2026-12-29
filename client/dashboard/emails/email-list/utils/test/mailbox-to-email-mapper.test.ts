@@ -1,6 +1,6 @@
 import { EmailProvider } from '@automattic/api-core';
 import { mapMailboxToEmail } from '../mailbox-to-email-mapper';
-import type { EmailAccount, EmailBox, Purchase } from '@automattic/api-core';
+import type { EmailAccount, EmailBox } from '@automattic/api-core';
 
 const box: EmailBox = {
 	mailbox: 'info',
@@ -116,50 +116,20 @@ describe( 'mapMailboxToEmail', () => {
 		expect( email.status ).toBe( 'domain_activating' );
 	} );
 
-	test( 'shows a suspended mailbox as suspended while its subscription has not expired', () => {
-		const purchase = {
-			ID: 1,
-			expiry_status: 'active',
-			subscription_status: 'active',
-		} as Purchase;
-		const email = mapMailboxToEmail( box, { ...account, status: 'suspended' }, [ purchase ] );
-
-		expect( email.status ).toBe( 'suspended' );
-	} );
-
-	test( 'shows a suspended mailbox as expired once its subscription has expired', () => {
-		const purchase = {
-			ID: 1,
-			expiry_status: 'expired',
-			subscription_status: 'active',
-		} as Purchase;
-		const email = mapMailboxToEmail( box, { ...account, status: 'suspended' }, [ purchase ] );
-
-		expect( email.status ).toBe( 'expired' );
-	} );
-
-	test( 'shows a suspended mailbox as suspended when its purchase is not found', () => {
-		const email = mapMailboxToEmail( box, { ...account, status: 'suspended' }, [] );
-
-		expect( email.status ).toBe( 'suspended' );
-	} );
-
 	test.each( [
-		[ 'suspended', 'active' ],
-		[ 'expired', 'expired' ],
-	] as const )(
-		'shows a mailbox as %s when the account also has unused mailboxes',
-		( status, expiryStatus ) => {
-			const purchase = {
-				ID: 1,
-				expiry_status: expiryStatus,
-				subscription_status: 'active',
-			} as Purchase;
-			const email = mapMailboxToEmail(
-				box,
-				{ ...account, status: 'suspended', warnings: [ unusedMailboxes ] },
-				[ purchase ]
-			);
+		[ 'suspended', false, [] ],
+		[ 'expired', true, [] ],
+		[ 'suspended', false, [ unusedMailboxes ] ],
+		[ 'expired', true, [ unusedMailboxes ] ],
+	] )(
+		'shows a suspended mailbox as %s when subscription_expired is %s and the warnings are %j',
+		( status, subscriptionExpired, warnings ) => {
+			const email = mapMailboxToEmail( box, {
+				...account,
+				status: 'suspended',
+				subscription_expired: subscriptionExpired,
+				warnings,
+			} );
 
 			expect( email.status ).toBe( status );
 		}
