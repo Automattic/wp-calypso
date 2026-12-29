@@ -29,6 +29,7 @@ import {
 	useInfiniteStream,
 } from 'calypso/reader/data/stream';
 import { isOrderedByPublishDate } from 'calypso/reader/data/stream/build-query-params';
+import { combineXPosts } from 'calypso/reader/data/stream/utils';
 import { isLikeable } from 'calypso/reader/post/capabilities';
 import { keysAreEqual, keyToString } from 'calypso/reader/post-key';
 import { MAX_POSTS_FOR_LOGGED_OUT_USERS } from 'calypso/reader/reader.const';
@@ -59,6 +60,7 @@ import {
 	injectCustomBlock,
 	injectPrompts,
 	injectRecommendations,
+	isCrossPostedComment,
 	removeCrossPostedComments,
 	startsNewDay,
 } from './utils';
@@ -912,10 +914,14 @@ const withStreamPosts = ( WrappedComponent ) =>
 
 		// Compact rows are too brief to tell a comment from a post.
 		const hideComments = view === 'compact';
+		const { items: combinedItems, uncombinedItems } = streamPostsQuery;
+		// Remove comments before combining, or a post combined into a comment would go with it.
 		const streamItems = React.useMemo(
 			() =>
-				hideComments ? removeCrossPostedComments( streamPostsQuery.items ) : streamPostsQuery.items,
-			[ hideComments, streamPostsQuery.items ]
+				hideComments
+					? combineXPosts( removeCrossPostedComments( uncombinedItems ) )
+					: combinedItems,
+			[ hideComments, combinedItems, uncombinedItems ]
 		);
 
 		// Depend on presence, not identity: the block is a JSX element and would
@@ -1005,6 +1011,15 @@ const withStreamPosts = ( WrappedComponent ) =>
 			startDate: props.startDate,
 			items: streamItems,
 		} );
+
+		// Otherwise the keyboard shortcuts would still act on a comment that isn't shown.
+		// Cleared rather than ignored, so that changing the view back doesn't scroll to it.
+		const isSelectionHidden = hideComments && isCrossPostedComment( selectedPostKey );
+		React.useEffect( () => {
+			if ( isSelectionHidden ) {
+				selectPostKey( null );
+			}
+		}, [ isSelectionHidden, selectPostKey ] );
 
 		// `<Stream>` reads the selected post body for keyboard actions from the
 		// canonical Reader post cache, then uses the post likes query as the
