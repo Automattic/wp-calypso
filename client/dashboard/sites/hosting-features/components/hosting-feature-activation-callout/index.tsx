@@ -38,7 +38,6 @@ export default function ActivationCallout( {
 	const handleClick = () => {
 		recordTracksEvent( 'calypso_dashboard_hosting_feature_activation_click', {
 			feature_id: tracksFeatureId,
-			show_modal: true,
 		} );
 
 		openModal();
