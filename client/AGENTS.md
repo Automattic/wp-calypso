@@ -16,7 +16,6 @@
 ## UI
 
 - Use `@wordpress/ui` components in new code, and follow the `wp-package-ui` skill.
-- When you do use `Button` from `@wordpress/components`, pass `__next40pxDefaultSize`. Without it, the button is 36px tall instead of 40px.
 
 ## CSS
 
