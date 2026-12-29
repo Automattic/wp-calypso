@@ -3,7 +3,6 @@ import {
 	Button,
 	__experimentalHeading as Heading,
 	__experimentalNumberControl as NumberControl,
-	__experimentalVStack as VStack,
 } from '@wordpress/components';
 import { __, _n, sprintf } from '@wordpress/i18n';
 import { check } from '@wordpress/icons';
@@ -308,7 +307,7 @@ export default function WpcomSection( {
 			<Stack direction="column" gap="lg" className="dashboard-marketplace-hosting__layout-steps">
 				<Card>
 					<CardBody>
-						<VStack spacing={ 5 }>
+						<Stack direction="column" justify="center" render={ <div style={ { gap: '20px' } } /> }>
 							<Stack direction="column" gap="md">
 								<Stack gap="sm" align="center" justify="space-between" wrap="wrap">
 									<StepHeading step={ 1 }>{ getQuantityHeading() }</StepHeading>
@@ -467,7 +466,7 @@ export default function WpcomSection( {
 									] }
 								/>
 							</Stack>
-						</VStack>
+						</Stack>
 					</CardBody>
 				</Card>
 				<DevSitesCallout
