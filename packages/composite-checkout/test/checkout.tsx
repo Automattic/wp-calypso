@@ -999,8 +999,8 @@ describe( 'Checkout', () => {
 		// visible (there is nothing to scroll to). Tests that care about position say
 		// where the elements they are about live. `top` is viewport-relative, so a
 		// value >= window.innerHeight puts the element off-screen.
-		const byId = ( id ) => ( el ) => el.id === id;
-		const byTagName = ( tagName ) => ( el ) => el.tagName === tagName;
+		const byStepFields = ( stepId ) => ( el ) =>
+			el.classList.contains( 'checkout-steps__step-content' ) && !! el.closest( `#${ stepId }` );
 		const positionElements = ( positions ) => {
 			const original = window.HTMLElement.prototype.getBoundingClientRect;
 			vi.spyOn( window.HTMLElement.prototype, 'getBoundingClientRect' ).mockImplementation(
@@ -1014,18 +1014,9 @@ describe( 'Checkout', () => {
 				}
 			);
 		};
-		const putStepAt = ( stepId, top ) => positionElements( [ [ byId( stepId ), top ] ] );
-
-		// jsdom has no layout, so it has no hit-testing either; the production code
-		// falls back to the rect alone without it. Tests that need to simulate the
-		// sticky summary covering an on-screen step provide it.
-		const putElementOverEverything = ( element ) => {
-			document.elementFromPoint = vi.fn( () => element );
-		};
 
 		afterEach( () => {
 			vi.restoreAllMocks();
-			delete ( document as unknown as { elementFromPoint?: unknown } ).elementFromPoint;
 		} );
 
 		it( 'renders an enabled Continue button instead of a disabled submit button when a later step exists', () => {
@@ -1086,6 +1077,8 @@ describe( 'Checkout', () => {
 			const continueButton = getByTextInNode( submitArea, 'Continue' );
 			const user = userEvent.setup();
 			await user.click( continueButton );
+			// The first press only scrolls to the step; the second starts validating it.
+			await user.click( continueButton );
 
 			await waitFor( () => {
 				expect( continueButton ).toBeDisabled();
@@ -1096,7 +1089,7 @@ describe( 'Checkout', () => {
 			expect( isCompleteCallback ).toHaveBeenCalledTimes( 1 );
 		} );
 
-		it( 'smooth-scrolls to the next incomplete step when Continue is clicked', async () => {
+		it( 'advances and smooth-scrolls to the next incomplete step on the second press', async () => {
 			const scrollIntoView = vi.fn();
 			window.HTMLElement.prototype.scrollIntoView = scrollIntoView;
 			const { container } = render(
@@ -1105,18 +1098,19 @@ describe( 'Checkout', () => {
 			const submitArea = getSubmitArea( container );
 			const user = userEvent.setup();
 			await user.click( getByTextInNode( submitArea, 'Continue' ) );
+			await user.click( getByTextInNode( submitArea, 'Continue' ) );
 
-			await waitFor( () => {
-				expect( scrollIntoView ).toHaveBeenCalledWith( { behavior: 'smooth', block: 'start' } );
-			} );
 			// The active step (step 1) validates successfully, so it completes and we
 			// advance to step 2, the next incomplete step, which becomes the scroll target.
-			expect( ( scrollIntoView.mock.instances[ 0 ] as HTMLElement ).id ).toBe(
-				'custom-incomplete-step'
-			);
+			await waitFor( () => {
+				expect( ( scrollIntoView.mock.instances[ 1 ] as HTMLElement ).id ).toBe(
+					'custom-incomplete-step'
+				);
+			} );
+			expect( scrollIntoView ).toHaveBeenLastCalledWith( { behavior: 'smooth', block: 'start' } );
 		} );
 
-		it( 'tries to complete the active step and stays on it when it fails to validate', async () => {
+		it( 'tries to complete the active step on the second press and stays on it when it fails to validate', async () => {
 			const scrollIntoView = vi.fn();
 			window.HTMLElement.prototype.scrollIntoView = scrollIntoView;
 			const isCompleteCallback = vi.fn( () => false );
@@ -1129,26 +1123,26 @@ describe( 'Checkout', () => {
 			const submitArea = getSubmitArea( container );
 			const user = userEvent.setup();
 			await user.click( getByTextInNode( submitArea, 'Continue' ) );
+			await user.click( getByTextInNode( submitArea, 'Continue' ) );
 
-			// The active step's own completion callback runs (the fix): previously
-			// makeStepActive would no-op on the active step and never validate it.
+			// The active step's own completion callback runs: makeStepActive would no-op
+			// on the active step and never validate it.
 			await waitFor( () => {
-				expect( isCompleteCallback ).toHaveBeenCalled();
+				expect( isCompleteCallback ).toHaveBeenCalledTimes( 1 );
 			} );
 			// Validation failed, so we stay on the active step and scroll to it.
 			await waitFor( () => {
-				expect( ( scrollIntoView.mock.instances[ 0 ] as HTMLElement ).id ).toBe(
+				expect( ( scrollIntoView.mock.instances[ 1 ] as HTMLElement ).id ).toBe(
 					'custom-incomplete-step'
 				);
 			} );
 		} );
 
-		it( 'only scrolls the active step into view when it is entirely off-screen', async () => {
+		it( 'scrolls to an untouched active step on the first press without validating it', async () => {
 			const scrollIntoView = vi.fn();
 			window.HTMLElement.prototype.scrollIntoView = scrollIntoView;
 			const isCompleteCallback = vi.fn( () => false );
 			const invalidActiveStep = { ...steps[ 3 ], isCompleteCallback };
-			putStepAt( 'custom-incomplete-step', window.innerHeight + 100 );
 			const { container } = render(
 				<ContinueCheckout withProp steps={ [ steps[ 0 ], invalidActiveStep, steps[ 1 ] ] } />
 			);
@@ -1161,37 +1155,66 @@ describe( 'Checkout', () => {
 					'custom-incomplete-step'
 				);
 			} );
-			// The shopper has not seen the step yet, so it must not be validated: that
-			// would show errors for fields they have had no chance to fill in.
+			// The shopper hasn't touched the step yet, so they may not have seen its
+			// fields: validating now could show errors they've had no chance to fix.
 			expect( isCompleteCallback ).not.toHaveBeenCalled();
 		} );
 
-		it( 'only scrolls the active step into view when something is covering it', async () => {
+		it( 'does not count touching another part of the page as touching the active step', async () => {
 			const scrollIntoView = vi.fn();
 			window.HTMLElement.prototype.scrollIntoView = scrollIntoView;
 			const isCompleteCallback = vi.fn( () => false );
 			const invalidActiveStep = { ...steps[ 3 ], isCompleteCallback };
-			// On-screen by its rect, but taller than the viewport, which is the normal
-			// case for a checkout step on a phone.
-			putStepAt( 'custom-incomplete-step', 100 );
+			// A field outside the numbered steps, like a billing term selector in an order summary.
+			const summaryWithAField = {
+				...steps[ 0 ],
+				completeStepContent: (
+					<select aria-label="Billing term">
+						<option>Yearly</option>
+						<option>Monthly</option>
+					</select>
+				),
+			};
+			const { container, getByLabelText } = render(
+				<ContinueCheckout withProp steps={ [ summaryWithAField, invalidActiveStep, steps[ 1 ] ] } />
+			);
+			const submitArea = getSubmitArea( container );
+			const user = userEvent.setup();
+			await user.selectOptions( getByLabelText( 'Billing term' ), 'Monthly' );
+			await user.click( getByTextInNode( submitArea, 'Continue' ) );
+
+			await waitFor( () => {
+				expect( ( scrollIntoView.mock.instances[ 0 ] as HTMLElement ).id ).toBe(
+					'custom-incomplete-step'
+				);
+			} );
+			expect( isCompleteCallback ).not.toHaveBeenCalled();
+		} );
+
+		it( 'scrolls to the active step again when its fields have left the screen between presses', async () => {
+			const scrollIntoView = vi.fn();
+			window.HTMLElement.prototype.scrollIntoView = scrollIntoView;
+			const isCompleteCallback = vi.fn( () => false );
+			const invalidActiveStep = { ...steps[ 3 ], isCompleteCallback };
 			const { container } = render(
 				<ContinueCheckout withProp steps={ [ steps[ 0 ], invalidActiveStep, steps[ 1 ] ] } />
 			);
-			// Every hit-test lands on the sticky summary rather than the step.
-			putElementOverEverything( container );
 			const submitArea = getSubmitArea( container );
 			const user = userEvent.setup();
 			await user.click( getByTextInNode( submitArea, 'Continue' ) );
+			// Like scrolling back up to the step before it.
+			positionElements( [
+				[ byStepFields( 'custom-incomplete-step' ), window.innerHeight + 100 ],
+			] );
+			await user.click( getByTextInNode( submitArea, 'Continue' ) );
 
 			await waitFor( () => {
-				expect( ( scrollIntoView.mock.instances[ 0 ] as HTMLElement ).id ).toBe(
-					'custom-incomplete-step'
-				);
+				expect( scrollIntoView ).toHaveBeenCalledTimes( 2 );
 			} );
 			expect( isCompleteCallback ).not.toHaveBeenCalled();
 		} );
 
-		it( 'only scrolls the active step into view when its first field is off-screen', async () => {
+		it( 'validates the active step on the first press once the shopper has touched it', async () => {
 			const scrollIntoView = vi.fn();
 			window.HTMLElement.prototype.scrollIntoView = scrollIntoView;
 			const isCompleteCallback = vi.fn( () => false );
@@ -1200,42 +1223,6 @@ describe( 'Checkout', () => {
 				isCompleteCallback,
 				activeStepContent: <input aria-label="Country" />,
 			};
-			// The step itself is on-screen but its first field is not, which is what a
-			// step taller than the phone screen looks like: heading showing, form not.
-			positionElements( [
-				[ byId( 'custom-incomplete-step' ), 100 ],
-				[ byTagName( 'INPUT' ), window.innerHeight + 100 ],
-			] );
-			const { container } = render(
-				<ContinueCheckout withProp steps={ [ steps[ 0 ], stepWithAField, steps[ 1 ] ] } />
-			);
-			const submitArea = getSubmitArea( container );
-			const user = userEvent.setup();
-			await user.click( getByTextInNode( submitArea, 'Continue' ) );
-
-			await waitFor( () => {
-				expect( ( scrollIntoView.mock.instances[ 0 ] as HTMLElement ).id ).toBe(
-					'custom-incomplete-step'
-				);
-			} );
-			expect( isCompleteCallback ).not.toHaveBeenCalled();
-		} );
-
-		it( 'validates the active step with an off-screen first field once the shopper has touched the steps', async () => {
-			const scrollIntoView = vi.fn();
-			window.HTMLElement.prototype.scrollIntoView = scrollIntoView;
-			const isCompleteCallback = vi.fn( () => false );
-			const stepWithAField = {
-				...steps[ 3 ],
-				isCompleteCallback,
-				activeStepContent: <input aria-label="Country" />,
-			};
-			// A shopper working down a step taller than the screen: the first field has
-			// scrolled off the top, but they have plainly seen the form.
-			positionElements( [
-				[ byId( 'custom-incomplete-step' ), -300 ],
-				[ byTagName( 'INPUT' ), -500 ],
-			] );
 			const { container, getByLabelText } = render(
 				<ContinueCheckout withProp steps={ [ steps[ 0 ], stepWithAField, steps[ 1 ] ] } />
 			);
@@ -1249,7 +1236,42 @@ describe( 'Checkout', () => {
 			} );
 		} );
 
-		it( 'validates the active step when its first field is on-screen', async () => {
+		it( 'scrolls to the active step again when the shopper interacts with something else between presses', async () => {
+			const scrollIntoView = vi.fn();
+			window.HTMLElement.prototype.scrollIntoView = scrollIntoView;
+			const isCompleteCallback = vi.fn( () => false );
+			const invalidActiveStep = { ...steps[ 3 ], isCompleteCallback };
+			// A field outside the numbered steps, like a billing term selector in an order summary.
+			const summaryWithAField = {
+				...steps[ 0 ],
+				completeStepContent: (
+					<select aria-label="Billing term">
+						<option>Yearly</option>
+						<option>Monthly</option>
+					</select>
+				),
+			};
+			const { container, getByLabelText } = render(
+				<ContinueCheckout withProp steps={ [ summaryWithAField, invalidActiveStep, steps[ 1 ] ] } />
+			);
+			const submitArea = getSubmitArea( container );
+			const user = userEvent.setup();
+			await user.click( getByTextInNode( submitArea, 'Continue' ) );
+			await user.selectOptions( getByLabelText( 'Billing term' ), 'Monthly' );
+			await user.click( getByTextInNode( submitArea, 'Continue' ) );
+
+			await waitFor( () => {
+				expect( scrollIntoView ).toHaveBeenCalledTimes( 2 );
+			} );
+			expect( isCompleteCallback ).not.toHaveBeenCalled();
+
+			await user.click( getByTextInNode( submitArea, 'Continue' ) );
+			await waitFor( () => {
+				expect( isCompleteCallback ).toHaveBeenCalledTimes( 1 );
+			} );
+		} );
+
+		it( 'scrolls to the active step again when the shopper uses something else after touching it', async () => {
 			const scrollIntoView = vi.fn();
 			window.HTMLElement.prototype.scrollIntoView = scrollIntoView;
 			const isCompleteCallback = vi.fn( () => false );
@@ -1258,38 +1280,118 @@ describe( 'Checkout', () => {
 				isCompleteCallback,
 				activeStepContent: <input aria-label="Country" />,
 			};
-			positionElements( [
-				[ byId( 'custom-incomplete-step' ), 100 ],
-				[ byTagName( 'INPUT' ), 200 ],
-			] );
-			const { container } = render(
-				<ContinueCheckout withProp steps={ [ steps[ 0 ], stepWithAField, steps[ 1 ] ] } />
+			// A field outside the numbered steps, like a billing term selector in an order summary.
+			const summaryWithAField = {
+				...steps[ 0 ],
+				completeStepContent: (
+					<select aria-label="Billing term">
+						<option>Yearly</option>
+						<option>Monthly</option>
+					</select>
+				),
+			};
+			const { container, getByLabelText } = render(
+				<ContinueCheckout withProp steps={ [ summaryWithAField, stepWithAField, steps[ 1 ] ] } />
 			);
 			const submitArea = getSubmitArea( container );
 			const user = userEvent.setup();
+			await user.click( getByLabelText( 'Country' ) );
+			await user.selectOptions( getByLabelText( 'Billing term' ), 'Monthly' );
 			await user.click( getByTextInNode( submitArea, 'Continue' ) );
 
 			await waitFor( () => {
-				expect( isCompleteCallback ).toHaveBeenCalled();
+				expect( scrollIntoView ).toHaveBeenCalledTimes( 1 );
+			} );
+			expect( isCompleteCallback ).not.toHaveBeenCalled();
+
+			await user.click( getByTextInNode( submitArea, 'Continue' ) );
+			await waitFor( () => {
+				expect( isCompleteCallback ).toHaveBeenCalledTimes( 1 );
 			} );
 		} );
 
-		it( 'validates the active step when it is on-screen and nothing is covering it', async () => {
-			const scrollIntoView = vi.fn();
-			window.HTMLElement.prototype.scrollIntoView = scrollIntoView;
+		it( 'validates the active step when the shopper clicks something that is not a control between presses', async () => {
 			const isCompleteCallback = vi.fn( () => false );
 			const invalidActiveStep = { ...steps[ 3 ], isCompleteCallback };
-			putStepAt( 'custom-incomplete-step', 100 );
-			const { container } = render(
+			const { container, getByText } = render(
 				<ContinueCheckout withProp steps={ [ steps[ 0 ], invalidActiveStep, steps[ 1 ] ] } />
 			);
-			putElementOverEverything( document.getElementById( 'custom-incomplete-step' ) );
 			const submitArea = getSubmitArea( container );
 			const user = userEvent.setup();
 			await user.click( getByTextInNode( submitArea, 'Continue' ) );
+			await user.click( getByText( 'Custom Step - Summary Complete' ) );
+			await user.click( getByTextInNode( submitArea, 'Continue' ) );
 
 			await waitFor( () => {
-				expect( isCompleteCallback ).toHaveBeenCalled();
+				expect( isCompleteCallback ).toHaveBeenCalledTimes( 1 );
+			} );
+		} );
+
+		it( 'validates the next step without scrolling first once Continue has completed the step before it', async () => {
+			const scrollIntoView = vi.fn();
+			window.HTMLElement.prototype.scrollIntoView = scrollIntoView;
+			const isCompleteCallback = vi.fn( () => false );
+			const invalidStep = { ...steps[ 3 ], isCompleteCallback };
+			const { container } = render(
+				<ContinueCheckout withProp steps={ [ steps[ 0 ], steps[ 1 ], invalidStep, steps[ 2 ] ] } />
+			);
+			const submitArea = getSubmitArea( container );
+			const user = userEvent.setup();
+
+			// The first press only scrolls to the active step.
+			await user.click( getByTextInNode( submitArea, 'Continue' ) );
+			expect( ( scrollIntoView.mock.instances[ 0 ] as HTMLElement ).id ).toBe(
+				'custom-contact-step'
+			);
+
+			// The second validates it, which succeeds, and advances to the next step
+			// without validating that one yet.
+			await user.click( getByTextInNode( submitArea, 'Continue' ) );
+			await waitFor( () => {
+				expect( ( scrollIntoView.mock.instances[ 1 ] as HTMLElement ).id ).toBe(
+					'custom-incomplete-step'
+				);
+			} );
+			expect( isCompleteCallback ).not.toHaveBeenCalled();
+
+			// The shopper is now on that step, so the third press validates it.
+			await user.click( getByTextInNode( submitArea, 'Continue' ) );
+			await waitFor( () => {
+				expect( isCompleteCallback ).toHaveBeenCalledTimes( 1 );
+			} );
+		} );
+
+		it( 'validates the next step without scrolling first once the previous step’s own button has completed it', async () => {
+			const isCompleteCallback = vi.fn( () => false );
+			const invalidStep = { ...steps[ 3 ], isCompleteCallback };
+			const { container, getByLabelText } = render(
+				<ContinueCheckout withProp steps={ [ steps[ 0 ], steps[ 1 ], invalidStep, steps[ 2 ] ] } />
+			);
+			const submitArea = getSubmitArea( container );
+			const user = userEvent.setup();
+			// The button at the bottom of the active step, not the Continue button in the submit area.
+			await user.click( getByLabelText( 'Custom Step - Contact next button label' ) );
+			await user.click( getByTextInNode( submitArea, 'Continue' ) );
+
+			await waitFor( () => {
+				expect( isCompleteCallback ).toHaveBeenCalledTimes( 1 );
+			} );
+		} );
+
+		it( 'validates the active step on the second press while part of its fields is on screen', async () => {
+			const isCompleteCallback = vi.fn( () => false );
+			const invalidActiveStep = { ...steps[ 3 ], isCompleteCallback };
+			const { container } = render(
+				<ContinueCheckout withProp steps={ [ steps[ 0 ], invalidActiveStep, steps[ 1 ] ] } />
+			);
+			const submitArea = getSubmitArea( container );
+			const user = userEvent.setup();
+			await user.click( getByTextInNode( submitArea, 'Continue' ) );
+			positionElements( [ [ byStepFields( 'custom-incomplete-step' ), window.innerHeight - 50 ] ] );
+			await user.click( getByTextInNode( submitArea, 'Continue' ) );
+
+			await waitFor( () => {
+				expect( isCompleteCallback ).toHaveBeenCalledTimes( 1 );
 			} );
 		} );
 
