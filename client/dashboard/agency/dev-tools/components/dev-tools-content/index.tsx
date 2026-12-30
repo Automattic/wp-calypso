@@ -10,7 +10,6 @@ import type { RecordTracksEvent } from '../../../tiers/types';
 
 // At most two per row, each at least 420px wide; one per row when that doesn't fit.
 const TWO_UP_COLUMNS =
-	// eslint-disable-next-line @wordpress/no-ds-tokens -- TODO: Move to the stylesheet.
 	'repeat( auto-fit, minmax( min( 100%, max( 420px, calc( ( 100% - var( --wpds-dimension-gap-xl ) ) / 2 ) ) ), 1fr ) )';
 
 interface DevToolsContentProps {

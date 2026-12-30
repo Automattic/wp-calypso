@@ -13,7 +13,6 @@ const postcss = require( 'postcss' );
  * @param {Object} meta   Metadata from the previous loader, such as its PostCSS AST.
  */
 module.exports = function dsTokenFallbacksCssLoader( source, map, meta ) {
-	// eslint-disable-next-line @wordpress/no-ds-tokens
 	if ( ! source.includes( '--wpds-' ) ) {
 		this.callback( null, source, map, meta );
 		return;

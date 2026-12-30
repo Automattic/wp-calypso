@@ -72,7 +72,6 @@ export default function TeamMembersContent( {
 					justify="space-between"
 					style={ {
 						boxSizing: 'border-box',
-						// eslint-disable-next-line @wordpress/no-ds-tokens -- TODO: Move to the stylesheet.
 						padding: 'var(--wpds-dimension-padding-lg) var(--wpds-dimension-padding-2xl)',
 					} }
 				>

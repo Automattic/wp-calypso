@@ -3,7 +3,6 @@ import type { ComponentProps, CSSProperties } from 'react';
 // Full token names, since the build can't add fallbacks to names assembled at runtime. The fallbacks
 // stand in for `@wordpress/theme/design-tokens.css`: loaded lazily, that stylesheet resets Calypso's
 // `:root` token overrides.
-/* eslint-disable @wordpress/no-ds-tokens -- TODO: Move to the stylesheet. */
 const GAPS = {
 	xs: 'var( --wpds-dimension-gap-xs )',
 	sm: 'var( --wpds-dimension-gap-sm )',
@@ -13,7 +12,6 @@ const GAPS = {
 	'2xl': 'var( --wpds-dimension-gap-2xl )',
 	'3xl': 'var( --wpds-dimension-gap-3xl )',
 };
-/* eslint-enable @wordpress/no-ds-tokens */
 
 export type GapSize = keyof typeof GAPS;
 

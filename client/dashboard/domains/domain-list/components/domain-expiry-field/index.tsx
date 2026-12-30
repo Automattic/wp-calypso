@@ -91,7 +91,6 @@ export const DomainExpiryField = ( {
 			direction="column"
 			align="flex-start"
 			justify="flex-start"
-			// eslint-disable-next-line @wordpress/no-ds-tokens -- TODO: Move to the stylesheet.
 			style={ { color: 'var( --wpds-color-foreground-content-neutral )' } }
 		>
 			<Text tone={ domain.expired ? 'error' : undefined }>

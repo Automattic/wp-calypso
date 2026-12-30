@@ -50,7 +50,6 @@ function copyAssets( outputDir ) {
 // Consumers compile these files with their own build, which may not add the fallbacks.
 function addTokenFallbacks( file ) {
 	const source = fs.readFileSync( file, 'utf8' );
-	// eslint-disable-next-line @wordpress/no-ds-tokens
 	if ( source.includes( '--wpds-' ) ) {
 		const options = { from: file, to: file, syntax: postcssScss };
 		fs.writeFileSync( file, postcss( [ dsTokenFallbacks ] ).process( source, options ).css );

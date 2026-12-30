@@ -1,4 +1,3 @@
-/* eslint-disable @wordpress/no-ds-tokens -- TODO: Move to the stylesheet. */
 import { __ } from '@wordpress/i18n';
 import type { CSSProperties } from 'react';
 

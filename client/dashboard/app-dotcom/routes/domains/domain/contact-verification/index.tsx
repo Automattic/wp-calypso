@@ -164,7 +164,6 @@ export default function DomainContactVerificationScreen() {
 					gap="xs"
 					style={ {
 						backgroundColor:
-							// eslint-disable-next-line @wordpress/no-ds-tokens -- TODO: Move to the stylesheet.
 							'color-mix(in srgb, var(--wpds-color-foreground-content-neutral) 5%, var(--wpds-color-background-surface-neutral-strong))',
 						padding: '16px',
 					} }

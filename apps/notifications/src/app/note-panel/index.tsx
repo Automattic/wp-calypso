@@ -130,7 +130,6 @@ const NotePanel = ( {
 							<Heading
 								level={ headingLevel }
 								size={ 15 }
-								// eslint-disable-next-line @wordpress/no-ds-tokens -- TODO: Move to the stylesheet.
 								weight="var(--wpds-typography-font-weight-emphasis)"
 							>
 								{ __( 'Notifications' ) }

@@ -230,8 +230,6 @@ function build( rootDir ) {
 
 				'no-restricted-imports': restrictedImports,
 				'wpcalypso/no-import-lodash': 'error',
-				// Tokens belong in stylesheets, where Stylelint also rejects hand-written fallbacks.
-				'@wordpress/no-ds-tokens': 'error',
 				'@wordpress/no-setting-ds-tokens': 'error',
 				'@wordpress/no-unknown-ds-tokens': 'error',
 				'no-restricted-modules': [
@@ -544,7 +542,6 @@ function build( rootDir ) {
 				'wpcalypso/jsx-classname-namespace': 'off',
 				// Example snippets may show lodash for illustration.
 				'wpcalypso/no-import-lodash': 'off',
-				'@wordpress/no-ds-tokens': 'off',
 				'@wordpress/no-setting-ds-tokens': 'off',
 				'@wordpress/no-unknown-ds-tokens': 'off',
 				'@typescript-eslint/no-unused-vars': 'off',

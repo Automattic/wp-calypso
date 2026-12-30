@@ -80,7 +80,6 @@ export default function ReactionsNote( { note, header }: { note: Note; header?: 
 			<Context note={ note } />
 			{ heading && heading !== getTemporaryNoteTitle( note ) && (
 				<VStack className="wpnc-simplified__heading" spacing={ 3 }>
-					{ /* eslint-disable-next-line @wordpress/no-ds-tokens -- TODO: Move to the stylesheet. */ }
 					<Heading level={ 3 } size={ 15 } weight="var(--wpds-typography-font-weight-emphasis)">
 						{ heading }
 					</Heading>
