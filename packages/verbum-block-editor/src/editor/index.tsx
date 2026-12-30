@@ -16,12 +16,11 @@ import { safeParse } from '../utils';
 import InitialBlockSelector from './components/InitialBlockSelector';
 import { editorSettings } from './editor-settings';
 import { EditorProps, StateWithUndoManager } from './editor-types';
-import darkModeCss from './inline-iframe-style-dark-mode.scss?inline';
-import iframedCSS from './inline-iframe-style.scss?inline';
 import type { FC, MouseEvent } from 'react';
 import './editor-style.scss';
 
 const EDITOR_MAIN_CLASS: string = 'editor__main';
+const DARK_MODE_CSS = 'body { color: #fff; }';
 
 /**
  * Editor component
@@ -124,9 +123,7 @@ export const Editor: FC< EditorProps > = ( {
 							<BlockCanvas
 								styles={ [
 									{
-										css: isDarkMode
-											? iframedCSS + darkModeCss + customStyles
-											: iframedCSS + customStyles,
+										css: isDarkMode ? DARK_MODE_CSS + customStyles : customStyles,
 									},
 								] }
 								// `null` before the first measurement; `auto` leaves the height unset as before

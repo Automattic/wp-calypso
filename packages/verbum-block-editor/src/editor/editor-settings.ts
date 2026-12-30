@@ -37,9 +37,13 @@ export function editorSettings( isRTL: boolean ) {
 		blockInspectorAnimation: {},
 		generateAnchors: false,
 		gradients: [],
+		// An absolute URL: the comment form loads this script with `import()`, which leaves webpack's
+		// automatic public path pointing at the post.
 		__unstableResolvedAssets: {
-			styles: [],
-			scripts: [],
+			styles: `<link rel="stylesheet" href="https://widgets.wp.com/verbum-block-editor/block-editor-canvas${
+				isRTL ? '.rtl' : ''
+			}.css?ver=${ VERBUM_CACHE_BUSTER }">`,
+			scripts: '',
 		},
 		__experimentalFeatures: {
 			typography: {

@@ -3,35 +3,6 @@ const MiniCssExtractPlugin = require( 'mini-css-extract-plugin' );
 const MiniCSSRuntimeFullHashPlugin = require( './mini-css-runtime-full-hash' );
 const MiniCSSWithRTLPlugin = require( './mini-css-with-rtl' );
 
-const INLINE = /^\?inline$/;
-
-// We do not want css-loader to resolve absolute paths. We typically use `/` to indicate the start
-// of the base URL, but starting with css-loader v4, it started trying to handle absolute paths
-// itself.
-const url = {
-	filter: ( path ) => ! path.startsWith( '/' ),
-};
-
-const postCssLoader = ( postCssOptions ) => ( {
-	loader: require.resolve( 'postcss-loader' ),
-	options: {
-		postcssOptions: postCssOptions || {},
-	},
-} );
-
-const sassLoader = ( includePaths ) => ( {
-	loader: require.resolve( 'sass-loader' ),
-	options: {
-		api: 'modern-compiler',
-		implementation: require.resolve( 'sass-embedded' ),
-		sassOptions: ( loaderContext ) => ( {
-			loadPaths: includePaths,
-			quietDeps: true,
-			...( loaderContext.resourcePath.endsWith( '.css' ) ? { syntax: 'scss' } : {} ),
-		} ),
-	},
-} );
-
 /**
  * Return a webpack loader object containing our styling (Sass -> CSS) stack.
  * @param  {Object}    _                              Options
@@ -41,41 +12,41 @@ const sassLoader = ( includePaths ) => ( {
  */
 module.exports.loader = ( { includePaths, postCssOptions } ) => ( {
 	test: /\.(sc|sa|c)ss$/,
-	resourceQuery: { not: [ INLINE ] },
 	use: [
 		MiniCssExtractPlugin.loader,
 		{
 			loader: require.resolve( 'css-loader' ),
 			options: {
 				importLoaders: 2,
-				url,
+				// We do not want css-loader to resolve absolute paths. We
+				// typically use `/` to indicate the start of the base URL,
+				// but starting with css-loader v4, it started trying to handle
+				// absolute paths itself.
+				url: {
+					filter: ( path ) => ! path.startsWith( '/' ),
+				},
 				// Keep css-loader 6's default object with kebab-case keys (`styles[ 'is-current' ]`).
 				modules: { auto: true, namedExport: false, exportLocalsConvention: 'as-is' },
 			},
 		},
-		postCssLoader( postCssOptions ),
-		sassLoader( includePaths ),
-	],
-} );
-
-/**
- * Return a webpack loader object that, as in Vite, makes `import css from './style.scss?inline'`
- * give the compiled CSS as a string instead of adding it to the page.
- * @param  {Object}    _                              Options
- * @param  {string[]}  _.includePaths                 Sass files lookup paths
- * @param  {Object}    _.postCssOptions               PostCSS options
- * @returns {Object}                                  webpack loader object
- */
-module.exports.inlineLoader = ( { includePaths, postCssOptions } ) => ( {
-	test: /\.(sc|sa|c)ss$/,
-	resourceQuery: INLINE,
-	use: [
 		{
-			loader: require.resolve( 'css-loader' ),
-			options: { importLoaders: 2, url, exportType: 'string' },
+			loader: require.resolve( 'postcss-loader' ),
+			options: {
+				postcssOptions: postCssOptions || {},
+			},
 		},
-		postCssLoader( postCssOptions ),
-		sassLoader( includePaths ),
+		{
+			loader: require.resolve( 'sass-loader' ),
+			options: {
+				api: 'modern-compiler',
+				implementation: require.resolve( 'sass-embedded' ),
+				sassOptions: ( loaderContext ) => ( {
+					loadPaths: includePaths,
+					quietDeps: true,
+					...( loaderContext.resourcePath.endsWith( '.css' ) ? { syntax: 'scss' } : {} ),
+				} ),
+			},
+		},
 	],
 } );
 

@@ -105,11 +105,6 @@ function getWebpackConfig(
 						config: postCssConfigPath,
 					},
 				} ),
-				SassConfig.inlineLoader( {
-					postCssOptions: {
-						config: postCssConfigPath,
-					},
-				} ),
 				FileConfig.loader(),
 			],
 		},
