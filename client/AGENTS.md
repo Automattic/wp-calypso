@@ -23,6 +23,7 @@
 - Write class names in full, without `&--` or `&__`.
 - Don't hardcode colors. Use `--wpds-*` tokens in the Dashboard and semantic variables such as `var(--color-text)` elsewhere.
 - Import the stylesheet for every class a component renders. Don't rely on another component having imported it.
+- Import `@wordpress/theme/design-tokens.css` only once per app, in its entry point (e.g. `client/boot/app.js`, `client/landing/stepper/index.tsx`). Never import it in a component, section or their stylesheets.
 
 ## Internationalization
 

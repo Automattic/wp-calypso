@@ -1,3 +1,5 @@
+// WordPress versions that don't define the design tokens need them for the styles without fallbacks.
+@import "@wordpress/theme/design-tokens.css";
 @import "./styles/theme";
 @import "./styles/layout";
 @import "./styles/wp-admin";
