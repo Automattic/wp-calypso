@@ -8,8 +8,6 @@ import {
 import getGoogleMyBusinessLocations from 'calypso/state/selectors/get-google-my-business-locations';
 import getSiteUserConnectionsForGoogleMyBusiness from 'calypso/state/selectors/get-site-user-connections-for-google-my-business';
 import { deleteStoredKeyringConnection } from 'calypso/state/sharing/keyring/actions';
-import { requestSiteKeyrings } from 'calypso/state/site-keyrings/actions';
-import { isRequestingSiteKeyrings } from 'calypso/state/site-keyrings/selectors';
 import { SharingService, connectFor } from '../service';
 
 export class GoogleMyBusiness extends SharingService {
@@ -55,23 +53,7 @@ export class GoogleMyBusiness extends SharingService {
 	};
 
 	// @TODO: Please update https://github.com/Automattic/wp-calypso/issues/58453 if you are refactoring away from UNSAFE_* lifecycle methods!
-	UNSAFE_componentWillMount() {
-		this.requestKeyrings( this.props );
-	}
-
-	requestKeyrings( props ) {
-		const { requestingSiteKeyrings, siteId } = props;
-		if ( ! requestingSiteKeyrings && siteId ) {
-			props.requestSiteKeyrings( siteId );
-		}
-	}
-
-	// @TODO: Please update https://github.com/Automattic/wp-calypso/issues/58453 if you are refactoring away from UNSAFE_* lifecycle methods!
 	UNSAFE_componentWillReceiveProps( nextProps ) {
-		if ( nextProps.siteId && this.props.siteId !== nextProps.siteId ) {
-			this.requestKeyrings( nextProps );
-		}
-
 		if ( this.state.isAwaitingConnections ) {
 			this.setState( {
 				isAwaitingConnections: false,
@@ -121,7 +103,6 @@ export default connectFor(
 	( state, props ) => ( {
 		...props,
 		availableExternalAccounts: getGoogleMyBusinessLocations( state, props.siteId ),
-		requestingSiteKeyrings: isRequestingSiteKeyrings( state, props.siteId ),
 		removableConnections: props.keyringConnections,
 		fetchConnection: props.requestKeyringConnections,
 		siteUserConnections: getSiteUserConnectionsForGoogleMyBusiness( state, props.siteId ),
@@ -131,6 +112,5 @@ export default connectFor(
 		connectGoogleMyBusinessLocation,
 		disconnectAllGoogleMyBusinessAccounts,
 		deleteStoredKeyringConnection,
-		requestSiteKeyrings,
 	}
 );
