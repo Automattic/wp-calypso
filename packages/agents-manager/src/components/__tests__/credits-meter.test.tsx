@@ -533,6 +533,7 @@ describe( 'CreditsMeter', () => {
 			expect(
 				screen.getByRole( 'group', { name: 'Monthly plan, 72% left, Resets Oct 1 (UTC)' } )
 			).not.toHaveClass( 'agents-manager-credits-details__pool--balance-only' );
+			expect( screen.getByText( 'Used after your plan. Never expire.' ) ).toBeInTheDocument();
 			expect( screen.getByText( '72%' ) ).toBeInTheDocument();
 			expect(
 				screen.getByText( `${ localNumber( 10.8 ) }k of ${ localNumber( 15 ) }k credits left` )
