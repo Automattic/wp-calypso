@@ -1,9 +1,17 @@
 import { readShareCodeQuery, userSettingsQuery } from '@automattic/api-queries';
 import config from '@automattic/calypso-config';
-import { useQuery } from '@tanstack/react-query';
+import { useMutationState, useQuery } from '@tanstack/react-query';
 import { useSelector } from 'calypso/state';
 import { isUserLoggedIn } from 'calypso/state/current-user/selectors';
 import getPrimarySiteId from 'calypso/state/selectors/get-primary-site-id';
+import type { UserSettings } from '@automattic/api-core';
+
+// The key lets every share menu see a change that is still saving, and the scope saves quick
+// changes one at a time, so the last choice wins.
+export const shareInviteWriteOptions = {
+	mutationKey: [ 'me', 'settings', 'share-invite' ],
+	scope: { id: 'me-share-invite' },
+};
 
 interface ShareablePost {
 	URL: string;
@@ -45,10 +53,19 @@ export function useShareInviteSettings( options: { enabled?: boolean } = {} ) {
 		enabled: isActive && ( options.enabled ?? true ),
 	} );
 
+	// Read from the unsaved change rather than written to the cache, where a refetch of the old
+	// setting would undo it.
+	const pendingChange = useMutationState( {
+		filters: { mutationKey: shareInviteWriteOptions.mutationKey, status: 'pending' },
+		select: ( mutation ) =>
+			( mutation.state.variables as Partial< UserSettings > ).share_invite_enabled,
+	} ).at( -1 );
+
 	return {
 		// Settings cached by another screen count only while the feature is active.
 		isLoaded: isActive && isSuccess,
-		isSharingEnabled: data?.share_invite_enabled !== false,
+		isSharingEnabled: ( pendingChange ?? data?.share_invite_enabled ) !== false,
+		isSaving: pendingChange !== undefined,
 		isNoticeSeen: data?.share_invite_notice_seen === true,
 	};
 }
@@ -59,8 +76,10 @@ export function useShareInviteSettings( options: { enabled?: boolean } = {} ) {
  */
 export function useShareLink( post: ShareablePost, options: { enabled?: boolean } = {} ): string {
 	const enabled = options.enabled ?? true;
-	const { isLoaded, isSharingEnabled } = useShareInviteSettings( { enabled } );
-	const wantsCode = enabled && isLoaded && isSharingEnabled && canCarryShareCode( post );
+	const { isLoaded, isSharingEnabled, isSaving } = useShareInviteSettings( { enabled } );
+	// The server refuses codes until turning sharing on is saved.
+	const wantsCode =
+		enabled && isLoaded && isSharingEnabled && ! isSaving && canCarryShareCode( post );
 	const {
 		data: code,
 		isSuccess,

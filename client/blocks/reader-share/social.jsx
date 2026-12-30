@@ -81,7 +81,6 @@ const actionMap = {
 			window.open( facebookUrl, '_blank' );
 		}
 	},
-	copy_link() {},
 };
 
 const ReaderSocialShareSelection = ( props ) => {
@@ -89,7 +88,24 @@ const ReaderSocialShareSelection = ( props ) => {
 	const dispatch = useDispatch();
 	const shareUrl = useShareLink( props.post );
 
+	const recordShare = ( action ) => {
+		stats.recordAction( 'share_' + action );
+		stats.recordGaEvent( 'Clicked on Share to ' + action );
+		dispatch(
+			recordReaderTracksEvent(
+				'calypso_reader_share_action_picked',
+				{
+					action: action,
+					with_share_code: shareUrl !== props.post.URL,
+				},
+				{ post: props.post }
+			)
+		);
+	};
+
+	// The clipboard button doesn't call the menu's onClose, so record the share here.
 	const onCopyLinkClick = () => {
+		recordShare( 'copy_link' );
 		dispatch( infoNotice( translate( 'Link copied to clipboard.' ), { duration: 3000 } ) );
 	};
 
@@ -97,18 +113,7 @@ const ReaderSocialShareSelection = ( props ) => {
 		props.closeMenu();
 		const actionFunc = actionMap[ action ];
 		if ( actionFunc ) {
-			stats.recordAction( 'share_' + action );
-			stats.recordGaEvent( 'Clicked on Share to ' + action );
-			dispatch(
-				recordReaderTracksEvent(
-					'calypso_reader_share_action_picked',
-					{
-						action: action,
-						with_share_code: shareUrl !== props.post.URL,
-					},
-					{ post: props.post }
-				)
-			);
+			recordShare( action );
 			actionFunc( props.post, shareUrl );
 		}
 	};

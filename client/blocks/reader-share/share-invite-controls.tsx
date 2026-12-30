@@ -4,7 +4,7 @@ import { useTranslate } from 'i18n-calypso';
 import { useEffect, useId, useRef } from 'react';
 import PopoverMenuItem from 'calypso/components/popover-menu/item';
 import PopoverMenuSeparator from 'calypso/components/popover-menu/separator';
-import { useShareInviteSettings } from 'calypso/reader/data/share-codes';
+import { shareInviteWriteOptions, useShareInviteSettings } from 'calypso/reader/data/share-codes';
 import { useDispatch, useSelector } from 'calypso/state';
 import { errorNotice, successNotice } from 'calypso/state/notices/actions';
 import { recordReaderTracksEvent } from 'calypso/state/reader/analytics/actions';
@@ -26,6 +26,7 @@ export function ShareInviteControls( { onClick }: { onClick?: () => void } ) {
 	const { mutate } = useMutation( userSettingsMutation( queryClient ) );
 	const { mutate: saveSharing } = useMutation( {
 		...userSettingsMutation( queryClient ),
+		...shareInviteWriteOptions,
 		// onSettled, so the factory keeps its onSuccess. Notices live here rather than in mutate(),
 		// which drops its callbacks on unmount: choosing the switch closes the menu before the save
 		// finishes.
@@ -50,14 +51,14 @@ export function ShareInviteControls( { onClick }: { onClick?: () => void } ) {
 	} );
 
 	// Captured when the controls first show, so the notice stays up for this opening after
-	// it's marked seen.
+	// it's marked seen. With sharing off there is nothing to tell, so it waits until it's on.
 	const showNotice = useRef< boolean | null >( null );
 	if ( showNotice.current === null && isVisible ) {
-		showNotice.current = ! isNoticeSeen;
+		showNotice.current = isSharingEnabled && ! isNoticeSeen;
 	}
 
 	useEffect( () => {
-		if ( isVisible && ! isNoticeSeen ) {
+		if ( isVisible && showNotice.current && ! isNoticeSeen ) {
 			mutate( { share_invite_notice_seen: true } );
 		}
 	}, [ isVisible, isNoticeSeen, mutate ] );
@@ -87,7 +88,7 @@ export function ShareInviteControls( { onClick }: { onClick?: () => void } ) {
 	return (
 		<>
 			<PopoverMenuSeparator />
-			{ showNotice.current && (
+			{ showNotice.current && isSharingEnabled && (
 				<div className="reader-share__invite-notice">
 					<strong>{ translate( 'Your shares can help people find you' ) }</strong>
 					<p>
