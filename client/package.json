@@ -90,7 +90,7 @@
 		"@gravatar-com/quick-editor": "^0.8.0",
 		"@paypal/react-paypal-js": "^8.7.0",
 		"@stripe/react-stripe-js": "^6.6.0",
-		"@stripe/stripe-js": "^9.8.0",
+		"@stripe/stripe-js": "^9.17.0",
 		"@tanstack/query-sync-storage-persister": "^5.83.0",
 		"@tanstack/react-query": "^5.83.0",
 		"@tanstack/react-query-devtools": "^5.83.0",

@@ -974,7 +974,7 @@ __metadata:
     "@automattic/api-core": "workspace:^"
     "@automattic/calypso-typescript-config": "workspace:^"
     "@stripe/react-stripe-js": "npm:^6.6.0"
-    "@stripe/stripe-js": "npm:^9.8.0"
+    "@stripe/stripe-js": "npm:^9.17.0"
     "@typescript/native": "npm:typescript@^7.1.2"
     debug: "npm:^4.4.3"
     react: "npm:^18.3.1"
@@ -2995,7 +2995,7 @@ __metadata:
     "@emotion/styled": "npm:^11.14.1"
     "@fnando/cnpj": "npm:2.0.0"
     "@fnando/cpf": "npm:1.0.2"
-    "@stripe/stripe-js": "npm:^9.8.0"
+    "@stripe/stripe-js": "npm:^9.17.0"
     "@testing-library/dom": "npm:^10.4.2"
     "@testing-library/jest-dom": "npm:^8.0.0"
     "@testing-library/react": "npm:^16.3.3"
@@ -7413,10 +7413,10 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@stripe/stripe-js@npm:^9.8.0":
-  version: 9.8.0
-  resolution: "@stripe/stripe-js@npm:9.8.0"
-  checksum: 10c0/90c473b938800a3c7f5794e052b22b2a277e1e61a1b54353a8117c3fd630e42cba2530d42ca12a9e06b674cd3ad5d74adf815b54763dc14726aeb05056592031
+"@stripe/stripe-js@npm:^9.17.0":
+  version: 9.17.0
+  resolution: "@stripe/stripe-js@npm:9.17.0"
+  checksum: 10c0/1358de10b0f376cf8044245568c32e78fefb163ff9c933dd7319fc9752063f410bb09d468583d66d31587177a2e92c158e8d9fe29e9c120a5539be650d0a748e
   languageName: node
   linkType: hard
 
@@ -12609,7 +12609,7 @@ __metadata:
     "@pmmmwh/react-refresh-webpack-plugin": "npm:0.5.15"
     "@storybook/react": "npm:^11.1.0"
     "@stripe/react-stripe-js": "npm:^6.6.0"
-    "@stripe/stripe-js": "npm:^9.8.0"
+    "@stripe/stripe-js": "npm:^9.17.0"
     "@tanstack/query-sync-storage-persister": "npm:^5.83.0"
     "@tanstack/react-query": "npm:^5.83.0"
     "@tanstack/react-query-devtools": "npm:^5.83.0"
