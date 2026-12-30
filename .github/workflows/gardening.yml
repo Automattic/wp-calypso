@@ -1,16 +1,23 @@
 name: Repo gardening
 
+# Not `pull_request_target`: it would give the secrets to runs started by fork PRs.
 on:
-  pull_request_target: # When a PR is opened, edited, updated, closed, or a label is added.
-    types: [opened, reopened, synchronize, edited, labeled, closed]
+  schedule:
+    # Run every hour at xx:17, away from the busy top of the hour.
+    - cron: '17 * * * *'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Only log what would change'
+        type: boolean
+        default: true
+
 concurrency:
-  # For pull_request_target, cancel any concurrent jobs with the same type (e.g. "opened", "labeled") and branch.
-  # Don't cancel any for other events, accomplished by grouping on the unique run_id.
-  group: gardening-${{ github.event_name }}-${{ github.event.action }}-${{ github.event_name == 'pull_request_target' && github.event.pull_request.head.ref || github.run_id }}
-  cancel-in-progress: true
+  group: gardening
+  # A run cancelled between adding a label and posting to Slack would lose the message.
+  cancel-in-progress: false
 
 permissions:
-  actions: read # turnstyle lists this workflow's runs.
   contents: read
   pull-requests: write
 
@@ -18,29 +25,26 @@ jobs:
   repo-gardening:
     name: 'Clean up PR labels, notify Design/Editorial when necessary, and flag OSS PRs'
     runs-on: ubuntu-latest
-    if: github.event_name == 'pull_request_target' || github.event.pull_request.head.repo.full_name == github.event.pull_request.base.repo.full_name
-    timeout-minutes: 60 # 2025-07-11 -- Bump from 30 to 60 minutes to allow for more time to process PRs
+    if: github.repository_owner == 'Automattic'
+    timeout-minutes: 30
 
     steps:
-     - name: Checkout
-       uses: actions/checkout@v7
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
 
-     - name: Setup Node
-       uses: actions/setup-node@v7
-       with:
-         node-version-file: '.nvmrc'
+      - name: Setup Node
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: '.nvmrc'
 
-     - name: Wait for prior instances of the workflow to finish
-       uses: softprops/turnstyle@ec9869921df7799d5afea364f4026770f3760342 # v3.3.5
-       env:
-         GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-
-     - name: 'Run gardening action'
-       uses: automattic/action-repo-gardening@d041dc27bcd6313c9dd2ada2f68bc102cc0d9e9b # v9.2.0
-       with:
-         github_token: ${{ secrets.GITHUB_TOKEN }}
-         slack_token: ${{ secrets.SLACK_TOKEN }}
-         slack_design_channel: ${{ secrets.SLACK_DESIGN_CHANNEL }}
-         slack_editorial_channel: ${{ secrets.SLACK_EDITORIAL_CHANNEL }}
-         slack_team_channel: ${{ secrets.SLACK_TEAM_CHANNEL }}
-         tasks: 'cleanLabels,notifyDesign,notifyEditorial,flagOss'
+      - name: Run gardening script
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          SLACK_TOKEN: ${{ secrets.SLACK_TOKEN }}
+          SLACK_DESIGN_CHANNEL: ${{ secrets.SLACK_DESIGN_CHANNEL }}
+          SLACK_EDITORIAL_CHANNEL: ${{ secrets.SLACK_EDITORIAL_CHANNEL }}
+          SLACK_TEAM_CHANNEL: ${{ secrets.SLACK_TEAM_CHANNEL }}
+          DRY_RUN: ${{ inputs.dry_run || false }}
+        run: node .github/scripts/repo-gardening.mjs
