@@ -1,10 +1,8 @@
 name: Repo gardening
 
 on:
-  pull_request:
-    types: [closed]
+  # Not `pull_request`: it skips PRs with merge conflicts, and gives runs from forks no secrets and a read-only token.
   schedule:
-    # `pull_request` runs from forks get no secrets and a read-only token, so new PRs from forks are flagged here.
     - cron: '17 * * * *'
 
 permissions:
@@ -15,14 +13,12 @@ jobs:
   repo-gardening:
     name: 'Clean up PR labels and flag OSS PRs'
     runs-on: ubuntu-latest
-    if: github.event_name == 'schedule' || github.event.pull_request.head.repo.full_name == github.repository
     timeout-minutes: 10
 
     steps:
-      - name: Checkout repository (default branch only, never PR code)
+      - name: Checkout
         uses: actions/checkout@v7
         with:
-          ref: ${{ github.event.repository.default_branch }}
           persist-credentials: false
 
       - name: Run gardening

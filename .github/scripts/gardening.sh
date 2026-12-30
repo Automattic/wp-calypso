@@ -12,22 +12,28 @@ STALE_LABELS='[
 	"[Status] Needs Author Reply",
 	"[Status] Needs Design",
 	"[Status] Needs Design Review",
+	"[Status] Design Input Requested",
 	"[Status] Needs i18n Review",
 	"[Status] String Freeze",
 	"[Status] Needs Copy Review",
+	"[Status] Editorial Input Requested",
 	"[Status] Stale"
 ]'
 
 clean_labels() {
-	local number label
-	number=$(jq -r '.pull_request.number' "$GITHUB_EVENT_PATH")
-	jq -r --argjson stale "$STALE_LABELS" '.pull_request.labels[].name | select(IN($stale[])) | @uri' "$GITHUB_EVENT_PATH" |
-		while read -r label; do
-			echo "Removing $label from PR $number"
-			# Someone may have removed the label since the PR was closed.
-			gh api --silent -X DELETE "$API/issues/$number/labels/$label" ||
-				echo "::warning::Could not remove $label from PR $number"
-		done
+	local prs number label
+	prs=$(gh api "$API/pulls?state=closed&sort=updated&direction=desc&per_page=100")
+	while read -r number label; do
+		echo "Removing $label from PR $number"
+		# Someone may have removed the label in the meantime.
+		gh api --silent -X DELETE "$API/issues/$number/labels/$label" ||
+			echo "::warning::Could not remove $label from PR $number"
+	done < <(jq -r --argjson stale "$STALE_LABELS" '.[]
+		| select((.closed_at | fromdate) > now - 86400)
+		| .number as $number
+		| .labels[].name
+		| select(IN($stale[]))
+		| "\($number) \(@uri)"' <<<"$prs")
 }
 
 announce() {
@@ -41,7 +47,7 @@ announce() {
 				unfurl_links: false,
 				unfurl_media: false
 			}' <<<"$1" |
-			curl -sS --fail --max-time 30 https://slack.com/api/chat.postMessage \
+			curl -sS --fail --max-time 30 --retry 3 https://slack.com/api/chat.postMessage \
 				-H "Authorization: Bearer $SLACK_TOKEN" \
 				-H 'Content-Type: application/json; charset=utf-8' \
 				--data-binary @-
@@ -69,8 +75,5 @@ flag_outside_contributors() {
 	)' <<<"$prs")
 }
 
-if [ "$GITHUB_EVENT_NAME" = schedule ]; then
-	flag_outside_contributors
-else
-	clean_labels
-fi
+clean_labels
+flag_outside_contributors
