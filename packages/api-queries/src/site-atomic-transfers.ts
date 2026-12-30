@@ -11,6 +11,9 @@ export const siteLatestAtomicTransferQuery = ( siteId: number ) =>
 
 export const siteAtomicTransferInitiateMutation = ( siteId: number ) =>
 	mutationOptions( {
+		// Without a key per site, a component that switches sites while the request runs would swap
+		// its callbacks for the new site's.
+		mutationKey: [ 'site', siteId, 'atomic', 'transfers', 'initiate' ],
 		meta: { statId: 'site-atomic-xfer-initiate' },
 		mutationFn: ( params: InitiateAtomicTransferParams ) =>
 			initiateAtomicTransfer( siteId, params ),

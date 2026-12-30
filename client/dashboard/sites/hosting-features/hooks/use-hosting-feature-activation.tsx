@@ -3,7 +3,7 @@ import {
 	siteAutomatedTransfersEligibilityQuery,
 } from '@automattic/api-queries';
 import { browserLocation } from '@automattic/calypso-url';
-import { useMutation, useQuery } from '@tanstack/react-query';
+import { useIsMutating, useMutation, useQuery } from '@tanstack/react-query';
 import { Modal } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
 import { addQueryArgs } from '@wordpress/url';
@@ -45,30 +45,9 @@ export function useHostingFeatureActivation( {
 	const initiateMutation = withSnackbar( siteAtomicTransferInitiateMutation( site.ID ), {
 		error: __( 'We couldn’t start moving your site. Please try again.' ),
 	} );
-	// The callbacks live on the mutation, not on `mutate()`, because TanStack Query drops the latter
-	// once the component unmounts, and closing the deep-linked modal unmounts this hook.
-	const {
-		mutate: initiateTransfer,
-		isPending,
-		isSuccess,
-	} = useMutation( {
-		...initiateMutation,
-		onSuccess: async ( ...args ) => {
-			await initiateMutation.onSuccess?.( ...args );
-			recordTracksEvent( 'calypso_automated_transfer_initiate_success', { context: 'hosting' } );
-			browserLocation.assign(
-				addQueryArgs( wpcomLink( '/setup/transferring-hosted-site' ), {
-					siteId: String( site.ID ),
-					...( feature && { feature } ),
-					redirect_to: redirectTo ?? redirectToDashboardLink(),
-					dashboard: getCurrentDashboard(),
-				} )
-			);
-		},
-		onError: () => {
-			recordTracksEvent( 'calypso_automated_transfer_initiate_failure', { context: 'hosting' } );
-		},
-	} );
+	const { mutateAsync: initiateTransfer, isSuccess } = useMutation( initiateMutation );
+	// Unlike `isPending`, this still sees the request after leaving the site and coming back.
+	const isPending = useIsMutating( { mutationKey: initiateMutation.mutationKey } ) > 0;
 	// Stays busy after success too, until the redirect below unloads the page.
 	const isStartingTransfer = isPending || isSuccess;
 
@@ -97,10 +76,27 @@ export function useHostingFeatureActivation( {
 			return;
 		}
 
+		const waitUrl = addQueryArgs( wpcomLink( '/setup/transferring-hosted-site' ), {
+			siteId: String( site.ID ),
+			...( feature && { feature } ),
+			redirect_to: redirectTo ?? redirectToDashboardLink(),
+			dashboard: getCurrentDashboard(),
+		} );
+
 		// The transfer starts here, from the customer's click, because the page that waits for it
 		// doesn't start one that a link asks for without confirming first.
 		recordTracksEvent( 'calypso_automated_transfer_initiate_transfer', { context: 'hosting' } );
-		initiateTransfer( { context: 'hosting', geo_affinity: options.geo_affinity } );
+		// The promise, unlike `mutate()` callbacks, still settles after this hook unmounts or moves on
+		// to another site.
+		initiateTransfer( { context: 'hosting', geo_affinity: options.geo_affinity } ).then(
+			() => {
+				recordTracksEvent( 'calypso_automated_transfer_initiate_success', { context: 'hosting' } );
+				browserLocation.assign( waitUrl );
+			},
+			() => {
+				recordTracksEvent( 'calypso_automated_transfer_initiate_failure', { context: 'hosting' } );
+			}
+		);
 	};
 
 	const closeModal = () => {

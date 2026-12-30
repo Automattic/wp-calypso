@@ -3,7 +3,8 @@
  * @vitest-environment-options { "url": "https://container-test.calypso.live" }
  */
 
-import { HostingFeatures, type Site } from '@automattic/api-core';
+import { HostingFeatures, type AtomicTransfer, type Site } from '@automattic/api-core';
+import { siteLatestAtomicTransferQuery } from '@automattic/api-queries';
 import { browserLocation } from '@automattic/calypso-url';
 import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -11,7 +12,7 @@ import nock from 'nock';
 import { useState } from 'react';
 import { vi, type MockInstance } from 'vitest';
 import ActivationCallout from '..';
-import { render } from '../../../../../test-utils';
+import { queryClient, render } from '../../../../../test-utils';
 
 vi.mock( '@automattic/calypso-config', () => {
 	globalThis.window.configData = {
@@ -171,6 +172,70 @@ describe( 'when the site has nothing to confirm', () => {
 
 		await waitFor( () => expect( nock.isDone() ).toBe( true ) );
 		await waitFor( () => expect( screen.getByRole( 'combobox' ) ).toHaveValue( '' ) );
+	} );
+
+	test( 'opens the wait page of the site it started, also after switching to another site', async () => {
+		const user = userEvent.setup();
+		mockEligibleSite( 1 );
+		mockEligibleSite( 2 );
+		const initiatedPaths: string[] = [];
+		let answer = () => {};
+		const answered = new Promise< void >( ( resolve ) => ( answer = resolve ) );
+		nock( 'https://public-api.wordpress.com' )
+			.persist()
+			.post( /\/automated-transfers\/initiate$/ )
+			.reply( 200, async ( request: Request ) => {
+				initiatedPaths.push( new URL( request.url ).pathname );
+				await answered;
+				return { transfer_id: 42 };
+			} );
+		const latestTransferKey = ( siteId: number ) =>
+			siteLatestAtomicTransferQuery( siteId ).queryKey;
+		queryClient.setQueryData( latestTransferKey( 1 ), {} as AtomicTransfer );
+		queryClient.setQueryData( latestTransferKey( 2 ), {} as AtomicTransfer );
+		window.history.replaceState( null, '', '/sites/first/settings/php' );
+		let switchSite: ( siteId: number ) => void = () => {};
+		const SiteSwitcher = () => {
+			const [ siteId, setSiteId ] = useState( 1 );
+			switchSite = setSiteId;
+			return activationCallout( siteId );
+		};
+		const findConfirmButton = () =>
+			screen.findByRole( 'button', { name: 'Activate hosting features' } );
+
+		try {
+			render( <SiteSwitcher /> );
+			await user.click( await screen.findByRole( 'button', { name: 'Activate' } ) );
+			await user.click( await findConfirmButton() );
+			act( () => switchSite( 2 ) );
+			expect( await findConfirmButton() ).toBeEnabled();
+			act( () => switchSite( 1 ) );
+			expect( await findConfirmButton() ).toBeDisabled();
+			act( () => {
+				window.history.replaceState( null, '', '/sites/second/settings/php' );
+				switchSite( 2 );
+			} );
+			await waitFor( () => expect( initiatedPaths ).toHaveLength( 1 ) );
+			answer();
+
+			await waitFor( () => expect( assign ).toHaveBeenCalled() );
+			expect( assign ).toHaveBeenCalledTimes( 1 );
+			expect( initiatedPaths ).toEqual( [ '/rest/v1.1/sites/1/automated-transfers/initiate' ] );
+			const { searchParams } = new URL( String( assign.mock.calls[ 0 ][ 0 ] ) );
+			expect( {
+				siteId: searchParams.get( 'siteId' ),
+				returnPath: new URL( searchParams.get( 'redirect_to' )! ).pathname,
+				firstSiteInvalidated: queryClient.getQueryState( latestTransferKey( 1 ) )?.isInvalidated,
+				secondSiteInvalidated: queryClient.getQueryState( latestTransferKey( 2 ) )?.isInvalidated,
+			} ).toEqual( {
+				siteId: '1',
+				returnPath: '/sites/first/settings/php',
+				firstSiteInvalidated: true,
+				secondSiteInvalidated: false,
+			} );
+		} finally {
+			window.history.replaceState( null, '', '/' );
+		}
 	} );
 } );
 

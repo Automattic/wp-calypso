@@ -1,7 +1,6 @@
 import { siteAtomicTransferInitiateMutation } from '@automattic/api-queries';
-import { useMutation } from '@tanstack/react-query';
+import { useIsMutating, useMutation } from '@tanstack/react-query';
 import { useTranslate } from 'i18n-calypso';
-import { useRef } from 'react';
 import { useDispatch } from 'calypso/state';
 import { recordTracksEvent } from 'calypso/state/analytics/actions';
 import { errorNotice } from 'calypso/state/notices/actions';
@@ -20,36 +19,33 @@ interface StartTransferOptions {
 export function useStartTransfer( siteId: number | null ) {
 	const dispatch = useDispatch();
 	const translate = useTranslate();
-	const onSuccessRef = useRef< () => void >( undefined );
 	const initiateMutation = siteAtomicTransferInitiateMutation( siteId ?? 0 );
-
-	// The callbacks live on the mutation, not on `mutate()`, because TanStack Query drops the latter
-	// once the component unmounts. The caller can unmount before the request answers: classic
-	// Calypso swaps the button out as soon as its own status poll sees the new transfer.
-	const { mutate, isPending } = useMutation( {
-		...initiateMutation,
-		onSuccess: async ( ...args ) => {
-			await initiateMutation.onSuccess?.( ...args );
-			const [ , { context } ] = args;
-			dispatch( recordTracksEvent( 'calypso_automated_transfer_initiate_success', { context } ) );
-			onSuccessRef.current?.();
-		},
-		onError: ( _error, { context } ) => {
-			dispatch( recordTracksEvent( 'calypso_automated_transfer_initiate_failure', { context } ) );
-			dispatch(
-				errorNotice( translate( 'We couldn’t start moving your site. Please try again.' ) )
-			);
-		},
-	} );
+	const { mutateAsync } = useMutation( initiateMutation );
+	// Unlike the mutation's own `isPending`, this still sees the request after leaving the site and
+	// coming back.
+	const isPending = useIsMutating( { mutationKey: initiateMutation.mutationKey } ) > 0;
 
 	const startTransfer = ( { context, geoAffinity, onSuccess }: StartTransferOptions ) => {
 		if ( ! siteId ) {
 			return;
 		}
 
-		onSuccessRef.current = onSuccess;
 		dispatch( recordTracksEvent( 'calypso_automated_transfer_initiate_transfer', { context } ) );
-		mutate( { context, geo_affinity: geoAffinity } );
+		// The promise, unlike `mutate()` callbacks, still settles after the caller unmounts or moves on
+		// to another site. Classic Calypso swaps the button out as soon as its own status poll sees the
+		// new transfer, which can happen before the request answers.
+		mutateAsync( { context, geo_affinity: geoAffinity } ).then(
+			() => {
+				dispatch( recordTracksEvent( 'calypso_automated_transfer_initiate_success', { context } ) );
+				onSuccess();
+			},
+			() => {
+				dispatch( recordTracksEvent( 'calypso_automated_transfer_initiate_failure', { context } ) );
+				dispatch(
+					errorNotice( translate( 'We couldn’t start moving your site. Please try again.' ) )
+				);
+			}
+		);
 	};
 
 	return { startTransfer, isPending };
