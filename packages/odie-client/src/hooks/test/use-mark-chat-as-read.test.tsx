@@ -6,6 +6,8 @@ const mockSmooch = vi.hoisted( () => ( { markAllAsRead: vi.fn(), on: vi.fn(), of
 const mockGetUnreadNotifications = vi.hoisted( () => vi.fn() );
 // Changed by the minimized test.
 let mockIsMinimized = false;
+// Changed by the reload test.
+let mockChatStatus = 'loaded';
 
 vi.mock( 'smooch', () => ( { default: mockSmooch } ) );
 
@@ -24,7 +26,9 @@ vi.mock( '@wordpress/data', () => ( {
 vi.mock( '../../constants', () => ( { HELP_CENTER_STORE: 'automattic/help-center' } ) );
 
 vi.mock( '../../context', () => ( {
-	useOdieAssistantContext: () => ( { chat: { conversationId: 'conversation-1' } } ),
+	useOdieAssistantContext: () => ( {
+		chat: { conversationId: 'conversation-1', status: mockChatStatus },
+	} ),
 } ) );
 
 const setVisibility = ( state: DocumentVisibilityState ) => {
@@ -36,6 +40,7 @@ describe( 'useMarkChatAsRead', () => {
 	beforeEach( () => {
 		vi.clearAllMocks();
 		mockIsMinimized = false;
+		mockChatStatus = 'loaded';
 		setVisibility( 'visible' );
 	} );
 
@@ -78,6 +83,22 @@ describe( 'useMarkChatAsRead', () => {
 		mockSmooch.markAllAsRead.mockClear();
 
 		onMessage( {}, { conversation: { id: 'conversation-1' } } );
+
+		expect( mockSmooch.markAllAsRead ).toHaveBeenCalledWith( 'conversation-1' );
+	} );
+
+	/**
+	 * A reload after the connection dropped brings replies that never arrived as events, so they
+	 * stayed unread for the agent while the customer was reading them.
+	 */
+	test( 'marks the chat read when it loads again while the customer sees it', () => {
+		const { rerender } = renderHook( () => useMarkChatAsRead() );
+		mockChatStatus = 'loading';
+		rerender();
+		mockSmooch.markAllAsRead.mockClear();
+
+		mockChatStatus = 'loaded';
+		rerender();
 
 		expect( mockSmooch.markAllAsRead ).toHaveBeenCalledWith( 'conversation-1' );
 	} );

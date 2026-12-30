@@ -20,6 +20,8 @@ const isTabVisible = () => document.visibilityState === 'visible';
 export const useMarkChatAsRead = () => {
 	const { chat } = useOdieAssistantContext();
 	const { conversationId } = chat;
+	// A load can bring replies that never arrived as events, such as after the connection dropped.
+	const isLoading = chat.status === 'loading';
 	const { isChatLoaded, isMinimized } = useSelect( ( select ) => {
 		const helpCenterSelect: HelpCenterSelect = select( HELP_CENTER_STORE );
 		return {
@@ -29,7 +31,7 @@ export const useMarkChatAsRead = () => {
 	}, [] );
 	const isVisible = useSyncExternalStore( subscribeToVisibility, isTabVisible );
 	const getUnreadNotifications = useGetUnreadConversations();
-	const canSeeChat = isChatLoaded && ! isMinimized && isVisible;
+	const canSeeChat = isChatLoaded && ! isLoading && ! isMinimized && isVisible;
 
 	useEffect( () => {
 		if ( ! conversationId || ! canSeeChat ) {
