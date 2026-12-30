@@ -1,6 +1,7 @@
 import { createReadShareCode } from '@automattic/api-core';
 import { mutationOptions, queryOptions, type QueryClient } from '@tanstack/react-query';
 import { userSettingsMutation, userSettingsQuery } from './account-settings';
+import { queryClient } from './query-client';
 
 export const readShareCodeQuery = ( blogId?: number, postId?: number ) =>
 	queryOptions( {
@@ -26,7 +27,7 @@ export const readShareCodeQuery = ( blogId?: number, postId?: number ) =>
 		meta: { persist: false },
 	} );
 
-export const updateReadShareInviteMutation = ( client: QueryClient ) => {
+export const updateReadShareInviteMutation = ( client: QueryClient = queryClient ) => {
 	const settingsMutation = userSettingsMutation( client );
 	return mutationOptions( {
 		...settingsMutation,

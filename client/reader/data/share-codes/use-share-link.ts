@@ -48,7 +48,7 @@ export function useShareInviteSettings( options: { enabled?: boolean } = {} ) {
 	// People without a blog have nothing to invite readers to.
 	const hasBlog = useSelector( ( state ) => !! getPrimarySiteId( state ) );
 	const isActive = config.isEnabled( 'reader/share-invite' ) && isLoggedIn && hasBlog;
-	const { data, isSuccess } = useQuery( {
+	const { data, isSuccess, isFetchedAfterMount } = useQuery( {
 		...userSettingsQuery(),
 		enabled: isActive && ( options.enabled ?? true ),
 	} );
@@ -64,6 +64,7 @@ export function useShareInviteSettings( options: { enabled?: boolean } = {} ) {
 	return {
 		// Settings cached by another screen count only while the feature is active.
 		isLoaded: isActive && isSuccess,
+		isRefreshed: isFetchedAfterMount,
 		isSharingEnabled: ( pendingChange ?? data?.share_invite_enabled ) !== false,
 		isSaving: pendingChange !== undefined,
 		isNoticeSeen: data?.share_invite_notice_seen === true,

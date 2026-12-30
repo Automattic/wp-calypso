@@ -2,6 +2,7 @@
  * @vitest-environment jsdom
  */
 
+import { userSettingsQuery } from '@automattic/api-queries';
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { dispatch } from '@wordpress/data';
@@ -9,7 +10,8 @@ import { store as noticesStore } from '@wordpress/notices';
 import nock from 'nock';
 import ShareInviteCard from '..';
 import Snackbars from '../../../../../app/snackbars';
-import { render } from '../../../../../test-utils';
+import { queryClient, render } from '../../../../../test-utils';
+import type { UserSettings } from '@automattic/api-core';
 
 const API = 'https://public-api.wordpress.com';
 
@@ -63,5 +65,35 @@ describe( '<ShareInviteCard>', () => {
 		await waitFor( () => expect( off.isDone() ).toBe( true ) );
 		const snackbar = await screen.findByRole( 'button', { name: 'Dismiss this notice' } );
 		expect( snackbar ).toHaveTextContent( 'Your links won’t show your name.' );
+	} );
+
+	test( 'stays off when a read that started before the save ends after it', async () => {
+		// Mounting the card reads the settings again.
+		queryClient.setQueryData( userSettingsQuery().queryKey, {
+			share_invite_enabled: true,
+		} as UserSettings );
+		nock( API )
+			.get( '/rest/v1.1/me/settings' )
+			.query( true )
+			.delay( 300 )
+			.reply( 200, { share_invite_enabled: true } );
+		nock( API )
+			.post( '/rest/v1.1/me/settings', { share_invite_enabled: false } )
+			.reply( 200, { share_invite_enabled: false } );
+		render(
+			<>
+				<ShareInviteCard />
+				<Snackbars />
+			</>,
+			{ queryClient }
+		);
+
+		await userEvent.click( screen.getByRole( 'checkbox', { name: 'Show me on links I share' } ) );
+		await screen.findByRole( 'button', { name: 'Dismiss this notice' } );
+		await new Promise( ( resolve ) => setTimeout( resolve, 450 ) );
+
+		expect(
+			screen.getByRole( 'checkbox', { name: 'Show me on links I share' } )
+		).not.toBeChecked();
 	} );
 } );

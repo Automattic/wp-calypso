@@ -24,6 +24,7 @@ export function ShareInviteControls( { onClick }: { onClick?: () => void } ) {
 	const blogName = useSelector( ( state ) => getSiteTitle( state, primarySiteId ) );
 	const {
 		isLoaded: isVisible,
+		isRefreshed,
 		isSharingEnabled,
 		isSaving,
 		isNoticeSeen,
@@ -64,11 +65,13 @@ export function ShareInviteControls( { onClick }: { onClick?: () => void } ) {
 		showNotice.current = true;
 	}
 
+	// Cached settings can say sharing is on after it was turned off elsewhere, which hides the
+	// notice again, so mark it seen only once they're refreshed.
 	useEffect( () => {
-		if ( shouldShowNotice ) {
+		if ( shouldShowNotice && isRefreshed ) {
 			mutate( { share_invite_notice_seen: true } );
 		}
-	}, [ shouldShowNotice, mutate ] );
+	}, [ shouldShowNotice, isRefreshed, mutate ] );
 
 	if ( ! isVisible ) {
 		return null;

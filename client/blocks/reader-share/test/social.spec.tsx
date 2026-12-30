@@ -347,6 +347,28 @@ describe( 'ReaderSocialShareSelection with share codes', () => {
 		await waitFor( () => expect( seen.isDone() ).toBe( true ) );
 	} );
 
+	test( 'does not mark the notice seen when sharing turns out to be off after a refresh', async () => {
+		const queryClient = new QueryClient();
+		queryClient.setQueryData( userSettingsQuery().queryKey, {
+			share_invite_enabled: true,
+			share_invite_notice_seen: false,
+		} as UserSettings );
+		mockSettings( { share_invite_enabled: false, share_invite_notice_seen: false } );
+		nock( API )
+			.post( '/rest/v1.1/me/share-codes/new' )
+			.reply( 403, { error: 'share_invite_disabled', message: 'Off' } );
+		const seen = nock( API )
+			.post( '/rest/v1.1/me/settings', { share_invite_notice_seen: true } )
+			.reply( 200, { share_invite_notice_seen: true } );
+		renderMenu( { queryClient } );
+
+		await screen.findByRole( 'menuitem', { name: /^Show me as the sharer/ } );
+		await new Promise( ( resolve ) => setTimeout( resolve, 50 ) );
+
+		expect( screen.queryByText( 'Your shares can help people find you' ) ).not.toBeInTheDocument();
+		expect( seen.isDone() ).toBe( false );
+	} );
+
 	test( 'does not mark the notice seen while the menu closes after turning sharing on', async () => {
 		mockSettings( { share_invite_enabled: false, share_invite_notice_seen: false } );
 		nock( API )

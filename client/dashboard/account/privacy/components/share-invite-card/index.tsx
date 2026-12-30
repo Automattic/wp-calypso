@@ -1,4 +1,4 @@
-import { userSettingsMutation, userSettingsQuery } from '@automattic/api-queries';
+import { updateReadShareInviteMutation, userSettingsQuery } from '@automattic/api-queries';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { ToggleControl } from '@wordpress/components';
 import { DataForm, Field } from '@wordpress/dataviews';
@@ -14,7 +14,7 @@ type ShareInviteFormData = { share_invite_enabled: boolean };
 export default function ShareInviteCard() {
 	const { data: userSettings } = useQuery( userSettingsQuery() );
 	const mutation = useMutation(
-		withSnackbar( userSettingsMutation(), {
+		withSnackbar( updateReadShareInviteMutation(), {
 			success: ( _data, { share_invite_enabled } ) =>
 				share_invite_enabled
 					? __( 'Links you share will show your name.' )
