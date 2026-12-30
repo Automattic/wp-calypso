@@ -209,7 +209,10 @@ export default function PreviewSiteOverview( {
 
 	return (
 		<>
-			<Grid columns={ isTwoColumn ? 2 : 1 } gap={ gap }>
+			<Grid
+				templateColumns={ isTwoColumn ? 'minmax( 0, 2fr ) minmax( 0, 1fr )' : 'minmax( 0, 1fr )' }
+				gap={ gap }
+			>
 				<Card>
 					<div className="preview-site-overview__launch">
 						<Stack direction="column" gap="lg" className="preview-site-overview__intro">
