@@ -48,7 +48,7 @@ export function ShareInviteControls( { onClick }: { onClick?: () => void } ) {
 					share_invite_enabled
 						? translate( 'Links you share will show your name again.' )
 						: translate(
-								'Your links won’t show your name. Links you shared before won’t identify you either.'
+								'New links won’t include your name. Links you shared before won’t show the invitation, but still contain your username.'
 							),
 					{ duration: 5000 }
 				)

@@ -4,5 +4,5 @@ export function takeShareCode(): string | undefined {
 	const code = url.searchParams.get( 'share_code' );
 	url.searchParams.delete( 'share_code' );
 	window.history.replaceState( window.history.state, '', url.pathname + url.search + url.hash );
-	return code && /^[A-Za-z0-9_-]{22}$/.test( code ) ? code : undefined;
+	return code || undefined;
 }

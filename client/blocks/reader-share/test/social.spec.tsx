@@ -206,7 +206,7 @@ describe( 'ReaderSocialShareSelection with share codes', () => {
 
 		await waitFor( () => expect( off.isDone() ).toBe( true ) );
 		expect(
-			await screen.findByText( 'Your links won’t show your name.', { exact: false } )
+			await screen.findByText( 'New links won’t include your name.', { exact: false } )
 		).toBeVisible();
 	} );
 
@@ -286,7 +286,7 @@ describe( 'ReaderSocialShareSelection with share codes', () => {
 			.reply( 200, { share_invite_enabled: true, share_invite_notice_seen: true } );
 		await user.click( toggle );
 		await user.click( screen.getByRole( 'button', { name: 'Share' } ) );
-		await screen.findByText( 'Your links won’t show your name.', { exact: false } );
+		await screen.findByText( 'New links won’t include your name.', { exact: false } );
 		await new Promise( ( resolve ) => setTimeout( resolve, 400 ) );
 
 		expect( screen.getByRole( 'menuitem', { name: /^Show me as the sharer/ } ) ).toBeVisible();

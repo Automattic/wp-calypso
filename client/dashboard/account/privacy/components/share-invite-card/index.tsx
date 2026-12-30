@@ -59,7 +59,7 @@ export default function ShareInviteCard() {
 						description={
 							<Text tone="muted">
 								{ __(
-									'Links you share from Reader show your public name and invite people to subscribe to your blog. Turning this off also hides your name on links you’ve already shared.'
+									'Links you share from Reader include your username, show your public name and invite people to subscribe to your blog. If you turn this off, links you’ve already shared stop showing the invitation, but still contain your username.'
 								) }
 							</Text>
 						}

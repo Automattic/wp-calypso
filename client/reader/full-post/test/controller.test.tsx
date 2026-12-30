@@ -5,11 +5,11 @@ import { blogPost } from '../controller';
 vi.mock( '@automattic/calypso-config', () => ( { default: { isEnabled: vi.fn() } } ) );
 vi.mock( 'calypso/reader/controller-helper', () => ( { trackPageLoad: vi.fn() } ) );
 
-const code = 'abcdefghijklmnopqrstuv';
+const code = 'june.123.456.x7KpQ2mN8vRt4LwZ9aBcDe';
 const context = () => ( {
 	params: { blog: '7', post: '8' },
 	query: { share_code: code },
-	primary: undefined,
+	primary: undefined as unknown,
 } );
 
 afterEach( () => {
@@ -24,7 +24,9 @@ it( 'removes only attribution while retaining the post, other query values, frag
 		`/reader/blogs/7/posts/8?x=one&share_code=${ code }#comments`
 	);
 	const next = vi.fn();
-	blogPost( context(), next );
+	const ctx = context();
+	blogPost( ctx, next );
+	expect( ctx.primary ).toHaveProperty( 'props.shareInviteCode', code );
 	expect( window.location.pathname ).toBe( '/reader/blogs/7/posts/8' );
 	expect( window.location.search ).toBe( '?x=one' );
 	expect( window.location.hash ).toBe( '#comments' );

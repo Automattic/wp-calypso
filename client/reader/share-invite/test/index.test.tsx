@@ -13,7 +13,7 @@ import { ReaderShareInvite } from '../index';
 import { loadReaderShareInvite } from '../load';
 
 const api = 'https://public-api.wordpress.com';
-const code = 'abcdefghijklmnopqrstuv';
+const code = 'june.123.456.x7KpQ2mN8vRt4LwZ9aBcDe';
 const eligible = {
 	eligible: true,
 	signed_in: true,
