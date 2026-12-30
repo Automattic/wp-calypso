@@ -20,7 +20,8 @@ import type { FC, MouseEvent } from 'react';
 import './editor-style.scss';
 
 const EDITOR_MAIN_CLASS: string = 'editor__main';
-const DARK_MODE_CSS = 'body { color: #fff; }';
+// Repeats the canvas stylesheet's transparent background, so the text stays readable if it fails to load.
+const DARK_MODE_CSS = 'body { background-color: transparent; color: #fff; }';
 
 /**
  * Editor component
