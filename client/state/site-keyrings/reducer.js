@@ -3,9 +3,7 @@ import {
 	SITE_KEYRINGS_REQUEST,
 	SITE_KEYRINGS_REQUEST_FAILURE,
 	SITE_KEYRINGS_REQUEST_SUCCESS,
-	SITE_KEYRINGS_SAVE_SUCCESS,
 	SITE_KEYRINGS_DELETE_SUCCESS,
-	SITE_KEYRINGS_UPDATE_SUCCESS,
 } from 'calypso/state/action-types';
 import { combineReducers, withSchemaValidation } from 'calypso/state/utils';
 import { siteKeyrings as siteKeyringsSchema } from './schema';
@@ -51,26 +49,6 @@ const items = withSchemaValidation( siteKeyringsSchema, ( state = {}, action ) =
 			return {
 				...state,
 				[ siteId ]: keyrings,
-			};
-		}
-		case SITE_KEYRINGS_SAVE_SUCCESS: {
-			const { siteId, keyring } = action;
-
-			return {
-				...state,
-				[ siteId ]: ( state[ siteId ] || [] ).concat( [ keyring ] ),
-			};
-		}
-		case SITE_KEYRINGS_UPDATE_SUCCESS: {
-			const { siteId, keyringId, externalUserId } = action;
-
-			return {
-				...state,
-				[ siteId ]: state[ siteId ].map( ( keyring ) =>
-					keyring.keyring_id === keyringId
-						? { ...keyring, external_user_id: externalUserId }
-						: keyring
-				),
 			};
 		}
 		case SITE_KEYRINGS_DELETE_SUCCESS: {

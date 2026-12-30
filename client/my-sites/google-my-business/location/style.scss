@@ -14,6 +14,28 @@
 		display: none; // Disables clearfix that messes up with Flexbox alignment
 	}
 
+	.button {
+		align-self: stretch;
+
+		@include breakpoint-deprecated( "<480px" ) {
+			text-align: center;
+		}
+
+		@include breakpoint-deprecated( "480px-960px" ) {
+			align-self: flex-start;
+		}
+
+		@include breakpoint-deprecated( "<960px" ) {
+			margin-top: 10px;
+		}
+
+		@include breakpoint-deprecated( ">960px" ) {
+			align-self: center;
+			flex-shrink: 0;
+			margin-left: 15px;
+		}
+	}
+
 	&.is-loading {
 		.gmb-location__name {
 			@include placeholder();

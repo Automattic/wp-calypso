@@ -2,8 +2,6 @@ import {
 	__experimentalDropdownContentWrapper as DropdownContentWrapper,
 	Button,
 	Dropdown,
-	__experimentalHStack as HStack,
-	__experimentalVStack as VStack,
 } from '@wordpress/components';
 import { createInterpolateElement } from '@wordpress/element';
 import { __, _n, sprintf } from '@wordpress/i18n';
@@ -150,7 +148,7 @@ function LimitsExplainer( {
 					<DropdownContentWrapper paddingSize="none">
 						<Stack direction="column" gap="md" style={ { width: '280px', padding: '12px' } }>
 							<Text variant="heading-md">{ __( 'Monthly reports by tier' ) }</Text>
-							<VStack spacing={ 0.5 }>
+							<Stack direction="column" gap="xs" justify="center">
 								{ allowances
 									.map( ( tier, index ) => ( { ...tier, level: index + 1 } ) )
 									.reverse()
@@ -199,7 +197,7 @@ function LimitsExplainer( {
 											</Grid>
 										);
 									} ) }
-							</VStack>
+							</Stack>
 							<Text>
 								<Button
 									__next40pxDefaultSize
@@ -259,13 +257,14 @@ export function AmplifyScansLeft( {
 	const message = status === 'cap' ? limitMessage : null;
 	if ( message ) {
 		return (
-			<HStack
+			<Stack
+				gap="sm"
+				align="center"
+				justify="flex-start"
+				wrap="wrap"
 				className="dashboard-amplify-scans-left"
 				data-status={ status }
-				spacing={ 1.5 }
-				justify="flex-start"
-				alignment="center"
-				wrap
+				style={ { width: '100%' } }
 			>
 				<Text variant="body-sm" tone="muted">
 					<Text variant="body-sm" className="dashboard-amplify-usage__message-title">
@@ -279,7 +278,7 @@ export function AmplifyScansLeft( {
 				</Text>
 				{ message.action }
 				<LimitsExplainer tierId={ tierId } tiersLink={ tiersLink } />
-			</HStack>
+			</Stack>
 		);
 	}
 	if ( ! usage || usage.limit === null || ! hasAllowance( status ) ) {
@@ -287,13 +286,14 @@ export function AmplifyScansLeft( {
 	}
 	const left = Math.max( 0, usage.limit - usage.used );
 	return (
-		<HStack
+		<Stack
+			gap="sm"
+			align="center"
+			justify="flex-start"
+			wrap="wrap"
 			className="dashboard-amplify-scans-left"
 			data-status={ status }
-			spacing={ 1.5 }
-			justify="flex-start"
-			alignment="center"
-			wrap
+			style={ { width: '100%' } }
 		>
 			<Text variant="body-sm" tone={ status === 'low' ? 'warning' : 'muted' }>
 				{ sprintf(
@@ -303,7 +303,7 @@ export function AmplifyScansLeft( {
 				) }
 			</Text>
 			<LimitsExplainer tierId={ tierId } tiersLink={ tiersLink } />
-		</HStack>
+		</Stack>
 	);
 }
 

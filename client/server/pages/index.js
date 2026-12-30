@@ -48,6 +48,7 @@ import {
 	getLegacyPlanFlowRedirect,
 	shouldRedirectLegacyPlanFlow,
 } from 'calypso/lib/signup/legacy-plan-flows';
+import { getRewindSetupRedirect } from 'calypso/lib/signup/legacy-rewind-setup-flow';
 import { getWebsiteDesignServicesRedirect } from 'calypso/lib/signup/legacy-website-design-services-flow';
 import { getWooCommercePluginPage } from 'calypso/lib/signup/legacy-woocommerce-install-flow';
 import {
@@ -1510,6 +1511,9 @@ export default function pages() {
 	} );
 	app.get( [ '/woocommerce-installation', '/woocommerce-installation/:site' ], ( req, res ) => {
 		res.redirect( 302, getWooCommercePluginPage( req.params.site ) );
+	} );
+	app.get( [ '/start/rewind-setup', '/start/rewind-setup/*' ], ( req, res ) => {
+		res.redirect( 302, getRewindSetupRedirect( req.query ) );
 	} );
 
 	app.get(

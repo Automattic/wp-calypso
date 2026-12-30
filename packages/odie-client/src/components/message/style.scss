@@ -292,22 +292,6 @@ $blueberry-color: #3858e9;
 				}
 			}
 		}
-
-		.disclaimer {
-			color: var( --studio-gray-60 );
-			font-size: $font-body-extra-small;
-			text-align: start;
-			margin-top: 8px;
-
-			.components-external-link {
-				color: var( --studio-gray-60 );
-			}
-
-			.components-external-link__icon {
-
-				display: none;
-			}
-		}
 	}
 
 	// The message actions and the sources toggle share a row. The open list wraps below it.

@@ -1,7 +1,8 @@
 import { Metrics } from '@automattic/api-core';
-import { __experimentalHStack as HStack, privateApis } from '@wordpress/components';
+import { privateApis } from '@wordpress/components';
 import { useViewportMatch } from '@wordpress/compose';
 import { __dangerousOptInToUnstableAPIsOnlyForCoreModules } from '@wordpress/private-apis';
+import { Stack } from '@wordpress/ui';
 import { useState } from 'react';
 import { Card, CardBody } from '../../../../components/card';
 import { VIEWPORT_BREAKPOINTS } from '../../constants';
@@ -47,11 +48,17 @@ export default function CoreMetrics( {
 			selectedTabId={ activeTab }
 			onSelect={ ( tabId: Metrics ) => setActiveTab( tabId ) }
 		>
-			<HStack wrap={ ! isDesktop } alignment="stretch" justify="flex-start" spacing={ 6 }>
-				<Card style={ { flexGrow: ! isDesktop ? 1 : 0, flexShrink: ! isDesktop ? 1 : 0 } }>
+			<Stack gap="xl" align="stretch" justify="flex-start" wrap={ isDesktop ? undefined : 'wrap' }>
+				<Card
+					style={ {
+						flexGrow: ! isDesktop ? 1 : 0,
+						flexShrink: ! isDesktop ? 1 : 0,
+						minWidth: 0,
+					} }
+				>
 					<CoreMetricsTabs compact={ ! isDesktop } report={ report } />
 				</Card>
-				<Card style={ { width: '100%' } }>
+				<Card style={ { width: '100%', minWidth: 0 } }>
 					<CardBody>
 						<Tabs.TabPanel tabId={ activeTab }>
 							<CoreMetricsContent
@@ -62,7 +69,7 @@ export default function CoreMetrics( {
 						</Tabs.TabPanel>
 					</CardBody>
 				</Card>
-			</HStack>
+			</Stack>
 		</Tabs>
 	);
 }

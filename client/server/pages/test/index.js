@@ -1998,6 +1998,21 @@ describe( 'main app', () => {
 		} );
 	} );
 
+	describe( 'Retired rewind-setup flow', () => {
+		it.each( [
+			[
+				'/start/rewind-setup/',
+				{ siteId: '123', siteSlug: 'old-address.example.com' },
+				'/settings/jetpack/123',
+			],
+			[ '/start/rewind-setup/', { siteSlug: 'example.com' }, '/settings/jetpack/example.com' ],
+			[ '/start/rewind-setup/rewind-form-creds/fr', {}, '/settings/jetpack' ],
+		] )( 'redirects %s to Settings → Jetpack', async ( url, query, destination ) => {
+			const { response } = await app.run( { request: { url, query } } );
+			expect( response.redirect ).toHaveBeenCalledWith( 302, destination );
+		} );
+	} );
+
 	describe( 'Retired website-design-services flow', () => {
 		it.each( [
 			[

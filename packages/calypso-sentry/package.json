@@ -41,7 +41,7 @@
 	"dependencies": {
 		"@automattic/calypso-config": "workspace:^",
 		"@automattic/calypso-url": "workspace:^",
-		"@sentry/react": "^10.78.2",
+		"@sentry/react": "^10.78.3",
 		"tslib": "^2.9.1"
 	},
 	"devDependencies": {

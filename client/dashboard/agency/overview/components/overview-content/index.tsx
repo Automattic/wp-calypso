@@ -1,6 +1,6 @@
-import { __experimentalVStack as VStack } from '@wordpress/components';
 import { useViewportMatch } from '@wordpress/compose';
 import { __ } from '@wordpress/i18n';
+import { Stack } from '@wordpress/ui';
 import Grid from '../../../../components/grid';
 import { getLeadMatchingContactAnnouncement } from '../../utils';
 import NewsCard from '../agency-news';
@@ -92,7 +92,7 @@ export default function AgencyOverviewContent( {
 	getNewsCtaUrl,
 }: AgencyOverviewContentProps ) {
 	const isSmallViewport = useViewportMatch( 'medium', '<' );
-	const spacing = isSmallViewport ? 4 : 6;
+	const gap = isSmallViewport ? 'lg' : 'xl';
 	const isPending = approvalStatus === 'pending';
 	const isRejected = approvalStatus === 'rejected';
 	const canAccessEarnings = ! capabilities || capabilities.includes( REFERRALS_CAPABILITY );
@@ -105,7 +105,7 @@ export default function AgencyOverviewContent( {
 			templateColumns={ `repeat( auto-fit, minmax( min( 100%, ${ MIN_COLUMN_WIDTH } ), 1fr ) )` }
 			gap={ isSmallViewport ? 'lg' : 'xl' }
 		>
-			<VStack spacing={ spacing } justify="flex-start">
+			<Stack direction="column" gap={ gap } justify="flex-start">
 				{ isRejected && (
 					<RejectedTierCard
 						contactSupport={ links.contactSupport }
@@ -173,8 +173,8 @@ export default function AgencyOverviewContent( {
 					shouldUseRouterLink={ shouldUseRouterLink }
 					recordTracksEvent={ recordTracksEvent }
 				/>
-			</VStack>
-			<VStack spacing={ spacing } justify="flex-start">
+			</Stack>
+			<Stack direction="column" gap={ gap } justify="flex-start">
 				<NewsCard
 					agencyId={ agencyId }
 					shouldUseRouterLink={ shouldUseRouterLink }
@@ -186,7 +186,7 @@ export default function AgencyOverviewContent( {
 					recordTracksEvent={ recordTracksEvent }
 					shouldUseRouterLink={ shouldUseRouterLink }
 				/>
-			</VStack>
+			</Stack>
 		</Grid>
 	);
 }

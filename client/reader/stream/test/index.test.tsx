@@ -397,6 +397,49 @@ describe( 'Stream — render states', () => {
 		await waitFor( () => expect( screen.getByTestId( 'post-12' ) ).toBeVisible() );
 	} );
 
+	it( 'keeps a cross-posted post that follows a comment on the same post in the Compact view', async () => {
+		const original = 'https://a.example.com/post/';
+		const originalIds = [ { key: 'xpost_origin', value: '5:6' } ];
+		const xPost = ( id: number, url: string ) => {
+			const { tags, metadata } = crossPost( url );
+			return apiPost( id, { tags, metadata: [ ...metadata, ...originalIds ] } );
+		};
+		const posts = [ xPost( 12, `${ original }#comment-5` ), xPost( 11, original ), apiPost( 10 ) ];
+		mockFeedEndpoint( posts );
+		const { unmount } = renderStream( { streamKey: 'feed:1' }, compactState );
+		await waitFor( () => expect( screen.getByTestId( 'post-11' ) ).toBeVisible() );
+		expect( screen.queryByTestId( 'post-12' ) ).not.toBeInTheDocument();
+		unmount();
+
+		mockFeedEndpoint( posts );
+		renderStream( { streamKey: 'feed:1' } );
+		await waitFor( () => expect( screen.getByTestId( 'post-12' ) ).toBeVisible() );
+		expect( screen.queryByTestId( 'post-11' ) ).not.toBeInTheDocument();
+	} );
+
+	it( 'does not open a selected comment with V once the Compact view hides it', async () => {
+		const open = vi.spyOn( window, 'open' ).mockReturnValue( null );
+		const queryClient = makeQueryClient();
+		const posts = [
+			apiPost( 12, crossPost( 'https://a.example.com/post/#comment-5' ) ),
+			apiPost( 10 ),
+		];
+		mockFeedEndpoint( posts );
+		const { unmount } = renderStream( { streamKey: 'feed:1' }, {}, queryClient );
+		fireEvent.click( await screen.findByTestId( 'post-12' ) );
+		await waitFor( () => expect( screen.getByTestId( 'post-12' ) ).toHaveClass( 'is-selected' ) );
+		fireEvent.keyDown( document, { key: 'v' } );
+		expect( open ).toHaveBeenCalledTimes( 1 );
+		unmount();
+
+		mockFeedEndpoint( posts );
+		renderStream( { streamKey: 'feed:1' }, compactState, queryClient );
+		await waitFor( () => expect( screen.getByTestId( 'post-10' ) ).toBeVisible() );
+		fireEvent.keyDown( document, { key: 'v' } );
+		expect( open ).toHaveBeenCalledTimes( 1 );
+		open.mockRestore();
+	} );
+
 	it( 'has no day headings in a stream that is not in order of publish date', async () => {
 		mockLikesEndpoint( [ apiPost( 12 ), apiPost( 10 ) ] );
 		renderStream( {}, compactState );

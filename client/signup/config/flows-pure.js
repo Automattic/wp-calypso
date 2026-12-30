@@ -134,15 +134,6 @@ export function generateFlows( {
 			hideProgressIndicator: true,
 		},
 		{
-			name: 'rewind-setup',
-			steps: [ 'rewind-form-creds', 'rewind-were-backing' ],
-			destination: '/activity-log',
-			description: 'Allows users with Jetpack plan to setup credentials',
-			lastModified: '2019-11-11',
-			disallowResume: true,
-			forceLogin: true,
-		},
-		{
 			name: 'wpcc',
 			steps: [ 'oauth2-user' ],
 			destination: getRedirectDestination,

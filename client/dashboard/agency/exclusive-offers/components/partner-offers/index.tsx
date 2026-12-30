@@ -4,7 +4,6 @@ import {
 	__experimentalHeading as Heading,
 	__experimentalToggleGroupControl as ToggleGroupControl,
 	__experimentalToggleGroupControlOption as ToggleGroupControlOption,
-	__experimentalVStack as VStack,
 } from '@wordpress/components';
 import { useViewportMatch } from '@wordpress/compose';
 import { __ } from '@wordpress/i18n';
@@ -248,7 +247,7 @@ export default function PartnerOffers( {
 					</ToggleGroupControl>
 				) }
 			</Stack>
-			<VStack spacing={ 12 }>
+			<Stack direction="column" gap="3xl" justify="center">
 				{ visibleSections.map( ( section ) => (
 					<Stack direction="column" gap="xl" key={ section.id }>
 						<SectionHeader title={ section.title } description={ section.description } />
@@ -266,7 +265,7 @@ export default function PartnerOffers( {
 						</Grid>
 					</Stack>
 				) ) }
-			</VStack>
+			</Stack>
 		</Stack>
 	);
 }
