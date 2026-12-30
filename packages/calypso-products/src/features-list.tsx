@@ -3357,7 +3357,7 @@ const FEATURES_LIST: FeatureList = {
 	[ FEATURE_BLAZE_AD_CREDITS ]: {
 		getSlug: () => FEATURE_BLAZE_AD_CREDITS,
 		getTitle: ( params ) => {
-			const amount = params?.formattedPrice ?? formatCurrency( 200, 'USD', { stripZeros: true } );
+			const amount = formatCurrency( 200, 'USD', { stripZeros: true } );
 			if ( params?.isExperimentVariant ) {
 				return i18n.fixMe( {
 					text: 'Free advertising credits worth %(amount)s',
@@ -3383,7 +3383,7 @@ const FEATURES_LIST: FeatureList = {
 			if ( params?.isExperimentVariant ) {
 				return i18n.translate( 'Promote your content with Blaze ads.' );
 			}
-			const amount = params?.formattedPrice ?? formatCurrency( 200, 'USD', { stripZeros: true } );
+			const amount = formatCurrency( 200, 'USD', { stripZeros: true } );
 			return i18n.fixMe( {
 				text: 'Promote your content across millions of sites with %(amount)s in free Blaze ad credits.',
 				newCopy: i18n.translate(

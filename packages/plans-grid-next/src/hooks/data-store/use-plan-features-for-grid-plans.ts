@@ -34,7 +34,7 @@ import { useMemo } from '@wordpress/element';
 import i18n, { useTranslate } from 'i18n-calypso';
 import { hasTailoredFeatureList } from '../../constants';
 import { withAiCreditsForPlanCard } from '../../lib/ai-credits';
-import getPlanFeaturesObject, { withAdCreditCurrency } from '../../lib/get-plan-features-object';
+import getPlanFeaturesObject from '../../lib/get-plan-features-object';
 import useHighlightedFeatures from './use-highlighted-features';
 import type {
 	TransformedFeatureObject,
@@ -200,14 +200,11 @@ function applyPlansGridRedesignFeatureTitleOverrides(
 		if ( isBusinessOrEcommercePlan( planSlug ) && feature.getSlug() === FEATURE_BLAZE_AD_CREDITS ) {
 			return {
 				...feature,
-				getTitle: ( params ) =>
+				getTitle: () =>
 					i18n.fixMe( {
 						text: '%(amount)s in ad credits',
 						newCopy: translate( '%(amount)s in ad credits', {
-							args: {
-								amount:
-									params?.formattedPrice ?? formatCurrency( 200, 'USD', { stripZeros: true } ),
-							},
+							args: { amount: formatCurrency( 200, 'USD', { stripZeros: true } ) },
 							comment:
 								'%(amount)s is the ad credit value in US dollars, including the currency symbol, e.g. US$200.',
 						} ),
@@ -423,9 +420,6 @@ const usePlanFeaturesForGridPlans: UsePlanFeaturesForGridPlans = ( {
 				if ( showAiCredits ) {
 					wpcomFeatures = withAiCreditsForPlanCard( wpcomFeatures, planSlug, translate );
 				}
-				wpcomFeatures = wpcomFeatures.map( ( feature ) =>
-					withAdCreditCurrency( feature, [ gridPlan ] )
-				);
 
 				const annualPlansOnlyFeatures = planConstantObj.getAnnualPlansOnlyFeatures?.() || [];
 				const wpcomFeaturesTransformed: TransformedFeatureObject[] = [];

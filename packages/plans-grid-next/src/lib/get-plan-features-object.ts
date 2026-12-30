@@ -1,6 +1,4 @@
-import { FEATURE_BLAZE_AD_CREDITS, FeatureList, FeatureObject } from '@automattic/calypso-products';
-import { formatCurrency } from '@automattic/number-formatters';
-import type { GridPlan } from '../types';
+import { FeatureList } from '@automattic/calypso-products';
 
 type FeatureMethodParams = { domainName?: string; isExperimentVariant?: boolean };
 
@@ -33,33 +31,3 @@ const getPlanFeaturesObject = (
 };
 
 export default getPlanFeaturesObject;
-
-// A US account can still be looking at plans priced in a different currency.
-export function withAdCreditCurrency(
-	feature: FeatureObject,
-	plans: Pick< GridPlan, 'pricing' >[]
-): FeatureObject {
-	if ( feature.getSlug() !== FEATURE_BLAZE_AD_CREDITS ) {
-		return feature;
-	}
-
-	const otherCurrency = plans.some(
-		( { pricing } ) => pricing?.currencyCode && pricing.currencyCode !== 'USD'
-	);
-	if ( ! otherCurrency ) {
-		return feature;
-	}
-
-	const price = () => {
-		const amount = formatCurrency( 200, 'USD', { stripZeros: true } );
-		return amount.includes( 'US' ) ? amount : amount.replace( '$', 'US$' );
-	};
-
-	return {
-		...feature,
-		getTitle: ( params ) => feature.getTitle( { ...params, formattedPrice: price() } ),
-		getDescription:
-			feature.getDescription &&
-			( ( params ) => feature.getDescription!( { ...params, formattedPrice: price() } ) ),
-	};
-}

@@ -28,7 +28,7 @@ import { useManageTooltipToggle } from '../../hooks/use-manage-tooltip-toggle';
 import { useVisibleGridPlans } from '../../hooks/use-visible-grid-plans';
 import { withAiCreditsDescription } from '../../lib/ai-credits';
 import filterUnusedFeaturesObject from '../../lib/filter-unused-features-object';
-import getPlanFeaturesObject, { withAdCreditCurrency } from '../../lib/get-plan-features-object';
+import getPlanFeaturesObject from '../../lib/get-plan-features-object';
 import PlanTypeSelector from '../plan-type-selector';
 import { Plans2023Tooltip } from '../plans-2023-tooltip';
 import PopularBadge from '../popular-badge';
@@ -962,10 +962,7 @@ const FeatureGroup = ( {
 		visibleGridPlans,
 		getPlanFeaturesObject( allFeaturesList, features, ! hasTailoredFeatureList( intent ) )
 	).map( ( feature ) =>
-		withAdCreditCurrency(
-			showAiCredits ? withAiCreditsDescription( feature, translate ) : feature,
-			visibleGridPlans
-		)
+		showAiCredits ? withAiCreditsDescription( feature, translate ) : feature
 	);
 
 	const isHiddenInMobile = ! visibleFeatureGroups.includes( featureGroup.slug );
