@@ -8,6 +8,10 @@ import { getCurrentUserId } from 'calypso/state/current-user/selectors';
 import { useRecordReaderTracksEvent } from 'calypso/state/reader/analytics/useRecordReaderTracksEvent';
 
 const COLLAPSED_BODY_CLASS = 'is-reader-sidebar-collapsed';
+// Turns on the layout transitions in `style.scss` for the toggle only, so spacing that changes
+// while the Reader loads doesn't animate. Kept past the 150ms transition so it isn't cut short.
+const TOGGLING_BODY_CLASS = 'is-reader-sidebar-toggling';
+const TOGGLING_DURATION_MS = 200;
 const PORTAL_HOST_CLASS = 'reader-sidebar-collapse-toggle__portal';
 const STORAGE_KEY_PREFIX = 'calypso_reader_sidebar_collapsed_v1';
 
@@ -52,6 +56,7 @@ export function ReaderSidebarCollapseToggle() {
 	const collapseButtonRef = useRef< HTMLButtonElement >( null );
 	const expandButtonRef = useRef< HTMLButtonElement >( null );
 	const pendingFocusRef = useRef< 'collapse' | 'expand' | null >( null );
+	const togglingTimeoutRef = useRef< ReturnType< typeof setTimeout > | undefined >( undefined );
 
 	useEffect( () => {
 		if ( prevStorageKeyRef.current !== storageKey ) {
@@ -94,6 +99,13 @@ export function ReaderSidebarCollapseToggle() {
 	}, [ isCollapsed ] );
 
 	useEffect( () => {
+		return () => {
+			clearTimeout( togglingTimeoutRef.current );
+			document.body.classList.remove( TOGGLING_BODY_CLASS );
+		};
+	}, [] );
+
+	useEffect( () => {
 		if ( pendingFocusRef.current === 'expand' && isCollapsed && portalHost ) {
 			pendingFocusRef.current = null;
 			expandButtonRef.current?.focus();
@@ -106,6 +118,12 @@ export function ReaderSidebarCollapseToggle() {
 	const handleToggle = () => {
 		const nextCollapsed = ! isCollapsed;
 		pendingFocusRef.current = nextCollapsed ? 'expand' : 'collapse';
+		document.body.classList.add( TOGGLING_BODY_CLASS );
+		clearTimeout( togglingTimeoutRef.current );
+		togglingTimeoutRef.current = setTimeout(
+			() => document.body.classList.remove( TOGGLING_BODY_CLASS ),
+			TOGGLING_DURATION_MS
+		);
 		setIsCollapsed( nextCollapsed );
 		writeCollapsedPreference( storageKey, nextCollapsed );
 		recordReaderTracksEvent( 'calypso_reader_sidebar_toggle', {

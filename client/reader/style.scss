@@ -143,6 +143,8 @@ body.is-section-reader {
 		.layout__primary > div > div:not(.tags__header):not(.reader-notifications__3pc-notice) {
 			height: 100%;
 			overflow-y: auto;
+			// Keep the content from shifting when the stream grows tall enough to scroll.
+			scrollbar-gutter: stable;
 			overflow-x: hidden;
 		}
 

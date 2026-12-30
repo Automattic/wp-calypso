@@ -29,6 +29,7 @@ import {
 } from './controller-helper';
 
 import './color-scheme/dark-mode.scss';
+import './layout.scss';
 
 const loadSidebar = () =>
 	import( /* webpackChunkName: "async-load-calypso-reader-sidebar" */ 'calypso/reader/sidebar' );

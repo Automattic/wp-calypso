@@ -1,0 +1,34 @@
+// The Reader's layout spacing. It loads with every Reader section, rather than with the
+// lazy-loaded sidebar, so the stream renders in its final position on first paint.
+// `:where( .is-logged-in )` keeps it off the logged-out layout, as when it came with the
+// sidebar, without raising its specificity.
+body.is-section-reader {
+	.is-global-sidebar-visible {
+		--content-padding-top: 32px;
+		--content-padding-bottom: 16px;
+		--sidebar-width-max: 295px;
+		--sidebar-width-min: 295px;
+	}
+
+	&.rtl :where( .is-logged-in ) .layout__content {
+		padding: calc( var( --masterbar-height ) + var( --content-padding-top ) )
+			calc( var( --sidebar-width-max ) ) var( --content-padding-bottom ) 16px;
+	}
+
+	:where( .is-logged-in ) .layout__content {
+		// Add border around everything
+		overflow: hidden;
+		min-height: 100vh;
+		padding-top: calc( var( --masterbar-height ) + var( --content-padding-top ) );
+		padding-bottom: var( --content-padding-bottom );
+
+		@media only screen and ( min-width: 782px ) {
+			padding: calc( var( --masterbar-height ) + var( --content-padding-top ) ) 16px
+				var( --content-padding-bottom ) calc( var( --sidebar-width-max ) ) !important;
+		}
+
+		.layout_primary > div {
+			padding-bottom: 0;
+		}
+	}
+}
