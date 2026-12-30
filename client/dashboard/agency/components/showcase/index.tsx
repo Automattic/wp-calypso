@@ -100,11 +100,11 @@ export default function Showcase( {
 								</div>
 								{ item.action && (
 									<Stack
+										gap="lg"
 										align="center"
 										justify="flex-start"
 										wrap="wrap"
 										className="dashboard-showcase__action"
-										render={ <div style={ { columnGap: '20px' } } /> }
 									>
 										{ item.action }
 										{ item.secondaryAction }

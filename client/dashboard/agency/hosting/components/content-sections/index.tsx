@@ -245,11 +245,7 @@ export function Testimonials( { brand }: { brand: HostingBrand } ) {
 									alt=""
 									className="dashboard-marketplace-hosting__avatar"
 								/>
-								<Stack
-									direction="column"
-									justify="center"
-									render={ <div style={ { gap: '2px' } } /> }
-								>
+								<Stack direction="column" gap="xs" justify="center">
 									<Text variant="heading-md">{ testimonial.name }</Text>
 									<Text tone="muted">{ testimonial.title }</Text>
 									<Link openInNewTab href={ testimonial.link.url }>
