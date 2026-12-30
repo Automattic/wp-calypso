@@ -37,7 +37,7 @@
 		"@zip.js/zip.js": "2.8.17",
 		"electron": "42.11.18",
 		"electron-builder": "26.18.0",
-		"js-yaml": "5.6.1",
+		"js-yaml": "5.6.2",
 		"playwright": "1.66.1",
 		"semver": "^7.8.6",
 		"vite": "^8.4.6",
