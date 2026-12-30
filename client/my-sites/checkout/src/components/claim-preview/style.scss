@@ -1,0 +1,320 @@
+@import '@wordpress/base-styles/breakpoints';
+@import '@wordpress/base-styles/colors';
+@import '@wordpress/base-styles/variables';
+
+.claim-preview-card {
+	box-sizing: border-box;
+	color: $gray-900;
+	padding-block-start: 23px;
+	width: 100%;
+
+	@media (max-width: #{ $break-large - 1 }) {
+		padding-block: 0 24px;
+	}
+}
+
+.claim-preview-card__heading {
+	font-size: $font-size-x-large;
+	font-weight: 500;
+	line-height: 24px;
+	margin: 0 0 16px;
+}
+
+// The picture beside everything; on phones, beside the title only.
+.claim-preview-card__site {
+	align-items: start;
+	background: var( --studio-white );
+	border-radius: 8px;
+	box-shadow: 0 0 0 1px rgba( $black, 0.1 );
+	display: grid;
+	gap: 8px 16px;
+	grid-template-columns: 176px minmax( 0, 1fr );
+	grid-template-rows: auto 1fr;
+	padding: 16px;
+	position: relative;
+
+	@media (max-width: #{ $break-mobile }) {
+		gap: 16px;
+		grid-template-columns: 112px minmax( 0, 1fr );
+	}
+}
+
+.claim-preview-picture {
+	aspect-ratio: 16 / 10;
+	background: var( --studio-gray-5 );
+	overflow: hidden;
+	position: relative;
+	width: 100%;
+
+	// Under the site, until it's there.
+	> svg {
+		fill: var( --studio-gray-30 );
+		inset: 0;
+		margin: auto;
+		position: absolute;
+	}
+
+	iframe {
+		border: 0;
+		inset: 0 auto auto 0;
+		max-width: none;
+		opacity: 0;
+		pointer-events: none;
+		position: absolute;
+		transform-origin: 0 0;
+		transition: opacity 200ms;
+
+		&.is-loaded {
+			opacity: 1;
+		}
+	}
+}
+
+.claim-preview-card__picture {
+	border-radius: $radius-medium;
+	grid-row: 1 / span 2;
+	overflow: hidden;
+
+	// As tall as what's beside it.
+	@media (min-width: #{ $break-mobile + 1 }) {
+		align-self: stretch;
+
+		.claim-preview-picture {
+			height: 100%;
+		}
+	}
+
+	@media (max-width: #{ $break-mobile }) {
+		grid-row: auto;
+	}
+}
+
+.claim-preview-card__title {
+	font-size: $font-size-large;
+	font-weight: 500;
+	line-height: 24px;
+	margin: 0;
+
+	@media (max-width: #{ $break-mobile }) {
+		align-self: center;
+	}
+}
+
+.claim-preview-card__domain {
+	min-width: 0;
+
+	@media (max-width: #{ $break-mobile }) {
+		grid-column: 1 / -1;
+	}
+}
+
+.claim-preview-card__offer {
+	color: var( --studio-green-60 );
+	font-size: $font-size-medium;
+	line-height: 20px;
+	margin: 8px 0 0;
+}
+
+// The same box as the search's field, so one turns into the other in place.
+.claim-preview-domain__box,
+.claim-preview-terms.has-menu {
+	background: var( --studio-white );
+	border: 1px solid var( --studio-gray-10 );
+	border-radius: $radius-small;
+	box-sizing: border-box;
+	width: 100%;
+
+	&:hover {
+		border-color: $gray-700;
+	}
+
+	&:has( > :is( .claim-preview-domain__address, select ):focus-visible ) {
+		border-color: var( --color-primary );
+		outline: 1px solid var( --color-primary );
+	}
+}
+
+.claim-preview-domain__box {
+	display: flex;
+	height: 40px;
+
+	button {
+		align-items: center;
+		background: none;
+		border: 0;
+		color: inherit;
+		cursor: pointer;
+		display: flex;
+	}
+
+	svg {
+		fill: currentColor;
+		flex-shrink: 0;
+	}
+}
+
+.claim-preview-domain__address {
+	flex: 1;
+	font: inherit;
+	font-size: $font-size-medium;
+	gap: 8px;
+	min-width: 0;
+	outline: none;
+	padding: 0 12px 0 8px;
+	text-align: start;
+}
+
+.claim-preview-domain__remove {
+	border-radius: $radius-small;
+	flex: none;
+	justify-content: center;
+	padding: 0;
+	width: 44px;
+
+	&:hover {
+		color: var( --color-primary );
+	}
+
+	&:focus-visible {
+		outline: 2px solid var( --color-primary );
+		outline-offset: -2px;
+	}
+}
+
+.claim-preview-domain__text {
+	flex: 1;
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+// The list reaches under the picture too, so names and prices fit.
+.claim-preview-domain .domain-search-inline__results {
+	inset-inline-start: -192px;
+}
+
+.claim-preview-terms {
+	align-items: center;
+	display: flex;
+	font-size: $font-size-medium;
+	gap: 8px;
+	line-height: 20px;
+	margin-block-start: 8px;
+	min-height: 40px;
+	padding: 0 12px 0 8px;
+	position: relative;
+
+	> svg {
+		fill: currentColor;
+		flex-shrink: 0;
+	}
+
+	.checkout-redesign-cart-cards__select.form-select {
+		cursor: pointer;
+		height: 100%;
+		inset: 0;
+		opacity: 0;
+		position: absolute;
+		width: 100%;
+	}
+}
+
+.claim-preview-terms__text {
+	flex: 1;
+	min-width: 0;
+}
+
+.claim-preview-terms__price {
+	font-weight: 500;
+	white-space: nowrap;
+
+	s {
+		color: var( --studio-gray-30 );
+		font-size: $font-size-small;
+		font-weight: 400;
+	}
+}
+
+// Over the checkout header too: there's nothing left to leave.
+.claim-preview-live {
+	background: var( --studio-white );
+	color: $gray-900;
+	inset: 0;
+	overflow-y: auto;
+	position: fixed;
+	z-index: 100000;
+}
+
+.claim-preview-live__bar {
+	padding: 24px;
+}
+
+.claim-preview-live__content {
+	align-items: center;
+	box-sizing: border-box;
+	display: flex;
+	flex-direction: column;
+	margin: 0 auto;
+	max-width: 880px;
+	padding: 24px 24px 48px;
+	text-align: center;
+}
+
+.claim-preview-live__heading {
+	font-size: 2.75rem;
+	font-weight: 400;
+	line-height: 52px;
+	margin: 0 0 8px;
+	outline: none;
+
+	@media (max-width: #{ $break-mobile }) {
+		font-size: 2rem;
+		line-height: 40px;
+	}
+}
+
+.claim-preview-live__intro {
+	font-size: 1rem;
+	line-height: 24px;
+	margin: 0 0 24px;
+	max-width: 100%;
+	overflow-wrap: anywhere;
+}
+
+.claim-preview-live__screenshot {
+	animation: claim-preview-live-rise 500ms cubic-bezier( 0.2, 0, 0, 1 ) backwards;
+	border-radius: 8px;
+	box-shadow:
+		0 0 0 1px rgba( $black, 0.1 ),
+		0 24px 48px -16px rgba( $black, 0.25 );
+	margin-block: 40px 24px;
+	overflow: hidden;
+	width: 100%;
+}
+
+.claim-preview-live__actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 12px;
+	justify-content: center;
+}
+
+.claim-preview-live__receipt {
+	color: var( --studio-gray-60 );
+	font-size: $font-size-medium;
+	margin: 0;
+}
+
+@keyframes claim-preview-live-rise {
+	from {
+		opacity: 0;
+		transform: translateY( 32px ) scale( 0.96 );
+	}
+}
+
+@media ( prefers-reduced-motion: reduce ) {
+	.claim-preview-live__screenshot {
+		animation: none;
+	}
+}

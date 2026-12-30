@@ -9,6 +9,7 @@ import {
 	createNotFoundError,
 	getLocale,
 	isNotFoundError,
+	renderBuildForm,
 	renderDirectory,
 	renderStarter,
 } from 'calypso/site-starters/controller';
@@ -103,6 +104,10 @@ export default function ( router: ReturnType< typeof serverRouter > ) {
 		renderDirectory,
 		makeLayout
 	);
+
+	if ( isEnabled( 'site-spec/example-runs' ) ) {
+		router( '/starters/build', ssrSetupLocale, renderBuildForm, makeLayout );
+	}
 
 	router(
 		[ `/${ langParam }/starters/:slug`, '/starters/:slug' ],

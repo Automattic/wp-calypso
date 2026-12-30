@@ -1,6 +1,5 @@
 import { Card, DotPager } from '@automattic/components';
 import { times } from '@automattic/js-utils';
-import PropTypes from 'prop-types';
 import { useSelector } from 'react-redux';
 import AsyncLoad from 'calypso/components/async-load';
 import Spotlight from 'calypso/components/spotlight';
@@ -246,15 +245,6 @@ const PluginsBrowserList = ( {
 			{ renderViews() }
 		</div>
 	);
-};
-
-PluginsBrowserList.propTypes = {
-	plugins: PropTypes.array.isRequired,
-	variant: PropTypes.oneOf( Object.values( PluginsBrowserListVariant ) ).isRequired,
-	extended: PropTypes.bool,
-	useCarousel: PropTypes.bool,
-	carouselPageSize: PropTypes.number,
-	afterHeader: PropTypes.node,
 };
 
 export default PluginsBrowserList;

@@ -1,15 +1,7 @@
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { Component } from 'react';
 
 class DomainConnectAuthorizeDescription extends Component {
-	static propTypes = {
-		dnsTemplateError: PropTypes.bool,
-		isPlaceholder: PropTypes.bool,
-		providerId: PropTypes.string.isRequired,
-		serviceId: PropTypes.string.isRequired,
-	};
-
 	static defaultProps = {
 		isPlaceholder: false,
 	};

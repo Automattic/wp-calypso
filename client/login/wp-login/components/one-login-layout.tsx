@@ -50,6 +50,10 @@ interface OneLoginLayoutProps {
 	 */
 	signupLinkMobileOnly?: boolean;
 	/**
+	 * Leaves out the "Create an account" link, for a screen that already knows the account.
+	 */
+	hideSignupLink?: boolean;
+	/**
 	 * Leaves out the heading and the "Create an account" link, for a screen that only shows a
 	 * spinner because it is about to move on by itself.
 	 */
@@ -91,6 +95,7 @@ const OneLoginLayout = ( {
 	loginUrl,
 	isLostPasswordView,
 	signupLinkMobileOnly,
+	hideSignupLink,
 	isPassingThrough,
 	noThanksRedirectUrl,
 	columnWidth: columnWidthProp,
@@ -122,7 +127,7 @@ const OneLoginLayout = ( {
 	const isCentered = isCenteredProp ?? hasLogoAboveTitle;
 
 	const renderSignUpLink = () => {
-		if ( isLostPasswordView || isPassingThrough ) {
+		if ( isLostPasswordView || hideSignupLink || isPassingThrough ) {
 			return null;
 		}
 

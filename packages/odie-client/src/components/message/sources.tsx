@@ -1,23 +1,17 @@
 import { FoldableCard } from '@automattic/components';
-import { ExternalLink } from '@wordpress/components';
-import { createInterpolateElement } from '@wordpress/element';
-import { __ } from '@wordpress/i18n';
+import { Icon } from '@wordpress/components';
+import { __, _n, sprintf } from '@wordpress/i18n';
+import { page } from '@wordpress/icons';
 import { useMemo } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useOdieAssistantContext } from '../../context';
 import SupportDocLink from '../support-link';
-import { isOnWooCommerceCom, isWooCommerceComLink } from './utils/is-woocommerce-com-link';
+import { isWooDocForArticleView, isWooPageForNewTab } from './utils/is-woocommerce-com-link';
 import type { Message, Source } from '../../types';
 
-export const Sources = ( {
-	message,
-	isMessageShowingDisclaimer,
-}: {
-	message: Message;
-	isMessageShowingDisclaimer: boolean;
-} ) => {
+export const Sources = ( { message }: { message: Message } ) => {
 	const navigate = useNavigate();
-	const { trackEvent } = useOdieAssistantContext();
+	const { trackEvent, showSourcesCount } = useOdieAssistantContext();
 	const sources = useMemo( () => {
 		const messageLength = message?.context?.sources?.length ?? 0;
 		if ( messageLength > 0 ) {
@@ -52,33 +46,30 @@ export const Sources = ( {
 		return null;
 	}
 
-	const handleGuidelinesClick = () => {
-		trackEvent?.( 'ai_guidelines_link_clicked' );
-	};
-
-	const renderDisclaimers = () => (
-		<div className="disclaimer">
-			{ createInterpolateElement(
-				__( 'Some responses may be inaccurate. <a>Learn more</a>', __i18n_text_domain__ ),
-				{
-					a: (
-						// @ts-expect-error Children must be passed to External link. This is done by createInterpolateElement, but the types don't see that.
-						<ExternalLink
-							href="https://automattic.com/ai-guidelines"
-							onClick={ handleGuidelinesClick }
-						/>
-					),
-				}
-			) }
-		</div>
-	);
+	const label = showSourcesCount
+		? {
+				header: (
+					<span className="odie-sources-count">
+						<Icon icon={ page } size={ 20 } />
+						{ sprintf(
+							/* translators: %d is the number of help articles an AI answer is based on. */
+							_n( '%d source', '%d sources', sources.length, __i18n_text_domain__ ),
+							sources.length
+						) }
+					</span>
+				),
+				hideSummary: true,
+			}
+		: {
+				expandedSummary: __( 'Sources', __i18n_text_domain__ ),
+				summary: __( 'Sources', __i18n_text_domain__ ),
+			};
 
 	return (
 		<FoldableCard
+			{ ...label }
 			className="odie-sources-foldable-card"
 			clickableHeader
-			expandedSummary={ __( 'Sources', __i18n_text_domain__ ) }
-			summary={ __( 'Sources', __i18n_text_domain__ ) }
 			smooth
 			onClose={ () =>
 				trackEvent( 'chat_message_action_sources', {
@@ -98,8 +89,11 @@ export const Sources = ( {
 			<div className="odie-chatbox-message-sources">
 				{ sources.length > 0 &&
 					sources.map( ( source, index ) => {
-						// On WooCommerce.com, its docs open in a new tab: the article view can't load them yet.
-						const openInNewTab = isOnWooCommerceCom() && isWooCommerceComLink( source.url );
+						const openInNewTab = isWooPageForNewTab( source.url );
+						// Encoded, so the article view gets the section a Woo doc link points to.
+						const articleLink = isWooDocForArticleView( source.url )
+							? encodeURIComponent( source.url )
+							: source.url;
 
 						return (
 							<SupportDocLink
@@ -118,7 +112,7 @@ export const Sources = ( {
 										href: source.url,
 									} );
 									if ( ! openInNewTab ) {
-										navigate( `/post?link=${ source.url }` );
+										navigate( `/post?link=${ articleLink }` );
 									}
 								} }
 								title={ source.title }
@@ -126,7 +120,6 @@ export const Sources = ( {
 						);
 					} ) }
 			</div>
-			{ isMessageShowingDisclaimer && renderDisclaimers() }
 		</FoldableCard>
 	);
 };

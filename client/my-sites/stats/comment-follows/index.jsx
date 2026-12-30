@@ -1,6 +1,5 @@
 import page from '@automattic/calypso-router';
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { Component } from 'react';
 import { connect } from 'react-redux';
 import { compose } from 'redux';
@@ -13,13 +12,6 @@ import Followers from '../stats-comment-followers-page';
 import PageViewTracker from '../stats-page-view-tracker';
 
 class StatsCommentFollows extends Component {
-	static propTypes = {
-		page: PropTypes.number,
-		perPage: PropTypes.number,
-		slug: PropTypes.string,
-		translate: PropTypes.func,
-	};
-
 	goBack = () => {
 		page( '/stats/insights/' + this.props.slug );
 	};

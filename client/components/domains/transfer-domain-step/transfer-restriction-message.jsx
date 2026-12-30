@@ -3,24 +3,12 @@ import { Button, Card } from '@automattic/components';
 import { localizeUrl } from '@automattic/i18n-utils';
 import { MAP_EXISTING_DOMAIN } from '@automattic/urls';
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { PureComponent } from 'react';
 import FormattedHeader from 'calypso/components/formatted-header';
 import { withLocalizedMoment } from 'calypso/components/localized-moment';
 import { getTransferRestrictionMessage } from '../use-my-domain/utilities';
 
 class TransferRestrictionMessage extends PureComponent {
-	static propTypes = {
-		creationDate: PropTypes.string,
-		domain: PropTypes.string,
-		goBack: PropTypes.func,
-		mapDomainUrl: PropTypes.string,
-		selectedSiteSlug: PropTypes.string,
-		termMaximumInYears: PropTypes.number,
-		transferEligibleDate: PropTypes.string,
-		transferRestrictionStatus: PropTypes.string,
-	};
-
 	goToMapDomainStep = ( event ) => {
 		event.preventDefault();
 		page( this.props.mapDomainUrl );

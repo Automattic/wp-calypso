@@ -1,6 +1,5 @@
 import { recordTracksEvent } from '@automattic/calypso-analytics';
 import { ExternalLink } from '@automattic/components';
-import PropTypes from 'prop-types';
 
 /**
  * External link component with tracking capabilities. Inherits all props from ExternalLink component.
@@ -39,21 +38,5 @@ function ExternalLinkWithTracking( {
 
 	return <ExternalLink onClick={ handleClickEvent } { ...props } />;
 }
-
-ExternalLinkWithTracking.propTypes = {
-	className: PropTypes.string,
-	href: PropTypes.string,
-	icon: PropTypes.bool,
-	iconClassName: PropTypes.string,
-	iconSize: PropTypes.number,
-	onClick: PropTypes.func,
-	showIconFirst: PropTypes.bool,
-	target: PropTypes.string,
-	tracksEventName: PropTypes.string.isRequired,
-	tracksEventProps: PropTypes.object,
-	rel: PropTypes.string,
-	children: PropTypes.node,
-	recordTracksEvent: PropTypes.func,
-};
 
 export default ExternalLinkWithTracking;

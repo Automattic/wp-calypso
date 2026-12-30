@@ -1,7 +1,12 @@
 {
 	"extends": "@automattic/calypso-typescript-config/js-package.json",
 	"compilerOptions": {
+		"composite": false,
+		"noEmit": false,
+		"outDir": "dist/esm",
+		"rootDir": "src",
 		"types": [ "node" ]
 	},
-	"exclude": [ "node_modules", "vitest.config.mjs" ]
+	"include": [ "src" ],
+	"exclude": [ "**/test/*" ]
 }

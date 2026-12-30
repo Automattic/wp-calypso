@@ -1,5 +1,4 @@
 import { useTranslate } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { useState } from 'react';
 import useSafe from '../helpers/use-safe';
 import { bumpStat } from '../rest-client/bump-stat';
@@ -67,11 +66,6 @@ export const FollowLink = ( { site, noteType, isFollowing: initialIsFollowing } 
 			{ linkText }
 		</button>
 	);
-};
-
-FollowLink.propTypes = {
-	site: PropTypes.number,
-	isFollowing: PropTypes.bool,
 };
 
 export default FollowLink;

@@ -1,37 +1,10 @@
 import { Button, CompactCard, ScreenReaderText, Gridicon, Spinner } from '@automattic/components';
 import clsx from 'clsx';
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { Fragment, PureComponent } from 'react';
 import Notice from 'calypso/components/notice';
 
 class Task extends PureComponent {
-	static propTypes = {
-		action: PropTypes.string,
-		buttonText: PropTypes.node,
-		collapsed: PropTypes.bool, // derived from ui state
-		completed: PropTypes.bool,
-		completedButtonText: PropTypes.node,
-		completedTitle: PropTypes.node,
-		description: PropTypes.node,
-		disableIcon: PropTypes.bool,
-		duration: PropTypes.string,
-		forceCollapsed: PropTypes.bool, // derived from API state
-		href: PropTypes.string,
-		inProgress: PropTypes.bool,
-		isButtonDisabled: PropTypes.bool,
-		isWarning: PropTypes.bool,
-		noticeText: PropTypes.string,
-		onClick: PropTypes.func,
-		onTaskClick: PropTypes.func,
-		onDismiss: PropTypes.func,
-		target: PropTypes.string,
-		title: PropTypes.node.isRequired,
-		translate: PropTypes.func.isRequired,
-		trackTaskDisplay: PropTypes.func,
-		showSkip: PropTypes.bool,
-	};
-
 	static defaultProps = {
 		trackTaskDisplay: () => {},
 	};

@@ -2,7 +2,6 @@ import { Dialog } from '@automattic/components';
 import clsx from 'clsx';
 import isEqual from 'fast-deep-equal/es6';
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { Component } from 'react';
 import { connect } from 'react-redux';
 import Notice from 'calypso/components/notice';
@@ -13,17 +12,6 @@ import AccountDialogAccount from './account-dialog-account';
 import './account-dialog.scss';
 
 class AccountDialog extends Component {
-	static propTypes = {
-		accounts: PropTypes.arrayOf( PropTypes.object ),
-		disclaimerText: PropTypes.string,
-		isVisible: PropTypes.bool,
-		onAccountSelected: PropTypes.func,
-		service: PropTypes.object,
-		translate: PropTypes.func,
-		warningNotice: PropTypes.func,
-		hasMultiConnections: PropTypes.bool,
-	};
-
 	static defaultProps = {
 		accounts: Object.freeze( [] ),
 		isVisible: true,
@@ -171,10 +159,6 @@ class AccountDialog extends Component {
 	}
 
 	getDisclaimerText() {
-		if ( this.props.disclaimerText ) {
-			return this.props.disclaimerText;
-		}
-
 		if ( 1 === this.props.accounts.length ) {
 			// If a single account is available, show a simple confirmation
 			// prompt to ask the user to confirm their connection.

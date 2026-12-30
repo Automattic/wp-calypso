@@ -9,12 +9,14 @@
  * The options are documented in ../browser.md.
  */
 const fs = require( 'node:fs' );
+const os = require( 'node:os' );
 const path = require( 'node:path' );
 const { setTimeout: delay } = require( 'node:timers/promises' );
 const { parseArgs } = require( 'node:util' );
 const {
 	AGENCY_ACCOUNT,
 	AUTH_COMMAND,
+	BLACKBOX_OUTCOMES,
 	DEFAULT_ACCOUNT,
 	OWN_ACCOUNT,
 	PORT,
@@ -24,8 +26,10 @@ const {
 	isLoginUrl,
 	launchBrowser,
 	logInTestAccount,
+	routeBlackboxKey,
 	saveState,
 	statePath,
+	submitLoginForm,
 	testAccountSite,
 } = require( './lib.cjs' );
 
@@ -46,8 +50,17 @@ const { values: options, positionals } = parseArgs( {
 		'log-requests': { type: 'string' },
 		stub: { type: 'string' },
 		'stub-file': { type: 'string' },
+		offline: { type: 'boolean', default: false },
+		blackbox: { type: 'string', default: 'allow' },
 	},
 } );
+
+// The made-up account `--offline` signs in as. It has no saved login: see goOffline().
+const OFFLINE_ACCOUNT = 'offline';
+const OFFLINE_TOKEN = 'offline-token';
+const LOGGED_OUT_ACCOUNT = 'logged-out';
+// Node runs the TypeScript file by stripping its types.
+const offlineFixtures = options.offline && require( './offline-fixtures.mts' );
 
 const AsyncFunction = async function () {}.constructor;
 
@@ -169,11 +182,18 @@ async function approveA4A( context, page, writes, account, url ) {
 	await waitForFirstRender( page );
 }
 
+// Below this, `yarn start` can run out of memory.
+const SMALL_MACHINE_MEMORY = 8 * 2 ** 30;
+
 function devServerDownMessage() {
 	const down = `The dev server isn't running on port ${ PORT }.`;
 	const next =
 		"Don't start one without asking the user, unless no one can answer: it takes several GB of memory. " +
-		'See "Choosing where to test" in .agents/skills/verify/browser.md for what to use instead.';
+		'See "Choosing where to test" in .agents/skills/verify/browser.md for what to use instead.' +
+		( os.totalmem() < SMALL_MACHINE_MEMORY
+			? ' This machine has less than 8 GB of memory, so if you start one, start ' +
+				'`yarn start-dashboard:vite`, not `yarn start`. It serves the Dashboards, Stepper, signup and checkout only.'
+			: '' );
 	const checkouts = devServerCheckouts();
 	if ( ! checkouts ) {
 		return `${ down } ${ next }`;
@@ -225,8 +245,23 @@ async function waitForDevServer() {
 	}
 }
 
+async function wpcomUnreachableReason() {
+	try {
+		await fetch( 'https://public-api.wordpress.com/', {
+			method: 'HEAD',
+			signal: AbortSignal.timeout( 5000 ),
+		} );
+		return null;
+	} catch ( error ) {
+		return error.cause?.code ?? error.name;
+	}
+}
+
 async function ensureState( account ) {
-	if ( fs.existsSync( statePath( account ) ) ) {
+	if (
+		[ OFFLINE_ACCOUNT, LOGGED_OUT_ACCOUNT ].includes( account ) ||
+		fs.existsSync( statePath( account ) )
+	) {
 		return;
 	}
 	if ( account === OWN_ACCOUNT ) {
@@ -446,7 +481,8 @@ async function waitForFirstRender( page ) {
 
 const READ_METHODS = [ 'GET', 'HEAD', 'OPTIONS' ];
 // Error logs and analytics the page posts itself: blocked too, but not worth reporting.
-const TELEMETRY = /\/rest\/v1\.1\/logstash|\/\/(pixel|stats)\.wp\.com\/|\/cspreport(\?|$)/;
+const TELEMETRY =
+	/\/rest\/v1\.1\/(logstash|js-error)|\/\/(pixel|stats)\.wp\.com\/|\/cspreport(\?|$)/;
 
 /**
  * The E2E test accounts are shared, so their checks must not change anything. Aborts every
@@ -459,7 +495,8 @@ const TELEMETRY = /\/rest\/v1\.1\/logstash|\/\/(pixel|stats)\.wp\.com\/|\/csprep
  */
 async function blockWrites( page, account ) {
 	const blocked = [];
-	const writes = { allowed: false, blocked, stubbed: [] };
+	// Logged out, there is no shared session to protect.
+	const writes = { allowed: account === LOGGED_OUT_ACCOUNT, blocked, stubbed: [] };
 	if ( account === OWN_ACCOUNT ) {
 		writes.allowed = true;
 		return writes;
@@ -496,24 +533,75 @@ function bodyOf( request ) {
  * `reply` gets the write's parsed body and returns the data to answer with. The write never
  * reaches the server: see blockWrites() for the order the routes run in.
  */
-function stubber( context, page, problems, stubbedWrites, stubbedRequests ) {
-	const respond = ( route, data, status, real = { headers: [] } ) => {
+function responder( stubbedRequests ) {
+	return ( route, data, status, real = { headers: [] } ) => {
 		stubbedRequests.add( route.request() );
 		const url = route.request().url();
+		// Offline, the app calls the API cross-origin with an OAuth token instead of through
+		// the same-origin proxy iframe.
+		const origin = route.request().headers().origin;
+		const headers = origin
+			? { 'access-control-allow-origin': origin, 'access-control-allow-credentials': 'true' }
+			: {};
 		if ( /[?&]_envelope=1/.test( url ) ) {
-			return route.fulfill( { status: 200, json: { ...real, status, body: data } } );
+			return route.fulfill( { status: 200, headers, json: { ...real, status, body: data } } );
 		}
 		if ( /[?&]http_envelope=1/.test( url ) ) {
-			return route.fulfill( { status: 200, json: { ...real, code: status, body: data } } );
+			return route.fulfill( { status: 200, headers, json: { ...real, code: status, body: data } } );
 		}
-		return route.fulfill( { status, json: data } );
+		return route.fulfill( { status, headers, json: data } );
 	};
+}
 
+/**
+ * Cuts the browser off the network, as in a sandbox with no network access: signs in with a
+ * made-up OAuth token, answers API reads from offline-fixtures.mts, and aborts every request
+ * that isn't to the dev server. Registered before any stub, so `stub()`'s routes run first.
+ */
+async function goOffline( context, offline, respond ) {
+	await context.addInitScript( ( token ) => {
+		if ( /(^|\.)localhost$/.test( window.location.hostname ) ) {
+			// The dashboard calls the API directly with an OAuth token when `oauth` is on.
+			// Development builds read config flags from sessionStorage.
+			window.localStorage.setItem( 'wpcom_token', token );
+			window.sessionStorage.setItem( 'flags', 'oauth' );
+		}
+	}, OFFLINE_TOKEN );
+	await context.route( '**/*', ( route ) => {
+		const request = route.request();
+		const url = new URL( request.url() );
+		if ( isLocalTarget( request.url() ) ) {
+			return route.fallback();
+		}
+		if ( url.hostname === 'public-api.wordpress.com' && request.method() === 'GET' ) {
+			const fixture = offlineFixtures.read( request );
+			if ( fixture ) {
+				return respond( route, fixture.data, fixture.status );
+			}
+			offline.unstubbed.add( `GET ${ url.pathname }` );
+			return respond(
+				route,
+				{ error: 'offline_unstubbed', message: 'No fixture or --stub answers this read.' },
+				404
+			);
+		}
+		offline.blockedHosts.add( url.hostname );
+		return route.abort( 'blockedbyclient' );
+	} );
+}
+
+function stubber( context, page, problems, stubbedWrites, respond ) {
 	const stub = ( pattern, edit, { status = 200 } = {} ) =>
 		context.route( pattern, async ( route ) => {
 			const request = route.request();
 			if ( ! READ_METHODS.includes( request.method() ) ) {
 				return route.fallback();
+			}
+			if ( options.offline ) {
+				// A stub replaces an error fixture, such as a read a Simple site isn't allowed.
+				const fixture = offlineFixtures.read( request );
+				const data = fixture?.status === 200 ? fixture.data : undefined;
+				return respond( route, ( await edit( data, request ) ) ?? data ?? {}, status );
 			}
 			const response = await route.fetch();
 			let json;
@@ -562,7 +650,9 @@ const stubCode =
 async function open( browser, account, url ) {
 	const [ width, height ] = options.viewport.split( 'x' ).map( Number );
 	const context = await browser.newContext( {
-		storageState: statePath( account ),
+		storageState: [ OFFLINE_ACCOUNT, LOGGED_OUT_ACCOUNT ].includes( account )
+			? undefined
+			: statePath( account ),
 		viewport: { width, height },
 		reducedMotion: 'reduce',
 		// Requests from a service worker would skip the routes below.
@@ -572,14 +662,21 @@ async function open( browser, account, url ) {
 	const writes = await blockWrites( page, account );
 	// The requests a stub answered, so the report can tell them from the server's answers.
 	const stubbedRequests = new WeakSet();
+	const respond = responder( stubbedRequests );
+	const offline = { unstubbed: new Set(), blockedHosts: new Set() };
+	if ( account === OFFLINE_ACCOUNT ) {
+		await goOffline( context, offline, respond );
+	} else {
+		await routeBlackboxKey( context, options.blackbox );
+	}
 	const { problems, requests, settled } = watch( page, stubbedRequests );
 	if ( stubCode ) {
-		const stub = stubber( context, page, problems, writes.stubbed, stubbedRequests );
+		const stub = stubber( context, page, problems, writes.stubbed, respond );
 		await new AsyncFunction( 'stub', 'context', stubCode )( stub, context );
 	}
 	await navigate( page, url, problems, requests );
 	await waitForFirstRender( page );
-	return { context, page, problems, requests, settled, writes };
+	return { context, page, problems, requests, settled, writes, offline };
 }
 
 function screenshotTarget( file ) {
@@ -723,9 +820,15 @@ async function takeScreenshot( page, file, { selector, fullPage = false, arrow }
 	console.log( 'screenshot:', target );
 }
 
-const accounts = (
-	options.as ?? ( isA4ATarget( positionals[ 0 ] ) ? AGENCY_ACCOUNT : DEFAULT_ACCOUNT )
-).split( ',' );
+if ( options.offline && options.as ) {
+	console.error( '--offline signs in as a made-up account, so leave out --as.' );
+	process.exit( 1 );
+}
+const accounts = options.offline
+	? [ OFFLINE_ACCOUNT ]
+	: ( options.as ?? ( isA4ATarget( positionals[ 0 ] ) ? AGENCY_ACCOUNT : DEFAULT_ACCOUNT ) ).split(
+			','
+		);
 
 function screenshotPathFor( file, account ) {
 	if ( accounts.length === 1 ) {
@@ -742,9 +845,24 @@ async function check( browser, account, target ) {
 	const url = new URL( resolved, LOCAL_DASHBOARD_ORIGIN ).toString();
 	await ensureState( account );
 
-	let { context, page, problems, requests, settled, writes } = await open( browser, account, url );
+	let { context, page, problems, requests, settled, writes, offline } = await open(
+		browser,
+		account,
+		url
+	);
 
-	if ( isLoginUrl( page.url() ) && ! isLoginUrl( url ) ) {
+	if (
+		account === OFFLINE_ACCOUNT &&
+		( isLoginUrl( page.url() ) || isOAuthApprovalUrl( page.url() ) )
+	) {
+		await context.close();
+		throw new UsageError(
+			`Offline, the app still sent ${ url } to log in (${ page.url().slice( 0, 120 ) }). ` +
+				'It does when /me fails: check that a --stub of /me returns a user.'
+		);
+	}
+
+	if ( account !== LOGGED_OUT_ACCOUNT && isLoginUrl( page.url() ) && ! isLoginUrl( url ) ) {
 		if ( account === OWN_ACCOUNT ) {
 			throw new UserActionRequired(
 				'The saved login has expired. Ask the user to log in again with: ' + AUTH_COMMAND
@@ -753,7 +871,7 @@ async function check( browser, account, target ) {
 		console.log( `The ${ account } session has expired. Logging in again…` );
 		await context.close();
 		await logInTestAccount( account );
-		( { context, page, problems, requests, settled, writes } = await open(
+		( { context, page, problems, requests, settled, writes, offline } = await open(
 			browser,
 			account,
 			url
@@ -804,14 +922,25 @@ async function check( browser, account, target ) {
 					);
 				}
 			};
+			const logIn = async ( name = DEFAULT_ACCOUNT ) => {
+				if ( account !== LOGGED_OUT_ACCOUNT ) {
+					throw new UsageError( `logIn() needs --as ${ LOGGED_OUT_ACCOUNT }.` );
+				}
+				const response = await submitLoginForm( page, name );
+				// The browser now holds a shared account's session.
+				writes.allowed = ! response.success;
+				return response.success;
+			};
 			let result;
 			try {
-				result = await new AsyncFunction( 'page', 'context', 'screenshot', 'loaded', code )(
-					page,
-					context,
-					screenshot,
-					loaded
-				);
+				result = await new AsyncFunction(
+					'page',
+					'context',
+					'screenshot',
+					'loaded',
+					'logIn',
+					code
+				)( page, context, screenshot, loaded, logIn );
 			} catch ( error ) {
 				evalError = error;
 			}
@@ -828,10 +957,8 @@ async function check( browser, account, target ) {
 		await settled();
 		if ( await isBlank( page ) ) {
 			problems.push(
-				'blank page: it rendered no heading and no main content.' +
-					( isA4ATarget( url ) && isLocalTarget( url )
-						? " A4A needs a dev server started with `yarn start-dashboard`: `yarn start` doesn't serve it."
-						: ' Check the screenshot, and whether the dev server serves this app.' )
+				'blank page: it rendered no heading and no main content. ' +
+					'Check the screenshot, and whether the dev server serves this app.'
 			);
 		}
 
@@ -853,8 +980,22 @@ async function check( browser, account, target ) {
 		}
 		if ( writes.blocked.length ) {
 			console.log(
-				'blocked writes (test accounts are read-only, so these never reached the server):\n  ' +
+				( account === OFFLINE_ACCOUNT
+					? 'blocked writes (offline, a write needs stub.write() to answer it):\n  '
+					: 'blocked writes (test accounts are read-only, so these never reached the server):\n  ' ) +
 					[ ...new Set( writes.blocked ) ].join( '\n  ' )
+			);
+		}
+		if ( offline.unstubbed.size ) {
+			console.log(
+				'unstubbed reads (offline, these got a 404: stub the ones the screen needs):\n  ' +
+					[ ...offline.unstubbed ].join( '\n  ' )
+			);
+		}
+		if ( offline.blockedHosts.size ) {
+			console.log(
+				'blocked hosts (offline, every request to these was aborted):\n  ' +
+					[ ...offline.blockedHosts ].sort().join( '\n  ' )
 			);
 		}
 		if ( options[ 'log-requests' ] ) {
@@ -887,7 +1028,30 @@ async function main() {
 	if ( ! positionals[ 0 ] ) {
 		throw new UserActionRequired( 'Usage: node browse.cjs <url> [options]' );
 	}
+	if ( ! BLACKBOX_OUTCOMES.includes( options.blackbox ) ) {
+		throw new UsageError( `--blackbox takes one of: ${ BLACKBOX_OUTCOMES.join( ', ' ) }.` );
+	}
 	const target = withDevServerPort( positionals[ 0 ] );
+	const isLocalDashboard =
+		new URL( target, LOCAL_DASHBOARD_ORIGIN ).origin === LOCAL_DASHBOARD_ORIGIN;
+	if ( options.offline && ! isLocalDashboard ) {
+		throw new UsageError(
+			`--offline checks only the local WordPress.com Dashboard (${ LOCAL_DASHBOARD_ORIGIN }), not ${ target }. ` +
+				'Skip the browser check and report it as not done, with this reason.'
+		);
+	}
+	const unreachable = ! options.offline && ( await wpcomUnreachableReason() );
+	if ( unreachable ) {
+		throw new UserActionRequired(
+			`Nothing can reach WordPress.com from here (${ unreachable }), so no account can log in. ` +
+				( isLocalDashboard
+					? 'Check the Dashboard offline instead: start the dev server with `yarn start-dashboard:vite`, ' +
+						'not `yarn start`, then run this again with --offline. ' +
+						'See .agents/skills/verify/offline.md.'
+					: 'Only the local WordPress.com Dashboard can be checked offline, so skip the browser check ' +
+						'and report it as not done, with this reason.' )
+		);
+	}
 	if ( options.screenshot ) {
 		screenshotTarget( options.screenshot );
 	}

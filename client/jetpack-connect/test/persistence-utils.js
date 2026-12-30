@@ -4,6 +4,7 @@
 
 import {
 	clearAuthApproval,
+	getPersistedAuthApproval,
 	isAuthApprovalPersisted,
 	persistAuthApproval,
 } from '../persistence-utils';
@@ -36,6 +37,19 @@ describe( 'auth approval', () => {
 		expect( isAuthApprovalPersisted( CLIENT_ID, STATE, undefined ) ).toBe( false );
 		expect( isAuthApprovalPersisted( CLIENT_ID, undefined, USERNAME ) ).toBe( false );
 		expect( isAuthApprovalPersisted( undefined, STATE, USERNAME ) ).toBe( false );
+	} );
+
+	test( 'carries the account confirmation only when given', () => {
+		persistAuthApproval( CLIENT_ID, STATE, USERNAME );
+		expect( getPersistedAuthApproval( CLIENT_ID, STATE, USERNAME ) ).toEqual( {
+			accountConfirmed: false,
+		} );
+		persistAuthApproval( CLIENT_ID, STATE, USERNAME, true );
+		expect( getPersistedAuthApproval( CLIENT_ID, STATE, USERNAME ) ).toEqual( {
+			accountConfirmed: true,
+		} );
+		expect( isAuthApprovalPersisted( CLIENT_ID, STATE, USERNAME ) ).toBe( true );
+		expect( getPersistedAuthApproval( CLIENT_ID, STATE, 'someoneelse' ) ).toBeNull();
 	} );
 
 	test( 'is gone once cleared', () => {

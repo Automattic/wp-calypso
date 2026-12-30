@@ -23,7 +23,6 @@ export * from './p2-page';
 export * from './pages-page';
 export * from './people-page';
 export * from './plans-page';
-export * from './plugins-page';
 export * from './posts-page';
 export * from './published';
 export * from './reader-page';

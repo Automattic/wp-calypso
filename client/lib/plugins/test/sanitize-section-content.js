@@ -46,6 +46,13 @@ const runTests = ( isSSR = false ) => {
 	test( 'should not break when no attributes present', () =>
 		expect( clean( '<p></p>' ) ).toBe( '<p></p>' ) );
 
+	test( 'should keep line breaks and preformatted text without their attributes', () =>
+		expect(
+			clean(
+				'<pre class="brush" onclick="f()">a = 1;\nb = 2;</pre><p>One<br style="clear:both">Two</p>'
+			)
+		).toBe( '<pre>a = 1;\nb = 2;</pre><p>One<br>Two</p>' ) );
+
 	test( 'should not strip allowed attributes', () =>
 		expect( clean( '<img alt="graphic">' ) ).toBe( '<img alt="graphic">' ) );
 
@@ -237,8 +244,9 @@ describe( 'Content Sanitizer with markup that shadows DOM properties', () => {
 	class ShadowingParser {
 		parseFromString( html, type ) {
 			const doc = new window.DOMParser().parseFromString( html, type );
-			for ( const element of doc.querySelectorAll( '[name]' ) ) {
-				Object.defineProperty( element.form ?? doc, element.getAttribute( 'name' ), {
+			// jsdom shadows the document's properties itself, but not a form's.
+			for ( const element of doc.querySelectorAll( 'form [name]' ) ) {
+				Object.defineProperty( element.form, element.getAttribute( 'name' ), {
 					value: element,
 					configurable: true,
 				} );

@@ -1,7 +1,6 @@
 import page from '@automattic/calypso-router';
 import { isEmpty } from '@automattic/js-utils';
 import { withShoppingCart } from '@automattic/shopping-cart';
-import PropTypes from 'prop-types';
 import { Component } from 'react';
 import { connect } from 'react-redux';
 import TrademarkClaimsNotice from 'calypso/components/domains/trademark-claims-notice';
@@ -23,18 +22,6 @@ import {
 } from 'calypso/state/ui/selectors';
 
 export class TransferDomain extends Component {
-	static propTypes = {
-		initialQuery: PropTypes.string,
-		useStandardBack: PropTypes.bool,
-		query: PropTypes.string,
-		cart: PropTypes.object.isRequired,
-		domainsWithPlansOnly: PropTypes.bool.isRequired,
-		isSiteUpgradeable: PropTypes.bool,
-		selectedSite: PropTypes.object,
-		selectedSiteId: PropTypes.number,
-		selectedSiteSlug: PropTypes.string,
-	};
-
 	state = {
 		errorMessage: null,
 		suggestion: null,

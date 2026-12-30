@@ -1,4 +1,3 @@
-import PropTypes from 'prop-types';
 import { connect } from 'react-redux';
 import QuerySiteDomains from 'calypso/components/data/query-site-domains';
 import DomainWarnings from 'calypso/my-sites/domains/components/domain-warnings';
@@ -43,12 +42,6 @@ const CurrentSiteDomainWarnings = ( {
 			/>
 		</div>
 	);
-};
-
-CurrentSiteDomainWarnings.propTypes = {
-	domains: PropTypes.array,
-	isJetpack: PropTypes.bool,
-	selectedSite: PropTypes.object,
 };
 
 export default connect( ( state ) => {

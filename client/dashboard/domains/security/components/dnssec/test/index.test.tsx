@@ -19,15 +19,13 @@ const getMockedDomainData = ( customProps: Partial< Domain > = {} ): Domain => {
 };
 
 describe( '<DnsSec>', () => {
-	test( 'disables the toggle when the domain uses external name servers and DNSSEC is off', () => {
-		const domain = getMockedDomainData( {
-			has_wpcom_nameservers: false,
-			is_dnssec_enabled: false,
-		} );
+	test( 'shows the custom DNSKEY form when the domain uses external name servers', () => {
+		const domain = getMockedDomainData( { has_wpcom_nameservers: false } );
 
 		render( <DnsSec domainName={ domainName } domain={ domain } /> );
 
-		expect( screen.getByRole( 'checkbox', { name: /enable dnssec/i } ) ).toBeDisabled();
+		expect( screen.getByRole( 'textbox', { name: /public key/i } ) ).toBeVisible();
+		expect( screen.getByRole( 'button', { name: 'Add DNSKEY' } ) ).toBeVisible();
 	} );
 
 	test( 'enables the toggle when the domain uses WordPress.com name servers', () => {
@@ -39,16 +37,5 @@ describe( '<DnsSec>', () => {
 		render( <DnsSec domainName={ domainName } domain={ domain } /> );
 
 		expect( screen.getByRole( 'checkbox', { name: /enable dnssec/i } ) ).toBeEnabled();
-	} );
-
-	test( 'allows disabling DNSSEC even when the domain uses external name servers', () => {
-		const domain = getMockedDomainData( {
-			has_wpcom_nameservers: false,
-			is_dnssec_enabled: true,
-		} );
-
-		render( <DnsSec domainName={ domainName } domain={ domain } /> );
-
-		expect( screen.getByRole( 'checkbox', { name: /disable dnssec/i } ) ).toBeEnabled();
 	} );
 } );

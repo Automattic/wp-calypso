@@ -5,9 +5,11 @@ import { chevronRight, Icon } from '@wordpress/icons';
 import { useI18n } from '@wordpress/react-i18n';
 import clsx from 'clsx';
 import { Link } from 'react-router-dom';
-import { useHelpCenterContext } from '../contexts/HelpCenterContext';
+import { useFeatureConfig, useHelpCenterContext } from '../contexts/HelpCenterContext';
 import { useGetHistoryChats } from '../hooks';
 import { useHelpCenterTracksEvent } from '../hooks/use-help-center-tracks-event';
+import { AiChatIcon } from './ai-chat-icon';
+import { HappinessChatIcon } from './happiness-chat-icon';
 import { getChatLinkFromConversation, getZendeskSurveyRating } from './utils';
 import type { OdieConversation, OdieMessage } from '@automattic/odie-client';
 import type { ZendeskConversation, ZendeskMessage } from '@automattic/zendesk-client';
@@ -28,6 +30,7 @@ export const HelpCenterSupportChatMessage = ( {
 } ) => {
 	const { __ } = useI18n();
 	const { currentUser } = useHelpCenterContext();
+	const { historyChatTypeIcons } = useFeatureConfig().chat;
 	const recordTracksEvent = useHelpCenterTracksEvent();
 	const { received, role, text, altText } = message;
 	const surveyRating = getZendeskSurveyRating( conversation );
@@ -53,12 +56,16 @@ export const HelpCenterSupportChatMessage = ( {
 		( interaction ) => interaction.uuid === conversation.metadata?.supportInteractionId
 	);
 
-	const messageDisplayName =
-		'id' in message
-			? __( 'Happiness chat', __i18n_text_domain__ )
-			: __( 'Support assistant chat', __i18n_text_domain__ );
+	const isHappinessChat = 'id' in message;
+	const messageDisplayName = isHappinessChat
+		? __( 'Happiness chat', __i18n_text_domain__ )
+		: __( 'Support assistant chat', __i18n_text_domain__ );
 
 	const renderAvatar = () => {
+		if ( historyChatTypeIcons ) {
+			return isHappinessChat ? <HappinessChatIcon /> : <AiChatIcon />;
+		}
+
 		if ( role === 'bot' ) {
 			return <WapuuAvatar />;
 		}

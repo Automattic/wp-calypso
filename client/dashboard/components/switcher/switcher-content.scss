@@ -15,6 +15,14 @@
 	padding: 5px 13px;
 }
 
+.switcher-item {
+	width: 100%;
+
+	> * {
+		min-width: 0;
+	}
+}
+
 .switcher-item__media-skeleton {
 	background: currentColor;
 	border-radius: $radius-medium;

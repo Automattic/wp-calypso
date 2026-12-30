@@ -10,7 +10,7 @@ const FileConfig = require( './webpack/file-loader' );
 const Minify = require( './webpack/minify' );
 const SassConfig = require( './webpack/sass' );
 const TranspileConfig = require( './webpack/transpile' );
-const { cssNameFromFilename, shouldTranspileDependency } = require( './webpack/util' );
+const { cssNameFromFilename } = require( './webpack/util' );
 // const { workerCount } = require( './webpack.common' ); // todo: shard...
 
 /**
@@ -98,12 +98,6 @@ function getWebpackConfig(
 					configFile: babelConfig,
 					exclude: /node_modules\//,
 					presets,
-					workerCount,
-				} ),
-				TranspileConfig.loader( {
-					cacheDirectory: path.resolve( cachePath, 'babel' ),
-					include: shouldTranspileDependency,
-					presets: [ require.resolve( '@automattic/calypso-babel-config/presets/dependencies' ) ],
 					workerCount,
 				} ),
 				SassConfig.loader( {

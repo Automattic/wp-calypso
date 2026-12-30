@@ -1,6 +1,5 @@
 import page from '@automattic/calypso-router';
 import clsx from 'clsx';
-import PropTypes from 'prop-types';
 import getKeyboardHandler from '../../../lib/get-keyboard-handler';
 
 const TableRow = ( { className, isHeader, href, children, ...props } ) => {
@@ -32,12 +31,6 @@ const TableRow = ( { className, isHeader, href, children, ...props } ) => {
 			{ children }
 		</tr>
 	);
-};
-
-TableRow.propTypes = {
-	className: PropTypes.string,
-	href: PropTypes.string,
-	isHeader: PropTypes.bool,
 };
 
 export default TableRow;

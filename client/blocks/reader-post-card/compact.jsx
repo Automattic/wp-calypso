@@ -1,6 +1,5 @@
 import { useBreakpoint } from '@automattic/viewport-react';
 import clsx from 'clsx';
-import PropTypes from 'prop-types';
 import { useState } from 'react';
 import ReaderExcerpt from 'calypso/blocks/reader-excerpt';
 import AutoDirection from 'calypso/components/auto-direction';
@@ -87,14 +86,6 @@ const CompactPost = ( props ) => {
 			{ children }
 		</div>
 	);
-};
-
-CompactPost.propTypes = {
-	post: PropTypes.object.isRequired,
-	postByline: PropTypes.object,
-	options: PropTypes.node,
-	freshlyPressedOn: PropTypes.string,
-	isUnread: PropTypes.bool,
 };
 
 export default CompactPost;

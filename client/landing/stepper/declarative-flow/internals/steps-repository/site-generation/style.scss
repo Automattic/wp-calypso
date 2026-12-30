@@ -147,6 +147,7 @@
 	fill: currentColor;
 }
 .site-generation__canvas {
+	position: relative;
 	display: flex;
 	flex: none;
 	align-items: center;
@@ -184,6 +185,21 @@
 
 	@include break-medium {
 		transform: none;
+	}
+}
+
+// Holds the live canvas at its full size, so the first page can render before it is shown.
+.site-generation__live-standby {
+	position: absolute;
+	inset: 0;
+	display: flex;
+	align-items: flex-start;
+	overflow: hidden;
+	visibility: hidden;
+	pointer-events: none;
+
+	@include break-medium {
+		align-items: stretch;
 	}
 }
 

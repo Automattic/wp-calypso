@@ -1,5 +1,4 @@
 import { localize, fixMe } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import DocumentHead from 'calypso/components/data/document-head';
 import EmptyContent from 'calypso/components/empty-content';
 import Main from 'calypso/components/main';
@@ -22,10 +21,5 @@ const NoPermissionsError = ( { title, translate } ) => (
 		/>
 	</Main>
 );
-
-NoPermissionsError.propTypes = {
-	title: PropTypes.string,
-	translate: PropTypes.func.isRequired,
-};
 
 export default localize( NoPermissionsError );

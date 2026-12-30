@@ -1,8 +1,9 @@
-import { Icon, __experimentalText as Text } from '@wordpress/components';
+import { Icon } from '@wordpress/components';
 import { check } from '@wordpress/icons';
 import { Badge, Stack } from '@wordpress/ui';
 import clsx from 'clsx';
 import { Card, CardBody } from '../../../../components/card';
+import { Text } from '../../../../components/text';
 
 export interface OptionCardItem {
 	value: string;
@@ -59,10 +60,10 @@ export default function OptionCards( {
 						<CardBody>
 							<Stack direction="column" gap="sm">
 								<Stack gap="sm" align="center" justify="space-between">
-									<Text weight={ 600 }>{ option.label }</Text>
+									<Text variant="heading-md">{ option.label }</Text>
 									<Icon icon={ check } className="dashboard-marketplace-hosting__option-check" />
 								</Stack>
-								<Text variant="muted">{ option.description }</Text>
+								<Text tone="muted">{ option.description }</Text>
 								{ option.tag && (
 									<Stack gap="sm" align="center" justify="flex-start">
 										<Badge>{ option.tag }</Badge>

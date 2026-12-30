@@ -1,7 +1,6 @@
 import { Button, Gridicon } from '@automattic/components';
 import { CALYPSO_CONTACT } from '@automattic/urls';
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { Component } from 'react';
 import { connect } from 'react-redux';
 import StatsNavigation from 'calypso/blocks/stats-navigation';
@@ -9,12 +8,10 @@ import DocumentHead from 'calypso/components/data/document-head';
 import QueryKeyringConnections from 'calypso/components/data/query-keyring-connections';
 import QueryKeyringServices from 'calypso/components/data/query-keyring-services';
 import QuerySiteKeyrings from 'calypso/components/data/query-site-keyrings';
-import { withLocalizedMoment } from 'calypso/components/localized-moment';
 import Notice from 'calypso/components/notice';
 import NoticeAction from 'calypso/components/notice/notice-action';
 import PageViewTracker from 'calypso/lib/analytics/page-view-tracker';
 import GoogleMyBusinessLocation from 'calypso/my-sites/google-my-business/location';
-import GoogleMyBusinessStatsChart from 'calypso/my-sites/google-my-business/stats/chart';
 import PageHeader from 'calypso/my-sites/stats/components/headers/page-header';
 import Main from 'calypso/my-sites/stats/components/stats-main';
 import { enhanceWithSiteType, recordTracksEvent } from 'calypso/state/analytics/actions';
@@ -25,169 +22,9 @@ import { withEnhancers } from 'calypso/state/utils';
 import './style.scss';
 
 class GoogleMyBusinessStats extends Component {
-	static propTypes = {
-		locationData: PropTypes.object,
-		recordTracksEvent: PropTypes.func.isRequired,
-		siteId: PropTypes.number,
-		siteSlug: PropTypes.string,
-		translate: PropTypes.func.isRequired,
-	};
-
 	trackUpdateListingClick = () => {
 		this.props.recordTracksEvent( 'calypso_google_my_business_stats_update_listing_button_click' );
 	};
-
-	searchChartTitleFunc = ( translate, dataTotal ) => {
-		return translate( '%(dataTotal)d Total Searches', {
-			args: {
-				dataTotal,
-			},
-		} );
-	};
-
-	viewChartTitleFunc = ( translate, dataTotal ) => {
-		return translate( '%(dataTotal)d Total Views', {
-			args: {
-				dataTotal,
-			},
-		} );
-	};
-
-	actionChartTitleFunc = ( translate, dataTotal ) => {
-		return translate( '%(dataTotal)d Total Actions', {
-			args: {
-				dataTotal,
-			},
-		} );
-	};
-
-	renderViewsTooltipForDatanum = ( datanum, interval ) => {
-		const { value: viewCount, date } = datanum;
-		if ( interval === 'quarter' ) {
-			return this.props.translate(
-				'%(value)d view on the week of %(monday)s',
-				'%(value)d views on the week of %(monday)s',
-				{
-					count: viewCount,
-					args: {
-						value: viewCount,
-						monday: this.props.moment( date ).format( 'LL' ),
-					},
-				}
-			);
-		}
-
-		return this.props.translate( '%(value)d view on %(day)s', '%(value)d views on %(day)s', {
-			count: viewCount,
-			args: {
-				value: viewCount,
-				day: this.props.moment( date ).format( 'LL' ),
-			},
-		} );
-	};
-
-	renderActionsTooltipForDatanum = ( datanum, interval ) => {
-		const { value: actionCount, date } = datanum;
-		if ( interval === 'quarter' ) {
-			return this.props.translate(
-				'%(value)d action on the week of %(monday)s',
-				'%(value)d actions on the week of %(monday)s',
-				{
-					count: actionCount,
-					args: {
-						value: actionCount,
-						monday: this.props.moment( date ).format( 'LL' ),
-					},
-				}
-			);
-		}
-
-		return this.props.translate( '%(value)d action on %(day)s', '%(value)d actions on %(day)s', {
-			count: actionCount,
-			args: {
-				value: actionCount,
-				day: this.props.moment( date ).format( 'LL' ),
-			},
-		} );
-	};
-
-	renderStats() {
-		const { siteId, translate } = this.props;
-
-		if ( ! siteId ) {
-			return null;
-		}
-
-		return (
-			<div className="stats__metrics">
-				<div className="stats__metric">
-					<GoogleMyBusinessStatsChart
-						title={ translate( 'How customers search for your business' ) }
-						statType="queries"
-						chartTitle={ this.searchChartTitleFunc }
-						chartType="pie"
-						dataSeriesInfo={ {
-							QUERIES_DIRECT: {
-								name: translate( 'Direct' ),
-								description: translate(
-									'Customers who find your listing searching for you business name or address'
-								),
-							},
-							QUERIES_INDIRECT: {
-								name: translate( 'Discovery' ),
-								description: translate(
-									'Customers who find your listing searching for a category, product, or service'
-								),
-							},
-						} }
-					/>
-				</div>
-
-				<div className="stats__metric">
-					<GoogleMyBusinessStatsChart
-						title={ translate( 'Where your customers view your business on Google' ) }
-						description={ translate(
-							'The Google services that customers use to find your business'
-						) }
-						statType="views"
-						chartTitle={ this.viewChartTitleFunc }
-						dataSeriesInfo={ {
-							VIEWS_MAPS: {
-								name: translate( 'Listings On Maps' ),
-							},
-							VIEWS_SEARCH: {
-								name: translate( 'Listings On Search' ),
-							},
-						} }
-						renderTooltipForDatanum={ this.renderViewsTooltipForDatanum }
-					/>
-				</div>
-
-				<div className="stats__metric">
-					<GoogleMyBusinessStatsChart
-						title={ translate( 'Customer Actions' ) }
-						description={ translate(
-							'The most common actions that customers take on your listing'
-						) }
-						statType="actions"
-						chartTitle={ this.actionChartTitleFunc }
-						dataSeriesInfo={ {
-							ACTIONS_WEBSITE: {
-								name: translate( 'Visit Your Website' ),
-							},
-							ACTIONS_DRIVING_DIRECTIONS: {
-								name: translate( 'Request Directions' ),
-							},
-							ACTIONS_PHONE: {
-								name: translate( 'Call You' ),
-							},
-						} }
-						renderTooltipForDatanum={ this.renderActionsTooltipForDatanum }
-					/>
-				</div>
-			</div>
-		);
-	}
 
 	render() {
 		const { isLocationVerified, locationData, siteId, siteSlug, translate } = this.props;
@@ -257,8 +94,6 @@ class GoogleMyBusinessStats extends Component {
 							</Button>
 						</GoogleMyBusinessLocation>
 					</div>
-
-					{ this.renderStats() }
 				</div>
 			</Main>
 		);
@@ -281,4 +116,4 @@ export default connect(
 	{
 		recordTracksEvent: withEnhancers( recordTracksEvent, enhanceWithSiteType ),
 	}
-)( localize( withLocalizedMoment( GoogleMyBusinessStats ) ) );
+)( localize( GoogleMyBusinessStats ) );

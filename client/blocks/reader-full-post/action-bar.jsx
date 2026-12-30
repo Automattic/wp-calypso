@@ -1,6 +1,5 @@
 import { Icon, globe } from '@wordpress/icons';
 import { useTranslate } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import CommentButton from 'calypso/blocks/comment-button';
 import PostEditButton from 'calypso/blocks/post-edit-button';
 import ReaderSaveButton from 'calypso/blocks/reader-save-button';
@@ -106,21 +105,6 @@ const ReaderFullPostActionBar = ( {
 			</div>
 		</div>
 	);
-};
-
-ReaderFullPostActionBar.propTypes = {
-	post: PropTypes.object.isRequired,
-	site: PropTypes.object,
-	commentCount: PropTypes.number,
-	onCommentClick: PropTypes.func,
-	onEditClick: PropTypes.func,
-	commentsApiDisabled: PropTypes.bool,
-	showComments: PropTypes.bool,
-	renderMarkAsSeenButton: PropTypes.func,
-	feedUrl: PropTypes.string,
-	siteUrl: PropTypes.string,
-	onFollowToggle: PropTypes.func,
-	onFollowSuccess: PropTypes.func,
 };
 
 export default ReaderFullPostActionBar;

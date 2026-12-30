@@ -5,10 +5,8 @@ import { debounce } from '@wordpress/compose';
 import { Icon, search, closeSmall } from '@wordpress/icons';
 import clsx from 'clsx';
 import i18n from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { Component } from 'react';
 import FormTextInput from 'calypso/components/forms/form-text-input';
-import TranslatableString from 'calypso/components/translatable/proptype';
 import { gaRecordEvent } from 'calypso/lib/analytics/ga';
 
 import './style.scss';
@@ -32,43 +30,6 @@ function keyListener( methodToCall, event ) {
 }
 
 class Search extends Component {
-	static propTypes = {
-		additionalClasses: PropTypes.string,
-		initialValue: PropTypes.string,
-		value: PropTypes.string,
-		placeholder: TranslatableString,
-		pinned: PropTypes.bool,
-		delaySearch: PropTypes.bool,
-		delayTimeout: PropTypes.number,
-		describedBy: PropTypes.string,
-		onSearch: PropTypes.func.isRequired,
-		onSearchChange: PropTypes.func,
-		onSearchOpen: PropTypes.func,
-		onSearchClose: PropTypes.func,
-		analyticsGroup: PropTypes.string,
-		overlayStyling: PropTypes.func,
-		autoFocus: PropTypes.bool,
-		disabled: PropTypes.bool,
-		onKeyDown: PropTypes.func,
-		onClick: PropTypes.func,
-		disableAutocorrect: PropTypes.bool,
-		onBlur: PropTypes.func,
-		searching: PropTypes.bool,
-		isOpen: PropTypes.bool,
-		dir: PropTypes.oneOf( [ 'ltr', 'rtl' ] ),
-		fitsContainer: PropTypes.bool,
-		maxLength: PropTypes.number,
-		minLength: PropTypes.number,
-		hideClose: PropTypes.bool,
-		hideFocus: PropTypes.bool,
-		compact: PropTypes.bool,
-		hideOpenIcon: PropTypes.bool,
-		inputLabel: PropTypes.string,
-		searchMode: PropTypes.string,
-		applySearch: PropTypes.bool,
-		useSearchControl: PropTypes.bool,
-	};
-
 	static defaultProps = {
 		pinned: false,
 		delaySearch: false,

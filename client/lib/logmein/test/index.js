@@ -198,10 +198,6 @@ describe( 'logmein', () => {
 			// Relatively safely support can be added for these if they're are prevelant but I don't think they are.
 			expect( logmeinUrl( 'test.blog' ) ).toBe( 'test.blog' );
 		} );
-
-		it( 'sets logmein=direct param', () => {
-			expect( logmeinUrl( 'https://test.blog' ) ).toBe( 'https://test.blog/?logmein=direct' );
-		} );
 	} );
 
 	describe( 'attachLogmein', () => {

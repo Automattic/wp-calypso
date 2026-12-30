@@ -1,5 +1,4 @@
 import { useTranslate } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { Fragment } from 'react';
 import { connect } from 'react-redux';
 import DocumentHead from 'calypso/components/data/document-head';
@@ -46,9 +45,5 @@ const connectComponent = connect( ( state ) => {
 		isManagingAllDomains: isUnderDomainManagementAll( path ),
 	};
 } )( DomainManagementHeader );
-
-connectComponent.propTypes = {
-	selectedDomainName: PropTypes.string,
-};
 
 export default connectComponent;

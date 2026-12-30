@@ -1,5 +1,4 @@
 import { useLocale } from '@automattic/i18n-utils';
-import PropTypes from 'prop-types';
 import { useEffect, useRef } from 'react';
 import { useDispatch } from 'react-redux';
 import { requestTheme } from 'calypso/state/themes/actions';
@@ -46,11 +45,5 @@ export function useQueryThemes( siteId, themeIds ) {
 		} );
 	}, [ dispatch, siteId, themeIds ] );
 }
-
-QueryTheme.propTypes = {
-	siteId: PropTypes.oneOfType( [ PropTypes.number, PropTypes.oneOf( [ 'wpcom', 'wporg' ] ) ] )
-		.isRequired,
-	themeId: PropTypes.string.isRequired,
-};
 
 export default QueryTheme;

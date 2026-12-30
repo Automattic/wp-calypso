@@ -1,6 +1,5 @@
 import page from '@automattic/calypso-router';
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import qs from 'qs';
 import { Fragment } from 'react';
 import Intervals from 'calypso/blocks/stats-navigation/intervals';
@@ -63,17 +62,6 @@ const StoreStatsPeriodNav = ( {
 			/>
 		</Fragment>
 	);
-};
-
-StoreStatsPeriodNav.propTypes = {
-	type: PropTypes.string.isRequired,
-	selectedDate: PropTypes.string.isRequired,
-	unit: PropTypes.oneOf( [ 'day', 'week', 'month', 'year' ] ),
-	slug: PropTypes.string,
-	query: PropTypes.object.isRequired,
-	title: PropTypes.string,
-	statType: PropTypes.string.isRequired,
-	queryParams: PropTypes.object,
 };
 
 export default localize( withLocalizedMoment( StoreStatsPeriodNav ) );

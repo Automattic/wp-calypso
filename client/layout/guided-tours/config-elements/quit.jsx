@@ -1,17 +1,11 @@
 import { Button } from '@automattic/components';
 import { translate } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { Component } from 'react';
 import { TourContext } from '../context';
 import { targetForSlug } from '../positioning';
 
 export default class Quit extends Component {
 	static displayName = 'Quit';
-
-	static propTypes = {
-		primary: PropTypes.bool,
-		target: PropTypes.string,
-	};
 
 	static contextType = TourContext;
 

@@ -1,26 +1,10 @@
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { PureComponent } from 'react';
 import importerConfig from 'calypso/lib/importer/importer-config';
 import FileImporter from './file-importer';
 
 class ImporterBlogger extends PureComponent {
 	static displayName = 'ImporterBlogger';
-
-	static propTypes = {
-		site: PropTypes.shape( {
-			title: PropTypes.string.isRequired,
-		} ).isRequired,
-		siteTitle: PropTypes.string.isRequired,
-		importerStatus: PropTypes.shape( {
-			importerState: PropTypes.string.isRequired,
-			errorData: PropTypes.shape( {
-				type: PropTypes.string.isRequired,
-				description: PropTypes.string.isRequired,
-			} ),
-			statusMessage: PropTypes.string,
-		} ),
-	};
 
 	render() {
 		const importerData = importerConfig( {

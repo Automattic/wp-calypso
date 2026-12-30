@@ -4,28 +4,22 @@ import { Step } from '@automattic/onboarding';
 import { Button, __experimentalHStack as HStack } from '@wordpress/components';
 import { useI18n } from '@wordpress/react-i18n';
 import { useEffect, useRef, useState } from 'react';
-import { useSelector } from 'react-redux';
 import DocumentHead from 'calypso/components/data/document-head';
+import { dashboardLink } from 'calypso/dashboard/utils/link';
 import { useQuery } from 'calypso/landing/stepper/hooks/use-query';
 import {
-	getSiteAdminUrl,
-	getSiteEditorUrl,
-} from 'calypso/landing/stepper/utils/blueprint-archive-import';
-import {
 	PREVIEW_FUNNEL,
-	createAnonymousTryThemeSite,
 	createTryThemeSite,
 	forgetTryThemeSite,
-	getRememberedAnonymousTryThemePreview,
 	getRememberedTryThemeSite,
 	getTryThemeErrorCode,
 	getTryThemeFailure,
 	getTryThemeDetails,
 	getTryThemeFallbackUrl,
 	getTryThemeRequest,
+	getTryThemeSiteSlug,
 	getTryThemeVariationPreviewUrl,
 	waitForTryThemeInstall,
-	type AnonymousTryThemePreview,
 	type TryThemeDetails,
 	type TryThemeFailure,
 } from 'calypso/landing/stepper/utils/try-theme';
@@ -33,9 +27,7 @@ import {
 	isWowFunnelWaitTimeout,
 	waitForWowFunnelReady,
 } from 'calypso/landing/stepper/utils/wow-funnel';
-import { isUserLoggedIn } from 'calypso/state/current-user/selectors';
 import { TryThemeLoading, type TryThemeStage } from './loading';
-import { TryThemePreview, type TryThemeEventProps } from './preview';
 import type { Step as StepType } from '../../types';
 
 /**
@@ -43,22 +35,20 @@ import type { Step as StepType } from '../../types';
  */
 const MAX_RETRIES = 2;
 
+/** Tracks props every calypso_theme_try_* event carries. */
+type TryThemeEventProps = {
+	theme: string;
+	style_variation?: string;
+	attempt: number;
+};
+
 type Outcome =
-	| { kind: 'building' }
-	| { kind: 'slow' }
-	| { kind: 'failed'; failure: TryThemeFailure }
-	// `readyFrom`: when the visitor started on this preview, if it was made just now.
-	| {
-			kind: 'preview';
-			preview: AnonymousTryThemePreview;
-			readyFrom: number | null;
-			eventProps: TryThemeEventProps;
-	  };
+	{ kind: 'building' } | { kind: 'slow' } | { kind: 'failed'; failure: TryThemeFailure };
 
 /**
  * Makes a new preview site with the theme on the URL active: "Try this theme" on the theme
- * showcase. A signed-in visitor waits on it and goes to its Site Editor. A visitor who isn't signed
- * in sees it framed, with "Keep this site", which signs them up and claims it.
+ * showcase. The visitor waits on it and goes to its dashboard Overview. The flow signs a visitor in,
+ * or up, before this step.
  *
  * Everything comes from the URL (`?theme=&style_variation=`), as the showcase links here. A reload
  * waits on the site this tab already made rather than making another.
@@ -67,7 +57,6 @@ const TryThemeBuild: StepType< {
 	submits: { action: 'no-theme' };
 } > = function TryThemeBuild( { navigation } ) {
 	const { __ } = useI18n();
-	const isLoggedIn = useSelector( isUserLoggedIn );
 	const query = useQuery();
 	const request = getTryThemeRequest( query );
 	const theme = request?.theme;
@@ -75,7 +64,7 @@ const TryThemeBuild: StepType< {
 
 	const [ attempt, setAttempt ] = useState( 0 );
 	const [ outcome, setOutcome ] = useState< Outcome >( { kind: 'building' } );
-	const [ stage, setStage ] = useState< TryThemeStage >( 'creating' );
+	const [ stage, setStage ] = useState< 'checking' | TryThemeStage >( 'checking' );
 
 	// Strict mode mounts effects twice; one site per attempt.
 	const startedAttemptRef = useRef( -1 );
@@ -110,41 +99,7 @@ const TryThemeBuild: StepType< {
 			// Left out without one: Tracks would record null as the string "null".
 			...( styleVariation ? { style_variation: styleVariation } : {} ),
 			attempt,
-			logged_in: isLoggedIn,
 		};
-
-		if ( ! isLoggedIn ) {
-			( async () => {
-				let preview = getRememberedAnonymousTryThemePreview( tryRequest );
-				// A preview remembered from before a reload was ready already: no second start or ready.
-				let readyFrom: number | null = null;
-				if ( ! preview ) {
-					recordTracksEvent( 'calypso_theme_try_start', eventProps );
-					try {
-						preview = await createAnonymousTryThemeSite( tryRequest );
-					} catch ( error ) {
-						if ( ! isCurrent() ) {
-							return;
-						}
-						const failure = getTryThemeFailure( error );
-						recordTracksEvent( 'calypso_theme_try_failed', {
-							...eventProps,
-							reason: failure,
-							code: getTryThemeErrorCode( error ),
-							ms_to_fail: Date.now() - startedAt,
-						} );
-						setOutcome( { kind: 'failed', failure } );
-						return;
-					}
-					readyFrom = startedAt;
-				}
-				if ( ! isCurrent() ) {
-					return;
-				}
-				setOutcome( { kind: 'preview', preview, readyFrom, eventProps } );
-			} )();
-			return;
-		}
 
 		( async () => {
 			let site = getRememberedTryThemeSite( tryRequest );
@@ -172,11 +127,12 @@ const TryThemeBuild: StepType< {
 			if ( ! isCurrent() ) {
 				return;
 			}
+			setStage( 'creating' );
 			const siteIdentifier = String( site.siteId );
 			try {
 				// Includes the hand-off wait: a preview from the fleet is the visitor's from the claim
 				// (the preview funnel's hand_off_at_claim), so their Jetpack token comes without a
-				// purchase, and this waits for it before the Site Editor's SSO sign-in.
+				// purchase, and this waits for it before opening the site.
 				await waitForWowFunnelReady( { funnelSlug: PREVIEW_FUNNEL, siteIdentifier } );
 				if ( ! isCurrent() ) {
 					return;
@@ -200,7 +156,7 @@ const TryThemeBuild: StepType< {
 				}
 				setStage( 'opening' );
 				// Resolved only now: the address changes when the site becomes Atomic.
-				const adminUrl = await getSiteAdminUrl( siteIdentifier );
+				const siteSlug = await getTryThemeSiteSlug( site );
 				if ( ! isCurrent() ) {
 					return;
 				}
@@ -212,7 +168,7 @@ const TryThemeBuild: StepType< {
 					ms_to_ready: Date.now() - startedAt,
 				} );
 				forgetTryThemeSite();
-				browserLocation.replace( getSiteEditorUrl( adminUrl, { canvasEdit: true } ) );
+				browserLocation.replace( dashboardLink( `/sites/${ siteSlug }` ) );
 			} catch ( error ) {
 				if ( ! isCurrent() ) {
 					return;
@@ -230,7 +186,7 @@ const TryThemeBuild: StepType< {
 				);
 			}
 		} )();
-	}, [ attempt, isLoggedIn, navigation, styleVariation, theme ] );
+	}, [ attempt, navigation, styleVariation, theme ] );
 
 	// The theme's name and screenshot, for the loading screen, and its tier, for the signup link a
 	// visitor who can't try it is offered. The link waits for it, so a premium theme is never sent to
@@ -263,29 +219,17 @@ const TryThemeBuild: StepType< {
 
 	const tryAgain = () => {
 		setOutcome( { kind: 'building' } );
-		setStage( 'creating' );
+		setStage( 'checking' );
 		setAttempt( ( current ) => current + 1 );
 	};
 
 	if ( outcome.kind === 'building' || ! request ) {
+		if ( stage === 'checking' ) {
+			return <Step.Loading title={ __( 'Please wait…' ) } />;
+		}
 		return (
 			<TryThemeLoading
 				stage={ stage }
-				themeName={ themeDetails?.name }
-				screenshot={ themeDetails?.screenshot }
-				variationPreviewUrl={ variationPreviewUrl }
-				isLoggedIn={ isLoggedIn }
-			/>
-		);
-	}
-
-	if ( outcome.kind === 'preview' ) {
-		return (
-			<TryThemePreview
-				preview={ outcome.preview }
-				theme={ request.theme }
-				readyFrom={ outcome.readyFrom }
-				eventProps={ outcome.eventProps }
 				themeName={ themeDetails?.name }
 				screenshot={ themeDetails?.screenshot }
 				variationPreviewUrl={ variationPreviewUrl }

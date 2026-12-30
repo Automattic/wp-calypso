@@ -1,7 +1,6 @@
 import { Gridicon, ExternalLink } from '@automattic/components';
 import clsx from 'clsx';
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { Component } from 'react';
 import { useDispatch } from 'react-redux';
 import { bumpStat, composeAnalytics, recordTracksEvent } from 'calypso/state/analytics/actions';
@@ -9,20 +8,6 @@ import useSupportDocData from './use-support-doc-data';
 import './style.scss';
 
 class InlineSupportLink extends Component {
-	static propTypes = {
-		className: PropTypes.string,
-		supportPostId: PropTypes.number,
-		supportLink: PropTypes.string,
-		showText: PropTypes.bool,
-		showIcon: PropTypes.bool,
-		supportContext: PropTypes.string,
-		iconSize: PropTypes.number,
-		linkTitle: PropTypes.string,
-		showSupportModal: PropTypes.bool,
-		noWrap: PropTypes.bool,
-		onClick: PropTypes.func,
-	};
-
 	static defaultProps = {
 		supportPostId: null,
 		supportLink: null,

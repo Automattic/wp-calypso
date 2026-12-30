@@ -5,7 +5,6 @@ import { createInterpolateElement } from '@wordpress/element';
 import { sprintf } from '@wordpress/i18n';
 import { useI18n } from '@wordpress/react-i18n';
 import { getQueryArgs } from '@wordpress/url';
-import PropTypes from 'prop-types';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { connect } from 'react-redux';
 import ConnectDomainSteps from 'calypso/components/domains/connect-domain-step/connect-domain-steps';
@@ -505,28 +504,6 @@ function UseMyDomain( props ) {
 		</>
 	);
 }
-
-UseMyDomain.propTypes = {
-	goBack: PropTypes.func,
-	initialQuery: PropTypes.string,
-	isSignupStep: PropTypes.bool,
-	onConnect: PropTypes.func,
-	onAlreadyConnected: PropTypes.func,
-	onTransfer: PropTypes.func,
-	onNextStep: PropTypes.func,
-	selectedSite: PropTypes.object,
-	transferDomainUrl: PropTypes.string,
-	analyticsSection: PropTypes.string,
-	initialMode: PropTypes.string,
-	onSkip: PropTypes.func,
-	useMyDomainMode: PropTypes.string,
-	setUseMyDomainMode: PropTypes.func,
-	isStepper: PropTypes.bool,
-	stepLocation: PropTypes.object,
-	registerNowAction: PropTypes.func,
-	hideHeader: PropTypes.bool,
-	render: PropTypes.func,
-};
 
 export default connect( ( state ) => ( {
 	dashboard: getDashboardFromQuery(),

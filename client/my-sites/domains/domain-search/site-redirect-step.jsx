@@ -2,7 +2,6 @@ import page from '@automattic/calypso-router';
 import { Button } from '@automattic/components';
 import { withShoppingCart } from '@automattic/shopping-cart';
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { Component } from 'react';
 import { connect } from 'react-redux';
 import DomainProductPrice from 'calypso/components/domains/domain-product-price';
@@ -18,11 +17,6 @@ import { errorNotice } from 'calypso/state/notices/actions';
 import './site-redirect-step.scss';
 
 class SiteRedirectStep extends Component {
-	static propTypes = {
-		products: PropTypes.object.isRequired,
-		selectedSite: PropTypes.object.isRequired,
-	};
-
 	state = { searchQuery: '', isSubmitting: false };
 
 	isMounted = false;

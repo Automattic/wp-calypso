@@ -1,6 +1,5 @@
 import { Card } from '@automattic/components';
 import clsx from 'clsx';
-import PropTypes from 'prop-types';
 import { PureComponent } from 'react';
 import { connect } from 'react-redux';
 import { recordTracksEvent } from 'calypso/state/analytics/actions';
@@ -31,31 +30,6 @@ const uploadingStates = [
 ];
 
 class SiteImporter extends PureComponent {
-	static propTypes = {
-		importerData: PropTypes.shape( {
-			title: PropTypes.string.isRequired,
-			icon: PropTypes.string.isRequired,
-			description: PropTypes.node.isRequired,
-			uploadDescription: PropTypes.node,
-			engine: PropTypes.string.isRequired,
-		} ).isRequired,
-		importerStatus: PropTypes.shape( {
-			errorData: PropTypes.shape( {
-				type: PropTypes.string.isRequired,
-				description: PropTypes.string.isRequired,
-			} ),
-			filename: PropTypes.string,
-			importerState: PropTypes.string.isRequired,
-			percentComplete: PropTypes.number,
-			statusMessage: PropTypes.string,
-			type: PropTypes.string.isRequired,
-		} ),
-		site: PropTypes.shape( {
-			ID: PropTypes.number.isRequired,
-		} ),
-		fromSite: PropTypes.string,
-	};
-
 	handleClick = () => {
 		const {
 			importerStatus: { type },

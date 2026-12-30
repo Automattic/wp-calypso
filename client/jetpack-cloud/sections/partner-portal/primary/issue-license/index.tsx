@@ -96,6 +96,11 @@ export default function IssueLicense( { selectedSite, suggestedProduct }: Assign
 				} )
 			);
 		}
+
+		// Partners come back from adding a card to confirm their selection.
+		if ( getQueryArg( window.location.href, 'review' ) === 'true' ) {
+			setShowReviewLicenses( true );
+		}
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, [] ); // Intentionally leaving the array empty and disabling the eslint warning, as we want this to run only once.
 

@@ -3,7 +3,6 @@ import { HelpCenter } from '@automattic/data-stores';
 import { localizeUrl } from '@automattic/i18n-utils';
 import { useDispatch as useDataStoreDispatch } from '@wordpress/data';
 import { useTranslate } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { useEffect, useRef, useState } from 'react';
 import { recordTracksEvent } from 'calypso/lib/analytics/tracks';
 import { useWaitHeartbeat } from 'calypso/lib/analytics/wait-heartbeat';
@@ -154,14 +153,3 @@ export default function ThemeUploadProgress( {
 		</div>
 	);
 }
-
-ThemeUploadProgress.propTypes = {
-	siteId: PropTypes.number,
-	siteSlug: PropTypes.string,
-	siteUrl: PropTypes.string,
-	themeId: PropTypes.string,
-	installing: PropTypes.bool,
-	isJetpack: PropTypes.bool,
-	progressLoaded: PropTypes.number,
-	progressTotal: PropTypes.number,
-};

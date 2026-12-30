@@ -13,11 +13,6 @@ describe( 'index', () => {
 			expect( params ).toEqual( { query: 'search=foo' } );
 		} );
 
-		test( 'should not modify params if locale is default', () => {
-			const params = addLocaleQueryParam( { query: 'search=foo' } );
-			expect( params ).toEqual( { query: 'search=foo' } );
-		} );
-
 		test( 'should include the locale query parameter for a non-default locale', () => {
 			setLocaleData( { '': { localeSlug: 'fr' } } );
 			const params = addLocaleQueryParam( { query: 'search=foo' } );

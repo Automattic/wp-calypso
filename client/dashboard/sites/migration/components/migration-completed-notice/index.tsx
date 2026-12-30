@@ -1,20 +1,20 @@
 import { domainsQuery, userPreferenceMutation, userPreferenceQuery } from '@automattic/api-queries';
 import { invokeSurvicateEventOnce } from '@automattic/survicate';
 import { useMutation, useQuery, useSuspenseQuery } from '@tanstack/react-query';
-import { __, _n, sprintf } from '@wordpress/i18n';
+import { __, sprintf } from '@wordpress/i18n';
 import { addQueryArgs } from '@wordpress/url';
 import { useEffect, useState } from 'react';
 import { useAnalytics } from '../../../../app/analytics';
 import { getCurrentDashboard } from '../../../../app/routing';
 import Notice, { NoticeActionLinkButton } from '../../../../components/notice';
-import { getDomainConnectionSetupTemplateUrl } from '../../../../utils/domain-url';
+import { useSiteIsPreview } from '../../../../hooks/use-site-is-preview';
+import {
+	getAddSiteDomainUrl,
+	getDomainConnectionSetupTemplateUrl,
+} from '../../../../utils/domain-url';
 import { redirectToDashboardLink, wpcomLink } from '../../../../utils/link';
-import { isWordPressMigration } from '../../../../utils/site-status';
-import { useSiteIsPreview } from '../../../hooks/use-site-is-preview';
-import { getPreviewPlansUrl } from '../../../utils/wow-funnel';
+import { isStaticSiteImport, isWordPressMigration } from '../../../../utils/site-status';
 import type { Site } from '@automattic/api-core';
-
-const DAY_IN_MS = 24 * 60 * 60 * 1000;
 
 export interface MigrationCompletedSearch {
 	/** Set by the migration page when it hands over to the Overview. */
@@ -28,12 +28,11 @@ export function useShouldShowMigrationCompletedNotice( site: Site ) {
 	const { data: dismissedCompletedAt } = useSuspenseQuery(
 		userPreferenceQuery( `site-migration-completed-notice-dismissed-${ site.ID }` )
 	);
-	const { source_domain, completed_at } = site.site_migration;
+	const { completed_at } = site.site_migration;
 
 	// Note: A dismissal only covers the migration it was made for, so a later migration into the site shows it again.
 	if (
-		! isWordPressMigration( site ) ||
-		! source_domain ||
+		! ( isWordPressMigration( site ) || isStaticSiteImport( site ) ) ||
 		! completed_at ||
 		dismissedCompletedAt === completed_at
 	) {
@@ -47,9 +46,8 @@ export function useShouldShowMigrationCompletedNotice( site: Site ) {
 		return true;
 	}
 
-	// 2) Then for 30 days afterwards, while the source domain still isn't the primary domain.
-	const isSourceDomainPrimary = getPrimaryDomain( site ) === source_domain;
-	if ( age < 30 * dayInSeconds && ! isSourceDomainPrimary ) {
+	// 2) Then for 30 days afterwards, while the site still doesn't have its domain.
+	if ( age < 30 * dayInSeconds && ! hasItsDomain( site ) ) {
 		return true;
 	}
 
@@ -62,45 +60,68 @@ export function MigrationCompletedNotice( { site }: { site: Site } ) {
 		userPreferenceMutation( `site-migration-completed-notice-dismissed-${ site.ID }` )
 	);
 	const [ isDismissed, setIsDismissed ] = useState( false );
+	const trackingProps = { site_id: site.ID, migration_type: site.site_migration.type };
 
-	// Each migration into the site asks once, whether the user waited for it or came back to it later.
+	// Each WordPress migration into the site asks once, whether the user waited for it or came back to it later.
 	const completedAt = site.site_migration.completed_at;
-	useEffect(
-		() => invokeSurvicateEventOnce( 'migrationCompleted', `${ site.ID }:${ completedAt }` ),
-		[ site.ID, completedAt ]
-	);
+	const isWordPress = isWordPressMigration( site );
+	useEffect( () => {
+		if ( isWordPress ) {
+			invokeSurvicateEventOnce( 'migrationCompleted', `${ site.ID }:${ completedAt }` );
+		}
+	}, [ isWordPress, site.ID, completedAt ] );
 
-	const sourceDomain = site.site_migration.source_domain ?? '';
+	const connectableDomain = getConnectableDomain( site );
 
 	// Once the domain is on the site, the use-my-domain flow has nothing left to choose.
-	const { data: isSourceDomainOnSite } = useQuery( {
+	const { data: isConnectableDomainOnSite } = useQuery( {
 		...domainsQuery(),
 		select: ( domains ) =>
-			domains.some( ( domain ) => domain.domain === sourceDomain && domain.blog_id === site.ID ),
+			domains.some(
+				( domain ) => domain.domain === connectableDomain && domain.blog_id === site.ID
+			),
 	} );
 
 	// Until this answers, a preview would read as a Free site and get the domain notice.
-	const { isLoading: isLoadingPreview, expiresAt, shareUrl } = useSiteIsPreview( site );
+	const { isLoading: isLoadingPreview, expiresAt } = useSiteIsPreview( site );
 
 	if ( isDismissed || isLoadingPreview ) {
 		return null;
 	}
 
-	// Prioritize showing the preview notice. They need to buy a plan before we bother them about the domain.
+	const dismiss = () => {
+		setIsDismissed( true );
+		updateDismissed( completedAt ?? undefined );
+	};
+
+	// A preview's Overview walks its owner through what's next, so this only confirms the copy.
 	if ( expiresAt ) {
-		return <PreviewReadyNotice site={ site } expiresAt={ expiresAt } shareUrl={ shareUrl } />;
+		const { source_domain } = site.site_migration;
+		return (
+			<Notice variant="success" title={ __( 'Copy complete' ) } onClose={ dismiss }>
+				{ source_domain
+					? sprintf(
+							/* translators: %s: the domain of the site that was copied, e.g. example.com. */
+							__( 'We’ve copied %s to this new preview site.' ),
+							source_domain
+						)
+					: __( 'We’ve copied your site to this new preview site.' ) }
+			</Notice>
+		);
 	}
 
-	const isSourceDomainPrimary = getPrimaryDomain( site ) === sourceDomain;
+	const hasDomain = hasItsDomain( site );
 
 	const domainConnectionSetupUrl = getDomainConnectionSetupTemplateUrl();
 
 	let connectDomainUrl;
-	if ( isSourceDomainOnSite && domainConnectionSetupUrl ) {
-		connectDomainUrl = domainConnectionSetupUrl.replace( '%s', sourceDomain );
+	if ( ! connectableDomain ) {
+		connectDomainUrl = getAddSiteDomainUrl( site.slug );
+	} else if ( isConnectableDomainOnSite && domainConnectionSetupUrl ) {
+		connectDomainUrl = domainConnectionSetupUrl.replace( '%s', connectableDomain );
 	} else {
 		connectDomainUrl = addQueryArgs( wpcomLink( '/setup/domain/use-my-domain' ), {
-			initialQuery: sourceDomain,
+			initialQuery: connectableDomain,
 			step: 'transfer-or-connect',
 			siteSlug: site.slug,
 			domainConnectionSetupUrl,
@@ -113,27 +134,21 @@ export function MigrationCompletedNotice( { site }: { site: Site } ) {
 		<Notice
 			variant="success"
 			title={ __( 'Your site is ready' ) }
-			onClose={ () => {
-				recordTracksEvent( 'calypso_dashboard_wordpress_migration_completed_notice_dismiss', {
-					site_id: site.ID,
-				} );
-				setIsDismissed( true );
-				updateDismissed( site.site_migration.completed_at ?? undefined );
-			} }
+			onClose={ dismiss }
 			actions={
 				<>
-					{ ! isSourceDomainPrimary && (
+					{ ! hasDomain && (
 						<NoticeActionLinkButton
 							variant="solid"
 							href={ connectDomainUrl }
 							onClick={ () =>
 								recordTracksEvent(
-									'calypso_dashboard_wordpress_migration_completed_notice_connect_domain_click',
-									{ site_id: site.ID }
+									'calypso_dashboard_migration_completed_notice_connect_domain_click',
+									trackingProps
 								)
 							}
 						>
-							{ __( 'Connect domain name' ) }
+							{ connectableDomain ? __( 'Connect domain name' ) : __( 'Get a domain' ) }
 						</NoticeActionLinkButton>
 					) }
 					<NoticeActionLinkButton
@@ -143,8 +158,8 @@ export function MigrationCompletedNotice( { site }: { site: Site } ) {
 						rel="noopener noreferrer"
 						onClick={ () =>
 							recordTracksEvent(
-								'calypso_dashboard_wordpress_migration_completed_notice_view_site_click',
-								{ site_id: site.ID }
+								'calypso_dashboard_migration_completed_notice_view_site_click',
+								trackingProps
 							)
 						}
 					>
@@ -153,85 +168,59 @@ export function MigrationCompletedNotice( { site }: { site: Site } ) {
 				</>
 			}
 		>
-			{ isSourceDomainPrimary
-				? sprintf(
-						/* translators: %s: the domain of the site that was migrated, e.g. example.com. */
-						__( '%s is copied and running on WordPress.com.' ),
-						sourceDomain
-					)
-				: sprintf(
-						/* translators: %s: the domain of the site that was migrated, e.g. example.com. */
-						__( 'Connect %s so visitors land here.' ),
-						sourceDomain
-					) }
+			{ getReadyMessage( site.site_migration.source_domain, connectableDomain, hasDomain ) }
 		</Notice>
 	);
 }
 
-function PreviewReadyNotice( {
-	site,
-	expiresAt,
-	shareUrl,
-}: {
-	site: Site;
-	expiresAt: Date;
-	shareUrl?: string;
-} ) {
-	const { recordTracksEvent } = useAnalytics();
-	const msLeft = expiresAt.getTime() - Date.now();
-	const daysLeft = Math.ceil( msLeft / DAY_IN_MS );
+// What was copied, then the domain step: connecting the one it came from, or choosing one when it came from
+// an address that can't be connected.
+function getReadyMessage(
+	sourceDomain: string | undefined,
+	connectableDomain: string,
+	hasDomain: boolean
+) {
+	if ( ! sourceDomain ) {
+		return hasDomain
+			? __( 'We’ve copied over your site.' )
+			: __(
+					'We’ve copied over your site. Choose a domain name so visitors can find this new site.'
+				);
+	}
 
-	return (
-		<Notice
-			variant={ msLeft < 3 * DAY_IN_MS ? 'warning' : 'success' }
-			title={ __( 'Your site preview is ready, only you can see it.' ) }
-			actions={
-				<>
-					<NoticeActionLinkButton
-						variant="solid"
-						href={ getPreviewPlansUrl( site ) }
-						onClick={ () =>
-							recordTracksEvent(
-								'calypso_dashboard_wordpress_migration_completed_notice_choose_plan_click',
-								{ site_id: site.ID }
-							)
-						}
-					>
-						{ __( 'Choose a plan' ) }
-					</NoticeActionLinkButton>
-					<NoticeActionLinkButton
-						variant="outline"
-						// The share link takes the owner past Coming Soon without a login on the site.
-						href={ shareUrl || site.URL }
-						openInNewTab
-						rel="noopener noreferrer"
-						onClick={ () =>
-							recordTracksEvent(
-								'calypso_dashboard_wordpress_migration_completed_notice_view_site_click',
-								{ site_id: site.ID, is_preview: true }
-							)
-						}
-					>
-						{ __( 'View site' ) }
-					</NoticeActionLinkButton>
-				</>
-			}
-		>
-			{ daysLeft > 1
-				? sprintf(
-						/* translators: %d: the number of days until the preview site is deleted. */
-						_n(
-							'Choose a plan to keep this site and enable launching it. This preview site will be deleted in %d day without a purchased plan.',
-							'Choose a plan to keep this site and enable launching it. This preview site will be deleted in %d days without a purchased plan.',
-							daysLeft
-						),
-						daysLeft
-					)
-				: __(
-						'Choose a plan to keep this site and enable launching it. This preview site will be deleted in less than a day unless a plan is purchased.'
-					) }
-		</Notice>
-	);
+	if ( hasDomain ) {
+		/* translators: %s: the domain of the site that was migrated, e.g. example.com. */
+		return sprintf( __( 'We’ve copied over %s.' ), sourceDomain );
+	}
+
+	return connectableDomain
+		? sprintf(
+				/* translators: %s: the domain of the site that was migrated, e.g. example.com. */
+				__( 'We’ve copied over %s. Connect your domain name so visitors find the new site.' ),
+				sourceDomain
+			)
+		: sprintf(
+				/* translators: %s: the domain of the site that was migrated, e.g. a site builder's address like name.wixsite.com. */
+				__( 'We’ve copied over %s. Choose a domain name so visitors can find this new site.' ),
+				sourceDomain
+			);
+}
+
+// The domain the notice offers to connect, or '' to offer getting one.
+function getConnectableDomain( site: Site ) {
+	const { source_domain, source_domain_connectable } = site.site_migration;
+	return source_domain_connectable === false
+		? ''
+		: ( source_domain ?? '' ).toLowerCase().replace( /^www\./, '' );
+}
+
+// Whether the site has the domain the notice would offer: the connectable source domain as its primary, or
+// else any domain of its own.
+function hasItsDomain( site: Site ) {
+	const connectableDomain = getConnectableDomain( site );
+	return connectableDomain
+		? getPrimaryDomain( site ) === connectableDomain
+		: Boolean( site.options?.is_mapped_domain );
 }
 
 // The site's primary domain the way `/sites` reports `source_domain`: the host, without a leading www.

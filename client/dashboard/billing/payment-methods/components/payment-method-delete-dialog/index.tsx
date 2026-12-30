@@ -60,7 +60,7 @@ export const PaymentMethodDeleteDialog = ( {
 
 				<Stack gap="sm" align="center" justify="flex-start">
 					<Stack direction="column" gap="sm">
-						<Text weight={ 500 }>{ paymentMethod.name }</Text>
+						<Text variant="heading-md">{ paymentMethod.name }</Text>
 						<PaymentMethodDetails paymentMethod={ paymentMethod } />
 					</Stack>
 				</Stack>
@@ -82,7 +82,7 @@ export const PaymentMethodDeleteDialog = ( {
 							{ associatedSubscriptions.map( ( purchase: Purchase ) => (
 								<Stack gap="sm" align="center" justify="space-between" key={ purchase.ID }>
 									<Stack direction="column" gap="sm">
-										<Text weight={ 500 }>{ purchase.product_name }</Text>
+										<Text variant="heading-md">{ purchase.product_name }</Text>
 										<Text>{ purchase.meta || purchase.domain }</Text>
 									</Stack>
 									<Text>

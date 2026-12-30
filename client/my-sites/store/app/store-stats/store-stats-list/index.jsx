@@ -1,4 +1,3 @@
-import PropTypes from 'prop-types';
 import { connect } from 'react-redux';
 import { getSiteStatsNormalizedData } from 'calypso/state/stats/lists/selectors';
 import Table from '../../../components/table';
@@ -31,11 +30,6 @@ const StoreStatsList = ( { data, values } ) => {
 			) ) }
 		</Table>
 	);
-};
-
-StoreStatsList.propTypes = {
-	data: PropTypes.array.isRequired,
-	values: PropTypes.array.isRequired,
 };
 
 export default connect( ( state, { siteId, statType, query } ) => ( {

@@ -29,6 +29,7 @@
 	.responsive-toolbar-group__grouped-list {
 		background-color: transparent;
 		border-color: transparent;
+		box-shadow: none;
 		justify-content: space-between;
 		flex-wrap: nowrap;
 		display: flex;
@@ -107,6 +108,7 @@
 		overflow-x: scroll;
 		overflow-y: hidden;
 		border: none;
+		box-shadow: none;
 
 		// hides the scrollbar
 		scrollbar-width: none; // hides the scrollbar in firefox

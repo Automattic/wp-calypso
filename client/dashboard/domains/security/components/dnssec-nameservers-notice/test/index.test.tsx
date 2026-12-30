@@ -25,9 +25,7 @@ describe( '<DnsSecNameserversNotice>', () => {
 		render( <DnsSecNameserversNotice domainName={ domainName } domain={ domain } /> );
 
 		expect( screen.getByText( /your domain is using external name servers/i ) ).toBeVisible();
-		expect(
-			screen.getByRole( 'link', { name: /you can update your name servers here/i } )
-		).toBeVisible();
+		expect( screen.getByRole( 'link', { name: /update your name servers/i } ) ).toBeVisible();
 	} );
 
 	test( 'renders nothing when the domain uses WordPress.com name servers', () => {

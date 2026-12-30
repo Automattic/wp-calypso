@@ -2,7 +2,6 @@ import path from 'path';
 import clsx from 'clsx';
 import isEqual from 'fast-deep-equal/es6';
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { createRef, Component } from 'react';
 import { connect } from 'react-redux';
 import { bindActionCreators } from 'redux';
@@ -33,27 +32,6 @@ import './style.scss';
 const noop = () => {};
 
 class ImageEditor extends Component {
-	static propTypes = {
-		// Component props
-		media: PropTypes.object,
-		siteId: PropTypes.number,
-		onDone: PropTypes.func,
-		onCancel: PropTypes.func,
-		onReset: PropTypes.func,
-		className: PropTypes.string,
-		defaultAspectRatio: PropTypes.oneOf( AspectRatiosValues ),
-		allowedAspectRatios: PropTypes.arrayOf( PropTypes.oneOf( AspectRatiosValues ) ),
-
-		// Redux props
-		site: PropTypes.object,
-		fileName: PropTypes.string,
-		setImageEditorFileInfo: PropTypes.func,
-		setImageEditorDefaultAspectRatio: PropTypes.func,
-		translate: PropTypes.func,
-		isImageLoaded: PropTypes.bool,
-		displayOnlyIcon: PropTypes.bool,
-	};
-
 	static defaultProps = {
 		media: null,
 		onDone: noop,

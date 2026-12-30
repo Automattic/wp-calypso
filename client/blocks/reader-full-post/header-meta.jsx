@@ -1,5 +1,4 @@
 import { TimeSince } from '@automattic/components';
-import PropTypes from 'prop-types';
 import ReaderAuthorLink from 'calypso/blocks/reader-author-link';
 import ReaderSiteStreamLink from 'calypso/blocks/reader-site-stream-link';
 import UserAvatar from 'calypso/blocks/user-avatar';
@@ -63,14 +62,6 @@ const ReaderFullPostHeaderMeta = ( { post, author, siteName, feedId, siteId } ) 
 			</div>
 		</div>
 	);
-};
-
-ReaderFullPostHeaderMeta.propTypes = {
-	post: PropTypes.object.isRequired,
-	author: PropTypes.object,
-	siteName: PropTypes.string,
-	feedId: PropTypes.number,
-	siteId: PropTypes.number,
 };
 
 export default ReaderFullPostHeaderMeta;

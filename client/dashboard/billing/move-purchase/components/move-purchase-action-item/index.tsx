@@ -10,15 +10,16 @@ import { ActionList } from '../../../../components/action-list';
 import { isDotcomPlan } from '../../../../utils/purchase';
 import { canManageSite } from '../../../../utils/site-permissions';
 import {
-	canSiteReceivePurchase,
 	isPurchaseMovableToAnotherSite,
+	isSiteListedAsTarget,
 	useIsPurchaseSiteTransferEnabled,
 } from '../../utils/eligibility';
 import type { Purchase } from '@automattic/api-core';
 
 /**
  * Offers to move the purchase to another of the owner's sites. Shown only when
- * at least one of their other sites could receive it.
+ * they have another site to list as a target, even one it can't move to, since
+ * the move flow explains why and offers help.
  */
 export function MovePurchaseActionItem( { purchase }: { purchase: Purchase } ) {
 	const isEnabled = useIsPurchaseSiteTransferEnabled();
@@ -33,7 +34,7 @@ export function MovePurchaseActionItem( { purchase }: { purchase: Purchase } ) {
 
 	const { data: sites = [] } = useQuery( { ...sitesQuery(), enabled: isEligible } );
 	const hasTargetSite = sites.some(
-		( site ) => canManageSite( site ) && canSiteReceivePurchase( purchase, site )
+		( site ) => canManageSite( site ) && isSiteListedAsTarget( purchase, site )
 	);
 
 	if ( ! isEligible || ! hasTargetSite ) {

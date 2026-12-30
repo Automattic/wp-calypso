@@ -1,5 +1,4 @@
 import page from '@automattic/calypso-router';
-import PropTypes from 'prop-types';
 import { Component } from 'react';
 import { connect } from 'react-redux';
 import isSiteAutomatedTransfer from 'calypso/state/selectors/is-site-automated-transfer';
@@ -8,13 +7,6 @@ import { getSelectedSiteId, getSelectedSiteSlug } from 'calypso/state/ui/selecto
 
 const redirectNonJetpack = ( redirectRoute ) => ( WrappedComponent ) => {
 	class RedirectNonJetpack extends Component {
-		static propTypes = {
-			// Connected props
-			siteIsAtomic: PropTypes.bool,
-			siteIsJetpack: PropTypes.bool,
-			siteSlug: PropTypes.string,
-		};
-
 		componentDidMount() {
 			this.redirectIfNoAccess();
 		}

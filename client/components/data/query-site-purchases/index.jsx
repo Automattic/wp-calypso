@@ -1,5 +1,4 @@
 import debugFactory from 'debug';
-import PropTypes from 'prop-types';
 import { useEffect, useRef } from 'react';
 import { useSelector, useDispatch } from 'react-redux';
 import { fetchSitePurchases } from 'calypso/state/purchases/actions';
@@ -39,7 +38,3 @@ export default function QuerySitePurchases( { siteId } ) {
 	useQuerySitePurchases( siteId );
 	return null;
 }
-
-QuerySitePurchases.propTypes = {
-	siteId: PropTypes.number,
-};

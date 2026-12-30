@@ -1,7 +1,6 @@
 import { FormLabel } from '@automattic/components';
 import clsx from 'clsx';
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { Component } from 'react';
 import FormCountrySelect from 'calypso/components/forms/form-country-select';
 import FormFieldset from 'calypso/components/forms/form-fieldset';
@@ -12,20 +11,6 @@ const CLEAN_REGEX = /^0|[\s.\-()]+/g;
 const noop = () => {};
 
 export class FormPhoneInput extends Component {
-	static propTypes = {
-		initialCountryCode: PropTypes.string,
-		initialPhoneNumber: PropTypes.string,
-		countriesList: PropTypes.array.isRequired,
-		isDisabled: PropTypes.bool,
-		countrySelectProps: PropTypes.object,
-		phoneInputProps: PropTypes.object,
-		phoneNumberLabel: PropTypes.string,
-		onChange: PropTypes.func,
-		value: PropTypes.shape( { countryCode: PropTypes.string, phoneNumber: PropTypes.string } ),
-		onChangeRaw: PropTypes.func,
-		translate: PropTypes.func,
-	};
-
 	static defaultProps = {
 		isDisabled: false,
 		countrySelectProps: {},

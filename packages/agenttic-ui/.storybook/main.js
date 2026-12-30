@@ -17,6 +17,7 @@ const config = {
 	},
 	typescript: {
 		check: false,
+		docgenSpecifier: '@typescript/native',
 	},
 	async viteFinal( config ) {
 		return mergeConfig( config, {

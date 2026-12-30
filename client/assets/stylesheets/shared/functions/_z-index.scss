@@ -83,7 +83,6 @@ $z-layers: (
 		".page__shadow-notice-cover": 2,
 		".chart__bar-section": 2,
 		".module-content-table tbody th:first-child": 2,
-		"ul.module-header-actions .module-header-action-link": 2,
 		".stats-module.is-loading .module-header-title::after": 2,
 		"ul.module-content-list-item-action-submenu": 2,
 		"ul.module-content-list-item-actions": 2,
@@ -174,6 +173,7 @@ $z-layers: (
 
 		".is-section-woocommerce .global-notices": 999999,
 		".people-list-item.card.is-compact:focus": 1,
+		"body:has( .components-popover .wpnc-app ) .components-modal__screen-overlay": 1000001,
 		".reader-join-conversation-dialog__overlay": 10000001,
 	),
 	".is-section-signup": (

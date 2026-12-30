@@ -93,7 +93,7 @@ describe( 'ActivityEvent', () => {
 
 		render( <ActivityEvent activity={ activity } /> );
 
-		const link = screen.getByRole( 'link', { name: 'View (opens in a new tab)' } );
+		const link = screen.getByRole( 'link', { name: 'View(opens in a new tab)' } );
 		expect( link ).toBeInTheDocument();
 		expect( link.getAttribute( 'href' ) ).toBe( 'https://wordpress.com/post/example' );
 	} );
@@ -198,7 +198,7 @@ describe( 'ActivityEvent', () => {
 
 		render( <ActivityEvent activity={ activity } adminUrl="https://example.com/wp-admin/" /> );
 
-		const link = screen.getByRole( 'link', { name: 'Example (opens in a new tab)' } );
+		const link = screen.getByRole( 'link', { name: 'Example(opens in a new tab)' } );
 		expect( link.getAttribute( 'href' ) ).toBe(
 			'https://example.com/wp-admin/post.php?post=77&action=edit'
 		);
@@ -221,7 +221,7 @@ describe( 'ActivityEvent', () => {
 
 		render( <ActivityEvent activity={ activity } /> );
 
-		const link = screen.getByRole( 'link', { name: 'Comment (opens in a new tab)' } );
+		const link = screen.getByRole( 'link', { name: 'Comment(opens in a new tab)' } );
 		expect( link.getAttribute( 'href' ) ).toBe( 'https://wordpress.com/comment/2/1' );
 	} );
 
@@ -244,7 +244,7 @@ describe( 'ActivityEvent', () => {
 
 		render( <ActivityEvent activity={ activity } adminUrl="https://example.com/wp-admin/" /> );
 
-		const link = screen.getByRole( 'link', { name: 'Akismet (opens in a new tab)' } );
+		const link = screen.getByRole( 'link', { name: 'Akismet(opens in a new tab)' } );
 		expect( link.getAttribute( 'href' ) ).toBe(
 			'https://example.com/wp-admin/plugins.php?s=akismet'
 		);
@@ -270,7 +270,7 @@ describe( 'ActivityEvent', () => {
 
 		render( <ActivityEvent activity={ activity } adminUrl="https://example.com/wp-admin/" /> );
 
-		const link = screen.getByRole( 'link', { name: 'Example (opens in a new tab)' } );
+		const link = screen.getByRole( 'link', { name: 'Example(opens in a new tab)' } );
 		expect( link.getAttribute( 'href' ) ).toBe(
 			'https://example.com/wp-admin/themes.php?theme=example'
 		);
@@ -295,7 +295,7 @@ describe( 'ActivityEvent', () => {
 
 		render( <ActivityEvent activity={ activity } adminUrl="https://example.com/wp-admin/" /> );
 
-		const link = screen.getByRole( 'link', { name: 'External theme (opens in a new tab)' } );
+		const link = screen.getByRole( 'link', { name: 'External theme(opens in a new tab)' } );
 		expect( link.getAttribute( 'href' ) ).toBe(
 			'https://example.com/wp-admin/themes.php?theme=external-theme'
 		);

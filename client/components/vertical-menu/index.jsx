@@ -1,4 +1,3 @@
-import PropTypes from 'prop-types';
 import { Children, cloneElement, PureComponent } from 'react';
 
 import './style.scss';
@@ -6,12 +5,6 @@ import './style.scss';
 const noop = () => {};
 
 export class VerticalMenu extends PureComponent {
-	static propTypes = {
-		onClick: PropTypes.func,
-		initalItemIndex: PropTypes.number,
-		children: PropTypes.node,
-	};
-
 	static defaultProps = {
 		initialItemIndex: 0,
 		onClick: noop,

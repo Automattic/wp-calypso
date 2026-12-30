@@ -11,10 +11,9 @@ interface DnsSecNameserversNoticeProps {
 }
 
 /**
- * Warns that DNSSEC can't be enabled while the domain uses external name servers.
+ * Explains that DNSSEC isn't managed automatically while the domain uses
+ * external name servers, and points to the custom DNSKEY form.
  *
- * DNSSEC can only be enabled when the domain uses WordPress.com name servers;
- * otherwise the request fails server-side with `domain_does_not_use_wpcom_ns`.
  * Returns `null` when DNSSEC is unsupported, already enabled, or the domain
  * already uses WordPress.com name servers.
  */
@@ -24,10 +23,10 @@ export const DnsSecNameserversNotice = ( { domainName, domain }: DnsSecNameserve
 	}
 
 	return (
-		<Notice variant="warning" title={ __( 'Your domain is using external name servers' ) }>
+		<Notice variant="info" title={ __( 'Your domain is using external name servers' ) }>
 			{ createInterpolateElement(
 				__(
-					'DNSSEC can only be enabled when your domain is using WordPress.com name servers. <updateNameServersLink>You can update your name servers here</updateNameServersLink>'
+					'We can only manage DNSSEC automatically when your domain is using WordPress.com name servers. Add the DNSKEY record from your DNS provider in the DNSSEC section below, or <updateNameServersLink>update your name servers</updateNameServersLink>.'
 				),
 				{
 					updateNameServersLink: (

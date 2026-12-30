@@ -1,5 +1,9 @@
 # Changelog
 
+## trunk
+
+- Breaking: Require `@wordpress/api-fetch` ^8.4.1, `@wordpress/base-styles` ^15.3.1, `@wordpress/components` ^45.2.1, `@wordpress/i18n` ^7.4.1, `@wordpress/icons` ^21.2.1, `@wordpress/ui` ^0.29.1 and `@wordpress/url` ^5.4.1.
+
 ## 2.0.0
 
 - Breaking: Require `@automattic/i18n-utils` ^2.0.0, which no longer installs `@automattic/calypso-config`.

@@ -11,7 +11,6 @@ import {
 import { getCalypsoUrl } from '@automattic/calypso-url';
 import { Gridicon } from '@automattic/components';
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { connect } from 'react-redux';
 import UpsellNudge from 'calypso/blocks/upsell-nudge';
 import QueryProducts from 'calypso/components/data/query-products-list';
@@ -121,10 +120,6 @@ export const SeoPreviewNudge = ( {
 			</div>
 		</div>
 	);
-};
-
-SeoPreviewNudge.propTypes = {
-	translate: PropTypes.func.isRequired,
 };
 
 const mapStateToProps = ( state, ownProps ) => {

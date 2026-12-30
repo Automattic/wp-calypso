@@ -51,6 +51,7 @@ export async function createWpcomAccountBeforeTransaction(
 		email: transactionOptions.contactDetails?.email?.value,
 		siteId: transactionOptions.siteId,
 		defaultSiteParams: transactionOptions.defaultSiteParams,
+		shouldCreateSite: transactionOptions.shouldCreateSite,
 		recaptchaClientId: transactionOptions.recaptchaClientId,
 	} ).then( ( response ) => {
 		// A new account logs the buyer in with its token; the API also returns its ID.

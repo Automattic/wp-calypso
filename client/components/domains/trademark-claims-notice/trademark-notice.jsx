@@ -1,18 +1,10 @@
 import { Button, CompactCard } from '@automattic/components';
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { Component, Fragment } from 'react';
 import TrademarkClaim from './trademark-claim';
 import { trademarkNoticeText } from './trademark-constants';
 
 class TrademarkNotice extends Component {
-	static propTypes = {
-		buttonsEnabled: PropTypes.bool.isRequired,
-		onAccept: PropTypes.func.isRequired,
-		onReject: PropTypes.func.isRequired,
-		trademarkClaimsInfo: PropTypes.object.isRequired,
-	};
-
 	getAsArray = ( data ) => {
 		return Array.isArray( data ) ? data : [ data ];
 	};

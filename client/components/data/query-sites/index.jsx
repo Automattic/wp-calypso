@@ -1,4 +1,3 @@
-import PropTypes from 'prop-types';
 import { Fragment, useEffect } from 'react';
 import { useSelector, useDispatch } from 'react-redux';
 import { getPreference } from 'calypso/state/preferences/selectors';
@@ -84,13 +83,3 @@ export default function QuerySites( { siteId, allSites = false, primaryAndRecent
 		</Fragment>
 	);
 }
-
-QuerySites.propTypes = {
-	allSites: PropTypes.bool,
-	primaryAndRecent: PropTypes.bool,
-	siteId: PropTypes.oneOfType( [
-		PropTypes.number,
-		// The actions and selectors we use also work with site slugs.
-		PropTypes.string,
-	] ),
-};

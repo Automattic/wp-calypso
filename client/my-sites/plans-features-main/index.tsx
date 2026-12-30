@@ -34,6 +34,7 @@ import {
 	isWooHostedFreePlan,
 	isWpcomEnterpriseGridPlan,
 	isEcommercePlan,
+	planHasFeature,
 } from '@automattic/calypso-products';
 import page from '@automattic/calypso-router';
 import { browserLocation } from '@automattic/calypso-url';
@@ -827,8 +828,10 @@ const PlansFeaturesMain = ( {
 		}
 	}, [ intent, onIntentResolved ] );
 
+	const [ isFeatureFilterDropped, setIsFeatureFilterDropped ] = useState( false );
 	const isDisplayingPlansNeededForFeature =
 		!! selectedFeature &&
+		! isFeatureFilterDropped &&
 		// For plans-upgrade intent, skip isValidFeatureKey check since we want to check against "included" features
 		// that may not be in the feature key list (e.g. because they're grouped into a broader feature).
 		( intent === 'plans-upgrade' ||
@@ -841,7 +844,13 @@ const PlansFeaturesMain = ( {
 
 	// The server knows which plans include features the plan definitions here don't list.
 	const isFilteringByFeature = isDisplayingPlansNeededForFeature && ! selectedPlan && !! siteId;
-	const { data: siteFeatures, isLoading: isSiteFeaturesLoading } = useQuery( {
+	const {
+		data: siteFeatures,
+		isLoading: isSiteFeaturesLoading,
+		isError: isSiteFeaturesError,
+		isRefetching: isSiteFeaturesRefetching,
+		refetch: refetchSiteFeatures,
+	} = useQuery( {
 		...siteFeaturesQuery( siteId ?? 0 ),
 		enabled: isFilteringByFeature,
 		// The grid waits for this, and falls back to the plan definitions without it.
@@ -1625,6 +1634,15 @@ const PlansFeaturesMain = ( {
 		[ translate ]
 	);
 
+	// Neither the server nor the plan definitions say which plans have the feature, so don't sell one.
+	const isFeatureUnresolved =
+		isFilteringByFeature &&
+		isPlansGridReady &&
+		! plansWithSelectedFeature?.length &&
+		! gridPlansForFeaturesGrid?.some( ( { planSlug } ) =>
+			planHasFeature( planSlug, selectedFeature ?? '' )
+		);
+
 	const viewAllPlansButton = (
 		<div className="plans-features-main__escape-hatch">
 			<Button
@@ -1762,7 +1780,25 @@ const PlansFeaturesMain = ( {
 					showDifferentiatorHeader={ showPlansGridRedesignDifferentiatorHeader }
 				/>
 				{ ! isPlansGridReady && <Spinner size={ 30 } /> }
-				{ isPlansGridReady && (
+				{ isFeatureUnresolved && (
+					<div className="plans-features-main__feature-unresolved">
+						<p>{ translate( 'We couldn’t load the plans that include this feature.' ) }</p>
+						{ isSiteFeaturesError && (
+							<Button
+								primary
+								busy={ isSiteFeaturesRefetching }
+								disabled={ isSiteFeaturesRefetching }
+								onClick={ () => refetchSiteFeatures() }
+							>
+								{ translate( 'Try again' ) }
+							</Button>
+						) }
+						<Button borderless onClick={ () => setIsFeatureFilterDropped( true ) }>
+							{ translate( 'View all plans' ) }
+						</Button>
+					</div>
+				) }
+				{ isPlansGridReady && ! isFeatureUnresolved && (
 					<>
 						{ ! hidePlanSelector && gridPlansForPlanTypeSelector && (
 							<PlanTypeSelector

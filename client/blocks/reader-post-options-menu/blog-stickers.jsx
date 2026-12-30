@@ -1,5 +1,4 @@
 import { useTranslate } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { useBlogStickersQuery } from 'calypso/blocks/blog-stickers/use-blog-stickers-query';
 import ReaderPostOptionsMenuBlogStickerMenuItem from './blog-sticker-menu-item';
 
@@ -25,9 +24,5 @@ function ReaderPostOptionsMenuBlogStickers( { blogId } ) {
 		</div>
 	);
 }
-
-ReaderPostOptionsMenuBlogStickers.propTypes = {
-	blogId: PropTypes.number.isRequired,
-};
 
 export default ReaderPostOptionsMenuBlogStickers;

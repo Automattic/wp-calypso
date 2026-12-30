@@ -1,7 +1,7 @@
 /**
  * @vitest-environment jsdom
  */
-import { render } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import { vi } from 'vitest';
 import { AuthFormHeader } from '../auth-form-header';
 
@@ -35,5 +35,22 @@ describe( 'AuthFormHeader', () => {
 		const { container } = render( <AuthFormHeader { ...DEFAULT_PROPS } /> );
 
 		expect( container ).toMatchSnapshot();
+	} );
+
+	test( 'shows the site card', () => {
+		render( <AuthFormHeader { ...DEFAULT_PROPS } /> );
+
+		expect( screen.getByText( 'Site' ) ).toBeVisible();
+	} );
+
+	test( 'leaves out the site card when the home URL does not parse', () => {
+		render(
+			<AuthFormHeader
+				{ ...DEFAULT_PROPS }
+				authQuery={ { ...DEFAULT_PROPS.authQuery, homeUrl: 'https://' } }
+			/>
+		);
+
+		expect( screen.queryByText( 'Site' ) ).not.toBeInTheDocument();
 	} );
 } );

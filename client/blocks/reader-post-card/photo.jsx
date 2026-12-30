@@ -1,6 +1,5 @@
 import { debounce } from '@wordpress/compose';
 import clsx from 'clsx';
-import PropTypes from 'prop-types';
 import { Component } from 'react';
 import AutoDirection from 'calypso/components/auto-direction';
 import cssSafeUrl from 'calypso/lib/css-safe-url';
@@ -174,13 +173,6 @@ class PostPhoto extends Component {
 		);
 	}
 }
-
-PostPhoto.propTypes = {
-	post: PropTypes.object,
-	site: PropTypes.object,
-	title: PropTypes.string,
-	onClick: PropTypes.func,
-};
 
 PostPhoto.defaultProps = {
 	onClick: noop,

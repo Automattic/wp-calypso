@@ -3,7 +3,6 @@ import { Card, ExternalLink } from '@automattic/components';
 import { formatNumber } from '@automattic/number-formatters';
 import clsx from 'clsx';
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { Component } from 'react';
 import BlogStickers from 'calypso/blocks/blog-stickers';
 import { ReaderAddSiteIconLink } from 'calypso/blocks/reader-add-site-icon-link';
@@ -11,6 +10,7 @@ import SiteIcon from 'calypso/blocks/site-icon';
 import AutoDirection from 'calypso/components/auto-direction';
 import QueryUserSettings from 'calypso/components/data/query-user-settings';
 import withDimensions from 'calypso/lib/with-dimensions';
+import { ViewMenu } from 'calypso/reader/components/view-menu';
 import {
 	getFollowerCount,
 	getSiteDescription,
@@ -23,12 +23,6 @@ import ReaderFeedHeaderFollow from './follow';
 import './style.scss';
 
 class ReaderFeedHeader extends Component {
-	static propTypes = {
-		site: PropTypes.object,
-		feed: PropTypes.object,
-		streamKey: PropTypes.string,
-	};
-
 	render() {
 		const { site, feed, streamKey, translate, width } = this.props;
 		const followerCount = getFollowerCount( feed, site );
@@ -125,6 +119,7 @@ class ReaderFeedHeader extends Component {
 								</div>
 							) }
 						</div>
+						<ViewMenu />
 					</Card>
 				</AutoDirection>
 				<ReaderFeedHeaderFollow feed={ feed } site={ site } streamKey={ streamKey } />

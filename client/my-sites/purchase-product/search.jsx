@@ -1,13 +1,11 @@
 import page from '@automattic/calypso-router';
 import { Card } from '@automattic/components';
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { Component } from 'react';
 import { connect } from 'react-redux';
 import LoggedOutFormLinkItem from 'calypso/components/logged-out-form/link-item';
 import LoggedOutFormLinks from 'calypso/components/logged-out-form/links';
 import searchSites from 'calypso/components/search-sites';
-import { FLOW_TYPES } from 'calypso/jetpack-connect/flow-types';
 import { urlToSlug } from 'calypso/lib/url';
 import { recordTracksEvent } from 'calypso/state/analytics/actions';
 import { checkUrl } from 'calypso/state/jetpack-connect/actions';
@@ -26,12 +24,6 @@ import SiteUrlInput from '../../jetpack-connect/site-url-input';
 import { cleanUrl } from '../../jetpack-connect/utils';
 
 export class SearchPurchase extends Component {
-	static propTypes = {
-		type: PropTypes.oneOf( [ ...FLOW_TYPES, false ] ),
-		url: PropTypes.string,
-		processJpSite: PropTypes.func,
-	};
-
 	state = this.props.url
 		? {
 				currentUrl: cleanUrl( this.props.url ),

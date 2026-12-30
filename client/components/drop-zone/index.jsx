@@ -1,28 +1,13 @@
 import { RootChild, Gridicon } from '@automattic/components';
 import clsx from 'clsx';
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { createRef, Component } from 'react';
-import TranslatableString from 'calypso/components/translatable/proptype';
 
 import './style.scss';
 
 const noop = () => {};
 
 export class DropZone extends Component {
-	static propTypes = {
-		className: PropTypes.string,
-		fullScreen: PropTypes.bool,
-		icon: PropTypes.node,
-		onDrop: PropTypes.func,
-		onVerifyValidTransfer: PropTypes.func,
-		onFilesDrop: PropTypes.func,
-		textLabel: TranslatableString,
-		translate: PropTypes.func,
-		dropZoneName: PropTypes.string,
-		disabled: PropTypes.bool,
-	};
-
 	static defaultProps = {
 		className: null,
 		onDrop: noop,

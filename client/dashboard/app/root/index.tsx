@@ -25,12 +25,14 @@ import { RenewalSuccessFlashMessage } from '../checkout-success-flash/renewal-su
 import CommandPalette from '../command-palette';
 import { useAppContext } from '../context';
 import DefaultHelpCenter from '../help-center/help-center';
+import { ImmediateLoginMessage } from '../immediate-login/immediate-login-message';
 import { getStalledNavigationProperties } from '../logger/stalled-navigation';
 import MutationErrorTracker from '../mutation-error-tracker';
 import { NavigationBlockerRegistry } from '../navigation-blocker';
 import Notifications from '../notifications';
 import { getInboxLocation, type NotificationsPanelView } from '../notifications/panel-view';
 import { useOmnibarEvent } from '../omnibar/events';
+import { useOmnibarLinkNavigation } from '../omnibar/navigation';
 import { useSyncOmnibarSite } from '../omnibar/site';
 import ResponsiveSidebar from '../responsive-sidebar';
 import { ResurrectedWelcomeModalGate } from '../resurrected-welcome-modal';
@@ -83,6 +85,7 @@ function Root() {
 	}, [] );
 
 	useSyncOmnibarSite();
+	useOmnibarLinkNavigation();
 	useTrackVisitedAreas();
 	useOmnibarEvent( 'mobileMenu', () => setIsSidebarOpen( ( v ) => ! v ) );
 
@@ -231,6 +234,7 @@ function Root() {
 			<Snackbars />
 			<CheckoutSuccessFlashMessage />
 			<RenewalSuccessFlashMessage />
+			<ImmediateLoginMessage />
 			{ isResurrectedWelcomeModalEnabled && (
 				<ResurrectedWelcomeModalGate onEligibilityResolved={ handleResurrectedModalEligibility } />
 			) }

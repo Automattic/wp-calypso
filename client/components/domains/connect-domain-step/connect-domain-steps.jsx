@@ -1,4 +1,3 @@
-import PropTypes from 'prop-types';
 import { useState, useEffect, useCallback } from 'react';
 import './style.scss';
 import { connect } from 'react-redux';
@@ -70,17 +69,6 @@ function ConnectDomainSteps( {
 		/>
 	);
 }
-
-ConnectDomainSteps.propTypes = {
-	baseClassName: PropTypes.string.isRequired,
-	domain: PropTypes.string.isRequired,
-	initialPageSlug: PropTypes.string.isRequired,
-	onSetPage: PropTypes.func,
-	stepsDefinition: PropTypes.object.isRequired,
-	selectedSite: PropTypes.object,
-	queryError: PropTypes.string,
-	queryErrorDescription: PropTypes.string,
-};
 
 export default connect( ( state ) => ( { selectedSite: getSelectedSite( state ) } ) )(
 	ConnectDomainSteps

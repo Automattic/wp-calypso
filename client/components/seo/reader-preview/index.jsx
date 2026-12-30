@@ -1,4 +1,3 @@
-import PropTypes from 'prop-types';
 import { PureComponent } from 'react';
 import ReaderPostCard from 'calypso/blocks/reader-post-card';
 import DisplayTypes from 'calypso/reader/data/post/display-types';
@@ -22,12 +21,5 @@ export class ReaderPreview extends PureComponent {
 		return <ReaderPostCard site={ site } post={ readerPost } />;
 	}
 }
-
-ReaderPreview.propTypes = {
-	site: PropTypes.object,
-	post: PropTypes.object,
-	postExcerpt: PropTypes.string,
-	postImage: PropTypes.string,
-};
 
 export default ReaderPreview;

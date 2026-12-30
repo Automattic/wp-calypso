@@ -2,7 +2,6 @@ const path = require( 'path' );
 const getBaseWebpackConfig = require( '@automattic/calypso-build/webpack.config.js' );
 const DependencyExtractionWebpackPlugin = require( '@wordpress/dependency-extraction-webpack-plugin' );
 const ReadableJsAssetsWebpackPlugin = require( '@wordpress/readable-js-assets-webpack-plugin' );
-const CopyPlugin = require( 'copy-webpack-plugin' );
 const webpack = require( 'webpack' );
 const GenerateChunksMapPlugin = require( '../../build-tools/webpack/generate-chunks-map-plugin' );
 
@@ -70,10 +69,10 @@ function getIndividualConfig( options = {} ) {
 					},
 				},
 				{
-					// @wordpress/ui and @wordpress/theme (bundled, via @automattic/charts) opt in to
-					// private APIs under names WordPress before 7.0 rejects with a throw. They only
-					// unlock each other, so they share a bundled private-apis; the rest use core's.
-					test: /node_modules\/@wordpress\/(ui|theme)\/build-module\/lock-unlock\.mjs$/,
+					// @wordpress/theme (bundled, via @automattic/charts) opts in to private APIs under
+					// a name WordPress before 7.0 rejects with a throw. It only unlocks its own, so it
+					// uses a bundled private-apis; the rest use core's.
+					test: /node_modules\/@wordpress\/theme\/build-module\/lock-unlock\.mjs$/,
 					use: path.join( __dirname, 'bundle-private-apis-loader.js' ),
 				},
 			],
@@ -250,13 +249,9 @@ function getWebpackConfig( env = { source: '' }, argv = {} ) {
 	// Copy the ESM provider wrapper for jetpack-ai-sidebar to dist.
 	// This file is pure ESM and doesn't need webpack processing — AM
 	// loads it via dynamic import() at runtime.
-	const copyEsmProviders = new CopyPlugin( {
-		patterns: [
-			{
-				from: path.join( __dirname, 'jetpack-ai-sidebar.provider.mjs' ),
-				to: path.join( __dirname, 'dist', 'jetpack-ai-sidebar.provider.mjs' ),
-			},
-		],
+	const copyEsmProviders = new webpack.CopyPlugin( {
+		// CopyPlugin only warns about a missing file; `require.resolve` fails the build.
+		patterns: [ require.resolve( './jetpack-ai-sidebar.provider.mjs' ) ],
 	} );
 
 	const configs = [
@@ -265,6 +260,7 @@ function getWebpackConfig( env = { source: '' }, argv = {} ) {
 		getIndividualConfig( { env, argv, name: 'image-studio' } ),
 		getIndividualConfig( { env, argv, name: 'jetpack-ai-sidebar' } ),
 		getIndividualConfig( { env, argv, name: 'agents-manager-gutenberg-disconnected' } ),
+		getIndividualConfig( { env, argv, name: 'agents-manager-gutenberg-teaser' } ),
 		getIndividualConfig( { env, argv, name: 'agents-manager-wooai' } ),
 		getReaderConfig( { env, argv } ),
 	];

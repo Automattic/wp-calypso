@@ -1,6 +1,6 @@
 ## Unreleased
 
-- Fixed: Declare the `@babel/runtime` dependency that the built package loads. Before, it only worked if another package installed it.
+- Fixed: The built package no longer loads `@babel/runtime`, which it did without declaring it.
 
 ## 1.0.1
 

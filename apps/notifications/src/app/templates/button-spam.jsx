@@ -1,5 +1,4 @@
 import { __ } from '@wordpress/i18n';
-import PropTypes from 'prop-types';
 import { connect } from 'react-redux';
 import { spamNote } from '../../panel/state/notes/thunks';
 import ActionButton from './action-button';
@@ -56,12 +55,6 @@ const SpamButton = ( { isMinimal, note, spamNote, goBack } ) => {
 			title={ __( 'Mark comment as spam' ) }
 		/>
 	);
-};
-
-SpamButton.propTypes = {
-	isMinimal: PropTypes.bool,
-	note: PropTypes.object.isRequired,
-	goBack: PropTypes.func.isRequired,
 };
 
 export default connect( null, { spamNote } )( SpamButton );

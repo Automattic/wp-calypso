@@ -1,0 +1,913 @@
+@import '@wordpress/theme/design-tokens.css';
+@import '@wordpress/base-styles/mixins';
+@import '@wordpress/base-styles/variables';
+@import '@automattic/onboarding/styles/mixins';
+@import '../../components/site-preview-panel/mixins';
+
+.wordpress-migration-step__split {
+	@include site-preview-split;
+}
+
+.wordpress-migration-step__main {
+	display: flex;
+	flex-direction: column;
+	gap: 32px;
+	width: 100%;
+	max-width: 432px;
+	margin-inline: auto;
+
+	// As on the confirm step: lines fill before wrapping, rather than balancing.
+	.step-container-v2__heading {
+		h1 {
+			line-height: 1.18;
+			text-wrap: pretty;
+		}
+
+		p {
+			margin-block-start: 8px;
+			text-wrap: pretty;
+		}
+	}
+}
+
+.wordpress-migration-step__intro {
+	display: flex;
+	flex-direction: column;
+	gap: 16px;
+	transition: opacity 0.2s ease-out;
+
+	&[inert] {
+		opacity: 0.6;
+	}
+
+	@media ( prefers-reduced-motion: reduce ) {
+		transition: none;
+	}
+}
+
+.wordpress-migration-step__findings {
+	display: flex;
+	flex-direction: column;
+	gap: 12px;
+}
+
+.wordpress-migration-step__steps {
+	margin: 0;
+	padding: 0;
+	list-style: none;
+	counter-reset: wordpress-migration-step;
+}
+
+.wordpress-migration-step__step {
+	counter-increment: wordpress-migration-step;
+	position: relative;
+	display: grid;
+	grid-template-columns: 24px minmax( 0, 1fr );
+	padding: 12px 0 12px 16px;
+	border-inline-start: 2px solid var( --color-neutral-0 );
+	color: var( --color-neutral-100 );
+	font-size: $font-size-large;
+	line-height: 24px;
+	letter-spacing: -0.24px;
+
+	&::before {
+		content: counter( wordpress-migration-step ) '.';
+		color: var( --color-neutral-50 );
+	}
+
+	@media ( prefers-reduced-motion: no-preference ) {
+		transition: border-color 0.15s ease-out;
+
+		&::before {
+			transition: color 0.15s ease-out;
+		}
+	}
+
+	// A faded take on the selected step's colour, so it reads as "this one next" rather than chosen.
+	&:not( .is-selected ):hover {
+		border-inline-start-color: color-mix( in srgb, var( --wp-admin-theme-color ) 35%, transparent );
+
+		&::before {
+			color: color-mix( in srgb, var( --wp-admin-theme-color ) 60%, var( --color-neutral-50 ) );
+		}
+	}
+
+	&.is-selected {
+		border-inline-start-color: var( --wp-admin-theme-color );
+
+		&::before {
+			color: var( --wp-admin-theme-color );
+		}
+	}
+}
+
+.wordpress-migration-step__step-button {
+	display: flex;
+	flex-direction: column;
+	min-width: 0;
+	margin: 0;
+	padding: 0;
+	border: 0;
+	background: none;
+	color: inherit;
+	font: inherit;
+	letter-spacing: inherit;
+	text-align: start;
+	cursor: pointer;
+
+	// The whole step selects it, number and all, while its controls stay above to be used.
+	&::after {
+		content: "";
+		position: absolute;
+		inset: 0;
+	}
+
+	&:focus-visible {
+		outline: none;
+
+		&::after {
+			outline: 2px solid var( --wp-admin-theme-color );
+			outline-offset: 2px;
+		}
+	}
+}
+
+.wordpress-migration-step__step-description,
+.wordpress-migration-step__step-note {
+	color: var( --color-neutral-50 );
+	font-size: $font-size-medium;
+	line-height: 20px;
+	letter-spacing: -0.078px;
+}
+
+.wordpress-migration-step__step-description {
+	// A long address breaks wherever it has to, rather than running out of the column.
+	overflow-wrap: anywhere;
+}
+
+.wordpress-migration-step__step-content {
+	position: relative;
+	grid-column: 2;
+	display: flex;
+	flex-direction: column;
+	align-items: flex-start;
+	margin-block-start: 12px;
+}
+
+// Opens out under the title while its step is selected, read as part of it like its description.
+.wordpress-migration-step__step-content.is-collapsible {
+	display: grid;
+	margin-block-start: 0;
+	grid-template-rows: 0fr;
+	opacity: 0;
+
+	> * {
+		min-height: 0;
+		overflow: hidden;
+	}
+
+	.is-selected > & {
+		grid-template-rows: 1fr;
+		opacity: 1;
+	}
+
+	@media ( prefers-reduced-motion: no-preference ) {
+		transition:
+			grid-template-rows 0.25s ease-out,
+			opacity 0.25s ease-out;
+	}
+}
+
+.wordpress-migration-step__step-note {
+	margin: 0;
+
+	.components-button.is-link {
+		height: auto;
+		padding: 0;
+		font-size: inherit;
+		line-height: inherit;
+		text-align: start;
+	}
+}
+
+.wordpress-migration-step__step-actions {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px 16px;
+
+	.components-button.is-link {
+		font-size: $font-size-medium;
+	}
+}
+
+.wordpress-migration-step__key {
+	display: flex;
+	gap: 8px;
+	align-self: stretch;
+
+	.components-input-control {
+		flex: 1;
+		min-width: 0;
+	}
+
+	.components-button {
+		flex: none;
+	}
+}
+
+.wordpress-migration-step__actions {
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	gap: 12px;
+
+	.step-container-v2__primary-button,
+	.step-container-v2__secondary-button {
+		width: 100%;
+		justify-content: center;
+	}
+
+	.step-container-v2__link-button.components-button {
+		height: auto;
+		padding: 0;
+		@include body-medium();
+		text-decoration: underline;
+	}
+}
+
+.wordpress-migration-step__note {
+	padding: 12px 16px;
+	border: 1px solid var( --color-neutral-10 );
+	border-radius: 4px;
+	background: var( --color-neutral-0 );
+	@include body-medium();
+
+	p {
+		margin: 4px 0 0;
+		color: var( --color-neutral-60 );
+	}
+}
+
+@media ( prefers-reduced-motion: no-preference ) {
+	.wordpress-migration-step__note {
+		animation: wordpress-migration-step__note-in 0.5s cubic-bezier( 0.2, 0.7, 0.2, 1 );
+	}
+}
+
+@keyframes wordpress-migration-step__note-in {
+	from {
+		opacity: 0;
+		transform: translateY( 4px );
+	}
+}
+
+.wordpress-migration-progress__bar {
+	display: grid;
+	grid-auto-columns: 1fr;
+	grid-auto-flow: column;
+	gap: 4px;
+}
+
+.wordpress-migration-progress__segment {
+	width: 100%;
+}
+
+.wordpress-migration-progress__track {
+	height: 6px;
+	border-radius: 3px;
+	background: var( --color-neutral-5 );
+}
+
+.wordpress-migration-progress__indicator {
+	color: var( --wp-admin-theme-color );
+}
+
+.wordpress-migration-progress__stages {
+	display: flex;
+	flex-direction: column;
+	gap: 12px;
+	margin: 20px 0 0;
+	padding: 0;
+	list-style: none;
+}
+
+.wordpress-migration-progress__row {
+	display: flex;
+	align-items: baseline;
+	justify-content: space-between;
+	gap: 16px;
+	font-size: $font-size-medium;
+	line-height: 20px;
+	letter-spacing: -0.078px;
+}
+
+.wordpress-migration-progress__label {
+	flex: none;
+	color: var( --wpds-color-foreground-content-neutral, var( --color-text ) );
+}
+
+.wordpress-migration-progress__stage:not( .is-done, .is-current ) .wordpress-migration-progress__label {
+	color: var( --wpds-color-foreground-content-neutral-weak, var( --color-text-subtle ) );
+}
+
+.wordpress-migration-progress__detail {
+	display: flex;
+	align-items: center;
+	gap: 4px;
+	min-width: 0;
+
+	svg {
+		flex: none;
+		color: var( --wpds-color-foreground-content-success-weak, var( --color-success ) );
+	}
+}
+
+.wordpress-migration-progress__message {
+	position: relative;
+	overflow: hidden;
+	max-width: 320px;
+	text-wrap: balance;
+}
+
+.wordpress-migration-progress__message-line {
+	display: block;
+
+	&.is-leaving {
+		display: none;
+	}
+}
+
+@media ( prefers-reduced-motion: no-preference ) {
+	.wordpress-migration-progress__message {
+		transition: height 0.45s cubic-bezier( 0.2, 0.7, 0.2, 1 );
+	}
+
+	.wordpress-migration-progress__message-line.is-entering {
+		animation: wordpress-migration-progress__message-in 0.45s cubic-bezier( 0.2, 0.7, 0.2, 1 );
+	}
+
+	.wordpress-migration-progress__message-line.is-leaving {
+		display: block;
+		position: absolute;
+		inset: 0 0 auto;
+		animation: wordpress-migration-progress__message-out 0.45s cubic-bezier( 0.2, 0.7, 0.2, 1 ) forwards;
+	}
+}
+
+@keyframes wordpress-migration-progress__message-in {
+	from {
+		opacity: 0;
+		transform: translateY( 100% );
+	}
+}
+
+@keyframes wordpress-migration-progress__message-out {
+	to {
+		opacity: 0;
+		transform: translateY( -100% );
+	}
+}
+
+.wordpress-migration-progress__aside {
+	display: flex;
+	flex-direction: column;
+	align-items: flex-end;
+	min-width: 0;
+	color: var( --wpds-color-foreground-content-neutral-weak, var( --color-text-subtle ) );
+	font-size: $font-size-small;
+	line-height: 16px;
+	text-align: end;
+}
+
+.wordpress-migration-help__notice {
+	margin-block-end: 16px;
+}
+
+.wordpress-migration-help__options {
+	margin: 0;
+	padding: 0;
+	border: 1px solid var( --color-border-subtle );
+	border-radius: 2px;
+	list-style: none;
+}
+
+.wordpress-migration-help__option {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: 12px 16px;
+	padding: 16px;
+
+	// On a narrow screen the button drops under its text rather than squeezing it.
+	> div {
+		flex: 1 1 200px;
+	}
+
+	& + & {
+		border-block-start: 1px solid var( --wpds-color-stroke-surface-neutral-weak, var( --color-neutral-0 ) );
+	}
+
+	.components-button {
+		flex: none;
+	}
+}
+
+.wordpress-migration-help__title {
+	margin: 0;
+	font-size: $font-size-medium;
+	font-weight: 600;
+	line-height: 20px;
+	letter-spacing: -0.078px;
+}
+
+.wordpress-migration-help__description {
+	margin: 4px 0 0;
+	color: var( --wpds-color-foreground-content-neutral-weak, var( --color-text-subtle ) );
+	font-size: $font-size-medium;
+	line-height: 20px;
+	letter-spacing: -0.078px;
+}
+
+// Calypso's global styles draw the outline as a fixed shadow, so it doesn't darken on hover with the text.
+.wordpress-migration-help__option,
+.wordpress-migration-step__step-content {
+	.components-button.is-secondary:not( :disabled, [aria-disabled="true"] ) {
+		box-shadow: inset 0 0 0 1px var( --wpds-color-stroke-interactive-brand, var( --wp-admin-theme-color ) );
+
+		&:hover {
+			box-shadow: inset 0 0 0 1px var( --wpds-color-stroke-interactive-brand-active, var( --wp-admin-theme-color-darker-10 ) );
+		}
+	}
+}
+
+.wordpress-migration-step__media {
+	display: grid;
+	width: 100%;
+}
+
+// Stacked in one cell, so the panel is as tall as the tallest and switching never moves it.
+.wordpress-migration-step__media-item {
+	grid-area: 1 / 1;
+	opacity: 0;
+	pointer-events: none;
+
+	&.is-selected {
+		z-index: 1;
+		opacity: 1;
+		pointer-events: auto;
+	}
+
+	// The new one rises gently into place over the old, which stays whole beneath it until it's covered, so nothing
+	// shows through, then settles back out of sight.
+	@media ( prefers-reduced-motion: no-preference ) {
+		transform: scale( 0.985 );
+		transition:
+			opacity 0s linear 0.4s,
+			transform 0s linear 0.4s;
+
+		&.is-selected {
+			transform: none;
+			transition:
+				opacity 0.3s ease-out,
+				transform 0.4s cubic-bezier( 0.2, 0, 0, 1 );
+		}
+	}
+}
+
+.wordpress-migration-step__cursor {
+	display: block;
+	// Presses down from its tip.
+	transform-origin: 0 0;
+
+	svg {
+		position: relative;
+		display: block;
+		width: 100%;
+		filter: drop-shadow( 0 1px 2px color-mix( in srgb, var( --color-neutral-100 ) 30%, transparent ) );
+	}
+
+	// A ripple for each click, from the tip.
+	&::before,
+	&::after {
+		content: "";
+		position: absolute;
+		inset: 0 auto auto 0;
+		width: 300%;
+		aspect-ratio: 1;
+		box-sizing: border-box;
+		// A light ring with a faint edge, so it shows on the buttons and the page alike.
+		border: 2px solid color-mix( in srgb, var( --color-neutral-0 ) 90%, transparent );
+		border-radius: 50%;
+		box-shadow:
+			0 0 0 1px color-mix( in srgb, var( --color-neutral-100 ) 12%, transparent ),
+			inset 0 0 0 1px color-mix( in srgb, var( --color-neutral-100 ) 12%, transparent );
+		opacity: 0;
+		transform: translate( -50%, -50% );
+	}
+}
+
+@keyframes wordpress-migration-step__ripple {
+	from {
+		opacity: 1;
+		transform: translate( -50%, -50% ) scale( 0.2 );
+	}
+
+	to {
+		opacity: 0;
+		transform: translate( -50%, -50% ) scale( 1 );
+	}
+}
+
+.wordpress-migration-connected-preview,
+.wordpress-migration-screen-preview {
+	pointer-events: none;
+	user-select: none;
+}
+
+.wordpress-migration-connected-preview__page,
+.wordpress-migration-screen-preview__page {
+	position: relative;
+	aspect-ratio: 4 / 3;
+	overflow: hidden;
+}
+
+// Laid out at 640 × 480, and scaled from there to the page's size.
+.wordpress-migration-connected-preview__canvas {
+	position: absolute;
+	inset: 0 auto auto 0;
+	display: grid;
+	grid-template-columns: 1fr 1.1fr;
+	width: 640px;
+	height: 480px;
+	padding: 16px;
+	gap: 16px;
+	box-sizing: border-box;
+	transform-origin: 0 0;
+}
+
+// A word per bar, in soft grey, like the illustrated wp-admin in the clips beside it.
+.wordpress-migration-connected-preview__words {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 4px;
+
+	span {
+		height: 4px;
+		border-radius: 2px;
+		background: var( --color-neutral-5 );
+	}
+}
+
+.wordpress-migration-connected-preview__main {
+	position: relative;
+	align-self: stretch;
+	display: flex;
+	flex-direction: column;
+	justify-content: center;
+	gap: 16px;
+	padding-inline: 19px 6px;
+}
+
+.wordpress-migration-connected-preview__logo {
+	position: absolute;
+	inset: 6px auto auto 6px;
+	width: 22px;
+	height: auto;
+	fill: var( --color-neutral-100 );
+}
+
+.wordpress-migration-connected-preview__heading {
+	margin: 0;
+	@include onboarding-font-recoleta;
+	color: var( --color-neutral-100 );
+	font-size: 32px;
+	line-height: 1.15;
+}
+
+.wordpress-migration-connected-preview__text {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+}
+
+.wordpress-migration-connected-preview__button {
+	position: relative;
+	margin-block-start: 16px;
+	padding: 10px;
+	border-radius: 3px;
+	background: var( --wp-admin-theme-color );
+	color: var( --color-text-inverted );
+	font-size: 12px;
+	font-weight: 500;
+	text-align: center;
+}
+
+// Comes to rest on the button, ready to press it.
+.wordpress-migration-connected-preview__cursor {
+	position: absolute;
+	inset: 55% auto auto 58%;
+	width: 17px;
+}
+
+.wordpress-migration-connected-preview__panel {
+	align-self: stretch;
+	display: flex;
+	align-items: center;
+	padding: 24px;
+	border-radius: 8px;
+	background: var( --wp-admin-theme-color );
+}
+
+// A made-up site, so it can't be mistaken for theirs.
+.wordpress-migration-connected-preview__site {
+	flex: 1;
+	border-radius: 4px;
+	overflow: hidden;
+	background: var( --color-surface );
+}
+
+.wordpress-migration-connected-preview__site-bar {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	padding: 6px 8px;
+	border-block-end: 1px solid var( --color-neutral-5 );
+
+	.site-window__dots {
+		width: 5px;
+		height: 5px;
+		box-shadow:
+			9px 0 0 var( --color-neutral-5 ),
+			18px 0 0 var( --color-neutral-5 );
+		margin-inline-end: 18px;
+	}
+}
+
+.wordpress-migration-connected-preview__site-address {
+	flex: 1;
+	padding: 4px 8px;
+	border-radius: 8px;
+	background: var( --color-neutral-0 );
+
+	.wordpress-migration-connected-preview__words span {
+		height: 3px;
+	}
+}
+
+.wordpress-migration-connected-preview__site-page {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+	padding: 12px 16px 16px;
+}
+
+.wordpress-migration-connected-preview__site-nav {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	margin-block-end: 8px;
+}
+
+.wordpress-migration-connected-preview__site-mark {
+	width: 12px;
+	height: 12px;
+	border-radius: 50%;
+	background: var( --color-neutral-20 );
+}
+
+.wordpress-migration-connected-preview__site-title {
+	width: 80%;
+	height: 8px;
+	border-radius: 4px;
+	background: var( --color-neutral-20 );
+
+	&.is-short {
+		width: 50%;
+	}
+}
+
+.wordpress-migration-connected-preview__site-image {
+	height: 72px;
+	margin-block: 4px;
+	border-radius: 3px;
+	background: var( --studio-blue-5 );
+}
+
+@keyframes wordpress-migration-connected-preview__press {
+	50% {
+		background: var( --wp-admin-theme-color-darker-20 );
+	}
+}
+
+@keyframes wordpress-migration-connected-preview__cursor {
+	0% {
+		opacity: 0;
+		transform: translate( 38px, 58px );
+	}
+
+	47.83%,
+	80.43% {
+		opacity: 1;
+		transform: none;
+	}
+
+	86.96% {
+		transform: scale( 0.85 );
+	}
+
+	93.48%,
+	100% {
+		transform: none;
+	}
+}
+
+.wordpress-migration-screen-preview__page {
+	display: grid;
+}
+
+.wordpress-migration-screen-preview__screen {
+	grid-area: 1 / 1;
+	display: block;
+	width: 100%;
+	height: 100%;
+}
+
+// Rests on what it last clicked; with motion, it comes in to click it.
+.wordpress-migration-screen-preview__cursor {
+	position: absolute;
+	left: calc( var( --to-x ) * 1% );
+	top: calc( var( --to-y ) * 1% );
+	width: 2.6%;
+}
+
+// Plays each time its step is selected, unless the tour came back to it, where it's already been seen. Every click
+// keeps the same beat: 1.1s to get there, a pause over it, then 0.15s down and 0.15s up, and the step ends right
+// after, so the next one follows the click. More time goes in the pause, never after the click.
+// A cursor carried on from the last step's waits for its picture to fade in first.
+@media ( prefers-reduced-motion: no-preference ) {
+	.wordpress-migration-step__media:not( .is-still ) .is-selected {
+		.wordpress-migration-connected-preview__cursor {
+			animation: wordpress-migration-connected-preview__cursor 2.3s cubic-bezier( 0.4, 0, 0.2, 1 ) both;
+
+			&::before {
+				animation: wordpress-migration-step__ripple 0.5s ease-out 1.85s forwards;
+			}
+		}
+
+		// Pressed as the cursor clicks it.
+		.wordpress-migration-connected-preview__button {
+			animation: wordpress-migration-connected-preview__press 0.3s linear 1.85s both;
+		}
+
+		.wordpress-migration-screen-preview__cursor {
+			animation: wordpress-migration-screen-preview__click 2.3s cubic-bezier( 0.4, 0, 0.2, 1 ) var( --enter-delay, 0s ) both;
+
+			&::before {
+				animation: wordpress-migration-step__ripple 0.5s ease-out calc( 1.85s + var( --enter-delay, 0s ) ) forwards;
+			}
+		}
+
+		.has-two-screens {
+			.wordpress-migration-screen-preview__cursor {
+				animation-name: wordpress-migration-screen-preview__click-twice;
+				animation-duration: 4s;
+
+				&::before {
+					animation-delay: calc( 1.5s + var( --enter-delay, 0s ) );
+				}
+
+				&::after {
+					animation: wordpress-migration-step__ripple 0.5s ease-out calc( 3.55s + var( --enter-delay, 0s ) ) forwards;
+				}
+			}
+
+			// Straight after the first click.
+			.wordpress-migration-screen-preview__screen + .wordpress-migration-screen-preview__screen {
+				animation: wordpress-migration-screen-preview__next 0.3s ease-in-out calc( 1.85s + var( --enter-delay, 0s ) ) both;
+			}
+		}
+
+		.is-in-place .wordpress-migration-screen-preview__cursor {
+			animation-name: wordpress-migration-screen-preview__click-again;
+			animation-duration: 3.4s;
+
+			&::after {
+				animation-delay: calc( 2.95s + var( --enter-delay, 0s ) );
+			}
+		}
+	}
+}
+
+// Comes in from outside, or from where the last step's cursor stopped.
+@keyframes wordpress-migration-screen-preview__click {
+	0% {
+		opacity: var( --enter-opacity, 0 );
+		left: var( --enter-left, calc( ( var( --to-x ) + 8 ) * 1% ) );
+		top: var( --enter-top, calc( ( var( --to-y ) + 14 ) * 1% ) );
+	}
+
+	47.83%,
+	80.43% {
+		opacity: 1;
+		left: calc( var( --to-x ) * 1% );
+		top: calc( var( --to-y ) * 1% );
+		transform: none;
+	}
+
+	86.96% {
+		transform: scale( 0.85 );
+	}
+
+	93.48%,
+	100% {
+		transform: none;
+	}
+}
+
+// Clicks, waits for what that leads to, then moves on to click again.
+@keyframes wordpress-migration-screen-preview__click-twice {
+	0% {
+		opacity: var( --enter-opacity, 0 );
+		left: var( --enter-left, calc( ( var( --from-x ) + 8 ) * 1% ) );
+		top: var( --enter-top, calc( ( var( --from-y ) + 14 ) * 1% ) );
+	}
+
+	27.5%,
+	37.5% {
+		opacity: 1;
+		left: calc( var( --from-x ) * 1% );
+		top: calc( var( --from-y ) * 1% );
+		transform: none;
+	}
+
+	41.25% {
+		transform: scale( 0.85 );
+	}
+
+	45%,
+	57.5% {
+		left: calc( var( --from-x ) * 1% );
+		top: calc( var( --from-y ) * 1% );
+		transform: none;
+	}
+
+	77.5%,
+	88.75% {
+		left: calc( var( --to-x ) * 1% );
+		top: calc( var( --to-y ) * 1% );
+		transform: none;
+	}
+
+	92.5% {
+		transform: scale( 0.85 );
+	}
+
+	96.25%,
+	100% {
+		transform: none;
+	}
+}
+
+// Clicks, and once what that leads to is up, clicks again where it is.
+@keyframes wordpress-migration-screen-preview__click-again {
+	0% {
+		opacity: var( --enter-opacity, 0 );
+		left: var( --enter-left, calc( ( var( --to-x ) + 8 ) * 1% ) );
+		top: var( --enter-top, calc( ( var( --to-y ) + 14 ) * 1% ) );
+	}
+
+	32.35%,
+	44.12% {
+		opacity: 1;
+		left: calc( var( --to-x ) * 1% );
+		top: calc( var( --to-y ) * 1% );
+		transform: none;
+	}
+
+	48.53% {
+		transform: scale( 0.85 );
+	}
+
+	52.94%,
+	86.76% {
+		transform: none;
+	}
+
+	91.18% {
+		transform: scale( 0.85 );
+	}
+
+	95.59%,
+	100% {
+		transform: none;
+	}
+}
+
+// What the first click leads to.
+@keyframes wordpress-migration-screen-preview__next {
+	from {
+		opacity: 0;
+	}
+}

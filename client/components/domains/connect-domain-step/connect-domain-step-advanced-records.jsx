@@ -2,11 +2,10 @@ import { Button } from '@automattic/components';
 import { isSubdomain } from '@automattic/domain-search';
 import { useI18n } from '@wordpress/react-i18n';
 import clsx from 'clsx';
-import PropTypes from 'prop-types';
 import ConnectDomainStepClipboardButton from './connect-domain-step-clipboard-button';
 import ConnectDomainStepVerificationNotice from './connect-domain-step-verification-error-notice';
 import ConnectDomainStepWrapper from './connect-domain-step-wrapper';
-import { modeType, stepSlug, stepsHeading } from './constants';
+import { stepsHeading } from './constants';
 
 import './style.scss';
 
@@ -195,16 +194,3 @@ export default function ConnectDomainStepAdvancedRecords( {
 		/>
 	);
 }
-
-ConnectDomainStepAdvancedRecords.propTypes = {
-	className: PropTypes.string.isRequired,
-	pageSlug: PropTypes.oneOf( Object.values( stepSlug ) ).isRequired,
-	domain: PropTypes.string.isRequired,
-	domainSetupInfo: PropTypes.object.isRequired,
-	mode: PropTypes.oneOf( Object.values( modeType ) ).isRequired,
-	onVerifyConnection: PropTypes.func.isRequired,
-	progressStepList: PropTypes.object.isRequired,
-	showErrors: PropTypes.bool.isRequired,
-	verificationInProgress: PropTypes.bool,
-	verificationStatus: PropTypes.object.isRequired,
-};

@@ -1,7 +1,6 @@
 import { Button, Spinner } from '@automattic/components';
 import { Modal } from '@wordpress/components';
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { Component } from 'react';
 import { connect } from 'react-redux';
 import { emailFormEventEmitter } from 'calypso/me/account/account-email-field';
@@ -181,14 +180,6 @@ class VerifyEmailDialog extends Component {
 		);
 	}
 }
-
-VerifyEmailDialog.propTypes = {
-	onClose: PropTypes.func,
-	translate: PropTypes.func,
-	// connected props:
-	email: PropTypes.string,
-	emailVerificationStatus: PropTypes.string,
-};
 
 VerifyEmailDialog.defaultProps = {
 	onClose: noop,

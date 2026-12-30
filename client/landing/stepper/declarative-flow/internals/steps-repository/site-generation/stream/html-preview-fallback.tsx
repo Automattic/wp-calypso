@@ -1,6 +1,8 @@
 import { __, sprintf } from '@wordpress/i18n';
-import { useMemo } from 'react';
+import { useMemo, useRef } from 'react';
 import { htmlPreviewDocument, preparePreviewDocument } from './html-preview-document';
+import { humanizeRoute, isStarterPageRoute } from './preview-routes';
+import { keepsPagesInFinish } from './types';
 import { useBuildHtmlPreview } from './use-build-html-preview';
 import type { StreamPreview } from './reducer';
 import type { BuildWowStreamView } from './use-build-wow-stream';
@@ -18,13 +20,20 @@ function FallbackPage( {
 	title: string;
 	primary?: boolean;
 } ) {
-	const { html, assets, failed } = useBuildHtmlPreview( reference, stream );
-	const srcDoc = useMemo( () => {
+	const isDraft = stream.info.graph === 'starter' && ! reference?.ready;
+	const { html, assets, failed } = useBuildHtmlPreview( isDraft ? undefined : reference, stream );
+	const current = useMemo( () => {
 		if ( html === null || ! preparePreviewDocument( html, assets )?.meaningful ) {
 			return null;
 		}
 		return htmlPreviewDocument( html, assets );
 	}, [ html, assets ] );
+	// A starter's next document loads while the one before it stays in place.
+	const last = useRef< string | null >( null );
+	if ( html !== null ) {
+		last.current = current;
+	}
+	const srcDoc = html === null ? last.current : current;
 
 	if ( ! primary && srcDoc === null ) {
 		return null;
@@ -68,13 +77,22 @@ export function BuildHtmlPreviewFallback( { stream }: { stream: BuildWowStreamVi
 				titles.set( `/${ slug }/`, page.title );
 			}
 		}
+		if ( stream.info.graph === 'starter' ) {
+			for ( const { route } of Object.values( stream.state.previews ) ) {
+				if ( isStarterPageRoute( route ) ) {
+					titles.set( route, humanizeRoute( route ) );
+				}
+			}
+		}
 		return Object.values( stream.state.previews )
 			.filter( ( reference ) => reference.route !== '/' && titles.has( reference.route ) )
 			.slice( 0, 23 )
 			.map( ( reference ) => ( { reference, title: titles.get( reference.route )! } ) );
-	}, [ stream.state.plan?.pages, stream.state.previews ] );
+	}, [ stream.info.graph, stream.state.plan?.pages, stream.state.previews ] );
 	const identity = `${ stream.info.blogId }:${ stream.info.runId }:${ stream.state.attempt }`;
 	const homepage = stream.state.previews[ '/' ];
+	const epochKey = ( epoch = '' ) =>
+		keepsPagesInFinish( stream.info ) ? epoch.replace( /:0$/, ':1' ) : epoch;
 
 	return (
 		<div className="site-generation-preview-fallback" aria-label={ __( 'Static site preview' ) }>
@@ -83,7 +101,7 @@ export function BuildHtmlPreviewFallback( { stream }: { stream: BuildWowStreamVi
 			</p>
 			<div className="site-generation-preview-fallback__pages">
 				<FallbackPage
-					key={ `${ identity }:/:${ homepage?.epoch ?? '' }` }
+					key={ `${ identity }:/:${ epochKey( homepage?.epoch ) }` }
 					primary
 					reference={ homepage }
 					stream={ stream }
@@ -91,7 +109,7 @@ export function BuildHtmlPreviewFallback( { stream }: { stream: BuildWowStreamVi
 				/>
 				{ pages.map( ( page ) => (
 					<FallbackPage
-						key={ `${ identity }:${ page.reference.route }:${ page.reference.epoch }` }
+						key={ `${ identity }:${ page.reference.route }:${ epochKey( page.reference.epoch ) }` }
 						{ ...page }
 						stream={ stream }
 					/>

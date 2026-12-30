@@ -23,6 +23,7 @@ import { browserLocation } from '@automattic/calypso-url';
 import { Plans } from '@automattic/data-stores';
 import { act, cleanup, fireEvent, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import nock from 'nock';
 import { vi } from 'vitest';
 import {
 	BLACK_FRIDAY_2026_COUPON,
@@ -739,6 +740,63 @@ describe( 'PlansFeaturesMain', () => {
 			stubLocation( '?cancel_to=%2Fplans' );
 			await open();
 			expect( browserLocation.assign ).toHaveBeenLastCalledWith( `${ path }?cancel_to=%2Fplans` );
+		} );
+	} );
+
+	describe( 'when the grid is filtered by a feature', () => {
+		const featureProps = {
+			hidePlansFeatureComparison: true,
+			intent: 'plans-upgrade',
+			selectedFeature: 'videopress',
+			siteId: 123,
+		};
+		const mockFeatures = ( status, body ) =>
+			nock( 'https://public-api.wordpress.com' )
+				.get( '/rest/v1.1/sites/123/features' )
+				.query( true )
+				.reply( status, body );
+		const message = 'We couldn’t load the plans that include this feature.';
+
+		beforeEach( () => {
+			Plans.useCurrentPlan.mockImplementation( () => ( { planSlug: PLAN_PERSONAL_MONTHLY } ) );
+		} );
+		afterEach( () => {
+			nock.cleanAll();
+			Plans.useCurrentPlan.mockReset();
+		} );
+
+		test( 'shows only the plans with the feature', async () => {
+			mockFeatures( 200, { active: [], available: { videopress: [ PLAN_BUSINESS ] } } );
+			renderWithProvider( <PlansFeaturesMain { ...featureProps } /> );
+			expect( await screen.findByTestId( 'visible-plans' ) ).toHaveTextContent(
+				JSON.stringify( [ PLAN_BUSINESS ] )
+			);
+			expect( screen.queryByText( message ) ).not.toBeInTheDocument();
+		} );
+
+		test( 'offers a retry instead of plans when the request fails', async () => {
+			mockFeatures( 500, {} );
+			mockFeatures( 500, {} );
+			renderWithProvider( <PlansFeaturesMain { ...featureProps } /> );
+			expect( await screen.findByText( message, {}, { timeout: 4000 } ) ).toBeVisible();
+			expect( screen.queryByTestId( 'visible-plans' ) ).not.toBeInTheDocument();
+
+			mockFeatures( 200, { active: [], available: { videopress: [ PLAN_BUSINESS ] } } );
+			await userEvent.click( screen.getByRole( 'button', { name: 'Try again' } ) );
+			expect( await screen.findByTestId( 'visible-plans' ) ).toHaveTextContent(
+				JSON.stringify( [ PLAN_BUSINESS ] )
+			);
+		} );
+
+		test( 'offers every plan on request when no plan lists the feature', async () => {
+			mockFeatures( 200, { active: [], available: {} } );
+			renderWithProvider( <PlansFeaturesMain { ...featureProps } /> );
+			expect( await screen.findByText( message ) ).toBeVisible();
+			expect( screen.queryByRole( 'button', { name: 'Try again' } ) ).not.toBeInTheDocument();
+
+			await userEvent.click( screen.getByRole( 'button', { name: 'View all plans' } ) );
+			expect( screen.getByTestId( 'visible-plans' ) ).toHaveTextContent( PLAN_PERSONAL );
+			expect( screen.getByTestId( 'visible-plans' ) ).toHaveTextContent( PLAN_BUSINESS );
 		} );
 	} );
 } );

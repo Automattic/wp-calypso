@@ -1,8 +1,6 @@
 import { Gridicon } from '@automattic/components';
 import { useTranslate } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { connect } from 'react-redux';
-import TranslatableString from 'calypso/components/translatable/proptype';
 import { setLayoutFocus } from 'calypso/state/ui/layout-focus/actions';
 import { getSelectedSite } from 'calypso/state/ui/selectors';
 
@@ -31,11 +29,6 @@ function SidebarNavigation( { sectionTitle, site, toggleSidebar } ) {
 		/* eslint-enable wpcalypso/jsx-classname-namespace */
 	);
 }
-
-SidebarNavigation.propTypes = {
-	sectionTitle: TranslatableString,
-	toggleSidebar: PropTypes.func.isRequired,
-};
 
 export default connect(
 	( state ) => ( {

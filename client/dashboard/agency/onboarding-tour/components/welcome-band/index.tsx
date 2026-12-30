@@ -1,10 +1,6 @@
 import { userPreferenceOptimisticMutation, userPreferenceQuery } from '@automattic/api-queries';
 import { useMutation, useQuery } from '@tanstack/react-query';
-import {
-	Button,
-	__experimentalHeading as Heading,
-	__experimentalVStack as VStack,
-} from '@wordpress/components';
+import { Button, __experimentalHeading as Heading } from '@wordpress/components';
 import { createInterpolateElement } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
 import { close } from '@wordpress/icons';
@@ -61,7 +57,6 @@ export function useWelcomeBandVisibility(
 type StepId = 'call' | 'referrals' | 'woopayments';
 
 // The muted grey that still reads on the blue field; the components' muted grey is under AA there.
-const MUTED_ON_FIELD = 'var( --a4a-welcome-band-muted )';
 
 interface WelcomeBandProps {
 	/** Under review, referring and WooPayments unlock on activation. */
@@ -196,7 +191,7 @@ export default function WelcomeBand( {
 									: __( 'Your account is ready' ) }
 							</Heading>
 							{ isPending && (
-								<Text variant="muted" lineHeight="20px">
+								<Text tone="muted">
 									{ createInterpolateElement(
 										__(
 											'<strong>We’re reviewing your account</strong>, and <strong>you can book your advisor call now</strong>. Most are approved within one business day.'
@@ -205,7 +200,7 @@ export default function WelcomeBand( {
 									) }
 								</Text>
 							) }
-							<Text lineHeight="20px">
+							<Text>
 								<Button
 									variant="link"
 									onClick={ () => {
@@ -231,7 +226,7 @@ export default function WelcomeBand( {
 									{ index + 1 }
 								</span>
 								<div className="a4a-welcome-band-text">
-									<VStack spacing={ 0.5 }>
+									<Stack direction="column" gap="xs" justify="center">
 										<Heading
 											className="a4a-welcome-band-title"
 											level={ 3 }
@@ -241,14 +236,12 @@ export default function WelcomeBand( {
 										>
 											{ step.title }
 										</Heading>
-										<Text size={ 13 } lineHeight="18px" color={ MUTED_ON_FIELD }>
-											{ step.description }
-										</Text>
-									</VStack>
+										<Text className="a4a-welcome-band-muted">{ step.description }</Text>
+									</Stack>
 								</div>
 								<div className="a4a-welcome-band-action">
 									{ step.isLocked ? (
-										<Text size={ 12 } lineHeight="16px" color={ MUTED_ON_FIELD }>
+										<Text variant="body-sm" className="a4a-welcome-band-muted">
 											{ __( 'Unlocks when your account is approved' ) }
 										</Text>
 									) : (

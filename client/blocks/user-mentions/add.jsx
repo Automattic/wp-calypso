@@ -21,7 +21,6 @@ export default ( WrappedComponent ) =>
 		static displayName = `withUserMentions( ${
 			WrappedComponent.displayName || WrappedComponent.name
 		} )`;
-		static propTypes = {};
 
 		state = {
 			showPopover: false,

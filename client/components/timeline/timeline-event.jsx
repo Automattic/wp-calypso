@@ -1,26 +1,9 @@
 import { Button, CompactCard, Gridicon } from '@automattic/components';
 import clsx from 'clsx';
-import PropTypes from 'prop-types';
 import { PureComponent } from 'react';
 import { withLocalizedMoment } from 'calypso/components/localized-moment';
 
 class TimelineEvent extends PureComponent {
-	static propTypes = {
-		className: PropTypes.string,
-		actionIsBusy: PropTypes.bool,
-		actionIsDisabled: PropTypes.bool,
-		actionIsPrimary: PropTypes.bool,
-		actionIsScary: PropTypes.bool,
-		actionLabel: PropTypes.string,
-		date: PropTypes.instanceOf( Date ),
-		dateFormat: PropTypes.string,
-		detail: PropTypes.string,
-		disabled: PropTypes.bool,
-		icon: PropTypes.string.isRequired,
-		iconBackground: PropTypes.string,
-		onActionClick: PropTypes.func,
-	};
-
 	static defaultProps = {
 		actionIsPrimary: false,
 		dateFormat: 'DD MMMM YYYY',

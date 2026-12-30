@@ -1,12 +1,15 @@
 import { SVG, Path } from '@wordpress/primitives';
 
+// Based on Lucide calendar-check (ISC License, https://lucide.dev),
+// as in the approved add-ons mockup.
 const woocommerceBookings = (
 	<SVG width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
 		<Path
-			fillRule="evenodd"
-			clipRule="evenodd"
-			d="M19 5h-1.5V3.5H16V5H8V3.5H6.5V5H5c-1.1 0-2 .9-2 2v11c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm.5 13c0 .3-.2.5-.5.5H5c-.3 0-.5-.2-.5-.5V9.5h15V18z"
-			fill="#3858E9"
+			d="M8 2v3M16 2v3M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zM3 9h18M9 15l2 2 4-4"
+			stroke="#3858E9"
+			strokeWidth="2"
+			strokeLinecap="round"
+			strokeLinejoin="round"
 		/>
 	</SVG>
 );

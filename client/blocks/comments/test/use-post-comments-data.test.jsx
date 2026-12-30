@@ -48,6 +48,32 @@ describe( 'usePostCommentsData', () => {
 		nock.cleanAll();
 	} );
 
+	it.each( [ true, false ] )(
+		'keeps orphan replies visible only in preview=%s',
+		async ( preview ) => {
+			const comments = Array.from( { length: 5 }, ( _, index ) => ( {
+				ID: index + 2,
+				content: 'Reply',
+				date: `2026-05-0${ index + 1 }T00:00:00Z`,
+				parent: { ID: 1 },
+				author: { ID: 10 },
+				status: 'approved',
+			} ) );
+			const request = nock( BASE )
+				.get( '/rest/v1.1/sites/123/posts/456/replies' )
+				.query( ( query ) => query.number === ( preview ? '5' : '50' ) )
+				.reply( 200, { comments, found: 10 } );
+			const { result } = renderHook(
+				() => usePostCommentsData( { post, preview, initialSize: 5, commentsFilter: 'approved' } ),
+				{ wrapper }
+			);
+			await waitFor( () => expect( result.current.comments ).toHaveLength( 5 ) );
+			expect( result.current.commentsTree.children ).toEqual( preview ? [ 2, 3, 4, 5, 6 ] : [] );
+			expect( result.current.commentsTree[ 6 ].data.parent ).toEqual( { ID: 1 } );
+			expect( request.isDone() ).toBe( true );
+		}
+	);
+
 	it( 'returns composed post comments data for the comments component', async () => {
 		nock( BASE )
 			.get( '/rest/v1.1/sites/123/posts/456/replies' )

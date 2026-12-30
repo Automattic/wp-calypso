@@ -1,5 +1,4 @@
 import i18n, { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { Component } from 'react';
 import { connect } from 'react-redux';
 import EmptyContent from 'calypso/components/empty-content';
@@ -38,10 +37,6 @@ class FeedError extends Component {
 		/* eslint-enable wpcalypso/jsx-classname-namespace */
 	}
 }
-
-FeedError.propTypes = {
-	sidebarTitle: PropTypes.string,
-};
 
 export default connect( null, {
 	recordReaderTracksEvent,

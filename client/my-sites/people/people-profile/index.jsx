@@ -1,7 +1,6 @@
 import page from '@automattic/calypso-router';
 import clsx from 'clsx';
 import { useTranslate } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { useSelector } from 'react-redux';
 import Gravatar from 'calypso/components/gravatar';
 import InfoPopover from 'calypso/components/info-popover';
@@ -342,13 +341,6 @@ const PeopleProfile = ( { siteId, type, user, invite, showDate, showRole = true 
 			</div>
 		</div>
 	);
-};
-
-PeopleProfile.propType = {
-	siteId: PropTypes.number.isRequired,
-	user: PropTypes.object,
-	type: PropTypes.string,
-	invite: PropTypes.object,
 };
 
 export default PeopleProfile;

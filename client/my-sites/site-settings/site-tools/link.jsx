@@ -1,6 +1,5 @@
 import { CompactCard } from '@automattic/components';
 import clsx from 'clsx';
-import PropTypes from 'prop-types';
 
 const SiteToolsLink = ( { description, href, isWarning, onClick, title } ) => {
 	const titleClasses = clsx( 'site-tools__section-title', {
@@ -15,14 +14,6 @@ const SiteToolsLink = ( { description, href, isWarning, onClick, title } ) => {
 			</div>
 		</CompactCard>
 	);
-};
-
-SiteToolsLink.propTypes = {
-	description: PropTypes.string,
-	href: PropTypes.string.isRequired,
-	isWarning: PropTypes.bool,
-	onClick: PropTypes.func,
-	title: PropTypes.string,
 };
 
 export default SiteToolsLink;

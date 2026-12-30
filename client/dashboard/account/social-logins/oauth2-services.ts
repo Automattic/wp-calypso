@@ -1,4 +1,4 @@
-export type OAuth2Service = 'claude' | 'github' | 'paypal';
+export type OAuth2Service = 'chatgpt' | 'claude' | 'github' | 'paypal';
 
 type OAuth2ServiceConfig = {
 	label: string;
@@ -9,6 +9,10 @@ type OAuth2ServiceConfig = {
 };
 
 export const OAUTH2_SERVICES: Record< OAuth2Service, OAuth2ServiceConfig > = {
+	chatgpt: {
+		label: 'ChatGPT',
+		startUrl: 'https://public-api.wordpress.com/wpcom/v2/social-oidc/chatgpt/app-authorize',
+	},
 	claude: {
 		label: 'Claude',
 		startUrl: 'https://public-api.wordpress.com/wpcom/v2/social-oidc/claude/app-authorize',

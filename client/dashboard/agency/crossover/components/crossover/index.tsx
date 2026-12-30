@@ -123,9 +123,7 @@ function CrossoverModal( {
 						className="a4a-crossover-product"
 					>
 						<ProductMark src={ agenciesMark } />
-						<Text size={ 12 } lineHeight="16px">
-							{ __( 'Automattic for Agencies' ) }
-						</Text>
+						<Text variant="body-sm">{ __( 'Automattic for Agencies' ) }</Text>
 					</Stack>
 					<CrossoverArc />
 					<Stack
@@ -136,9 +134,7 @@ function CrossoverModal( {
 						className="a4a-crossover-product"
 					>
 						<ProductMark src={ destination.mark } />
-						<Text size={ 12 } lineHeight="16px">
-							{ destination.product }
-						</Text>
+						<Text variant="body-sm">{ destination.product }</Text>
 					</Stack>
 				</Stack>
 				<Stack direction="column" gap="xl" className="a4a-crossover-content">

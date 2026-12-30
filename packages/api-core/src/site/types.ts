@@ -58,12 +58,14 @@ export interface SiteOptions {
 		recovery_mode_email_last_sent?: number;
 		recovery_session_entered_at?: number;
 		recovery_session_exited_at?: number;
+		recovery_mode_resolved_at?: number;
 		recovery_session_errors?: JetpackRecoverySessionError[];
 	} | null;
 	jetpack_sso_require_two_step?: boolean;
 	jetpack_version?: string;
 	migration_source_site_domain?: string;
 	p2_hub_blog_id?: number;
+	php_version?: string;
 	site_creation_flow?: string;
 	site_intent?: string;
 	software_version: string;
@@ -125,6 +127,8 @@ export interface Site {
 		status_v2?: 'pending' | 'started' | 'in_progress' | 'completed';
 		source_domain?: string;
 		completed_at?: number | null; // Unix timestamp (seconds)
+		/** Whether the owner can connect `source_domain`, unlike a builder's free address (name.wixsite.com). */
+		source_domain_connectable?: boolean;
 		migration_status?: string;
 		in_progress: boolean;
 		is_complete: boolean;

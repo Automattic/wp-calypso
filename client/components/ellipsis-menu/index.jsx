@@ -3,7 +3,6 @@ import { Icon } from '@wordpress/components';
 import { moreVertical } from '@wordpress/icons';
 import clsx from 'clsx';
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { createRef, Component } from 'react';
 import PopoverMenu from 'calypso/components/popover-menu';
 
@@ -12,17 +11,6 @@ import './style.scss';
 const noop = () => {};
 
 class EllipsisMenu extends Component {
-	static propTypes = {
-		translate: PropTypes.func,
-		toggleTitle: PropTypes.string,
-		position: PropTypes.string,
-		disabled: PropTypes.bool,
-		onClick: PropTypes.func,
-		onToggle: PropTypes.func,
-		popoverClassName: PropTypes.string,
-		icon: PropTypes.element,
-	};
-
 	static defaultProps = {
 		onClick: noop,
 		onToggle: noop,

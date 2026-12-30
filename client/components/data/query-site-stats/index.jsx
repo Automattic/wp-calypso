@@ -1,5 +1,4 @@
 import isShallowEqual from '@wordpress/is-shallow-equal';
-import PropTypes from 'prop-types';
 import { Component } from 'react';
 import { connect } from 'react-redux';
 import {
@@ -72,16 +71,6 @@ class QuerySiteStats extends Component {
 		return null;
 	}
 }
-
-QuerySiteStats.propTypes = {
-	siteId: PropTypes.number.isRequired,
-	statType: PropTypes.string.isRequired,
-	query: PropTypes.object,
-	requesting: PropTypes.bool.isRequired,
-	requestSiteStats: PropTypes.func.isRequired,
-	requestAllSiteStats: PropTypes.func.isRequired,
-	heartbeat: PropTypes.number,
-};
 
 QuerySiteStats.defaultProps = {
 	query: {},

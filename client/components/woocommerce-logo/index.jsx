@@ -1,5 +1,3 @@
-import PropTypes from 'prop-types';
-
 import './style.scss';
 
 function WooCommerceLogo( { className = 'woo-logo', size = 72 } ) {
@@ -46,10 +44,5 @@ function WooCommerceLogo( { className = 'woo-logo', size = 72 } ) {
 		</svg>
 	);
 }
-
-WooCommerceLogo.propTypes = {
-	className: PropTypes.string,
-	size: PropTypes.number,
-};
 
 export default WooCommerceLogo;

@@ -1,7 +1,6 @@
 import { Card } from '@automattic/components';
 import { Button } from '@wordpress/components';
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { Component, Fragment } from 'react';
 import { connect } from 'react-redux';
 import getGravatarOAuth2Flow from 'calypso/lib/get-gravatar-oauth2-flow';
@@ -15,18 +14,6 @@ import { getCurrentOAuth2Client } from 'calypso/state/oauth2-clients/ui/selector
 import './two-factor-actions.scss';
 
 class TwoFactorActions extends Component {
-	static propTypes = {
-		oauth2Client: PropTypes.object.isRequired,
-		isAuthenticatorSupported: PropTypes.bool.isRequired,
-		isSecurityKeySupported: PropTypes.bool.isRequired,
-		isSmsSupported: PropTypes.bool.isRequired,
-		recordTracksEvent: PropTypes.func.isRequired,
-		sendSmsCode: PropTypes.func.isRequired,
-		switchTwoFactorAuthType: PropTypes.func.isRequired,
-		translate: PropTypes.func.isRequired,
-		twoFactorAuthType: PropTypes.string.isRequired,
-	};
-
 	sendSmsCode = ( event ) => {
 		event.preventDefault();
 

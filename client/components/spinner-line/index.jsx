@@ -1,5 +1,4 @@
 import clsx from 'clsx';
-import PropTypes from 'prop-types';
 import { PureComponent } from 'react';
 
 import './style.scss';
@@ -11,7 +10,3 @@ export default class SpinnerLine extends PureComponent {
 		return <hr className={ classes } />;
 	}
 }
-
-SpinnerLine.propTypes = {
-	className: PropTypes.string,
-};

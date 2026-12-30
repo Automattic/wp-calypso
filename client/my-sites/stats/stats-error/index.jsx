@@ -1,17 +1,11 @@
 import clsx from 'clsx';
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { PureComponent } from 'react';
 
 import './style.scss';
 
 class StatsError extends PureComponent {
 	static displayName = 'StatsError';
-
-	static propTypes = {
-		message: PropTypes.string,
-		className: PropTypes.string,
-	};
 
 	render() {
 		const { children, className, message, translate } = this.props;

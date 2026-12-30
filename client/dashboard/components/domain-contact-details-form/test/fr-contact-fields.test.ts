@@ -291,6 +291,16 @@ describe( 'validateFrOrganization', () => {
 		).toBeNull();
 	} );
 
+	test( 'requires an organization name on an organization registrant', () => {
+		expect(
+			validateFrOrganization( {
+				optOutTransferLock: false,
+				organization: ' ',
+				extra: { fr: { registrantType: 'organization' } },
+			} )
+		).toEqual( expect.any( String ) );
+	} );
+
 	test( 'accepts an organization name while no registrant type is selected', () => {
 		expect(
 			validateFrOrganization( {

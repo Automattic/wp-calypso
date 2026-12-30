@@ -1,6 +1,5 @@
 import { sprintf } from '@wordpress/i18n';
 import { translate } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { PureComponent } from 'react';
 import Gravatar from 'calypso/components/gravatar';
 import JetpackLogo from 'calypso/components/jetpack-logo';
@@ -78,17 +77,6 @@ const MULTIPLE_ACTORS = (
 );
 
 export default class ActivityActor extends PureComponent {
-	static propTypes = {
-		actor: PropTypes.shape( {
-			actorAvatarUrl: PropTypes.string,
-			actorName: PropTypes.string,
-			actorRole: PropTypes.string,
-			actorType: PropTypes.string,
-			actorIsMcpAgent: PropTypes.bool,
-			actorMcpClient: PropTypes.string,
-		} ),
-	};
-
 	render() {
 		const { actorAvatarUrl, actorName, actorRole, actorType, actorIsMcpAgent, actorMcpClient } =
 			this.props;

@@ -1,7 +1,7 @@
-import { __experimentalText as Text } from '@wordpress/components';
 import { Stack } from '@wordpress/ui';
 import clsx from 'clsx';
 import { ButtonStack } from '../button-stack';
+import { Text } from '../text';
 import type { SectionHeaderProps } from './types';
 import type { JSX } from 'react';
 import './style.scss';
@@ -51,7 +51,7 @@ export const SectionHeader = ( {
 							{ title }
 						</HeadingTag>
 						{ description && (
-							<Text variant="muted" className="dashboard-section-header__description">
+							<Text tone="muted" className="dashboard-section-header__description">
 								{ description }
 							</Text>
 						) }

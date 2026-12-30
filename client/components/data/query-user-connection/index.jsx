@@ -1,4 +1,3 @@
-import PropTypes from 'prop-types';
 import { useEffect, useRef } from 'react';
 import { useDispatch } from 'react-redux';
 import { isUserConnected } from 'calypso/state/jetpack-connect/actions';
@@ -20,10 +19,5 @@ function QueryUserConnection( { siteId, siteIsOnSitesList = false } ) {
 
 	return null;
 }
-
-QueryUserConnection.propTypes = {
-	siteId: PropTypes.number,
-	siteIsOnSitesList: PropTypes.bool,
-};
 
 export default QueryUserConnection;

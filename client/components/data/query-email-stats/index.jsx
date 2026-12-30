@@ -1,4 +1,3 @@
-import PropTypes from 'prop-types';
 import { useEffect } from 'react';
 import { useDispatch } from 'react-redux';
 import { requestSitePost } from 'calypso/state/posts/actions';
@@ -37,16 +36,5 @@ function QueryEmailStats( { siteId, postId, period, date, quantity, hasValidDate
 
 	return null;
 }
-
-QueryEmailStats.propTypes = {
-	siteId: PropTypes.number,
-	postId: PropTypes.number,
-	period: PropTypes.string,
-	statType: PropTypes.string,
-	date: PropTypes.string,
-	quantity: PropTypes.number,
-	hasValidDate: PropTypes.bool,
-	isRequesting: PropTypes.bool,
-};
 
 export default QueryEmailStats;

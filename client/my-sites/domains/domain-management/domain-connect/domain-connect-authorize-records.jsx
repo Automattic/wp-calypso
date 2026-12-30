@@ -1,18 +1,10 @@
 import { Card } from '@automattic/components';
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { Component } from 'react';
 import DnsRecordsList from '../dns-records/list';
 import DomainConnectDnsRecord from './domain-connect-dns-record';
 
 class DomainConnectAuthorizeRecords extends Component {
-	static propTypes = {
-		domain: PropTypes.string,
-		dnsTemplateConflicts: PropTypes.array,
-		dnsTemplateRecords: PropTypes.array,
-		isPlaceholder: PropTypes.bool,
-	};
-
 	static defaultProps = {
 		conflictingRecords: [],
 		isPlaceholder: false,

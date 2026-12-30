@@ -1,6 +1,5 @@
 import { __ } from '@wordpress/i18n';
 import { starEmpty, starFilled, thumbsUp } from '@wordpress/icons';
-import PropTypes from 'prop-types';
 import { connect } from 'react-redux';
 import { getReferenceId } from '../../panel/helpers/notes';
 import { setLikeStatus } from '../../panel/state/notes/thunks/index';
@@ -47,13 +46,6 @@ const LikeButton = ( { commentId, isLiked, isMinimal, note, setLikeStatus } ) =>
 			title={ title }
 		/>
 	);
-};
-
-LikeButton.propTypes = {
-	commentId: PropTypes.number,
-	isLiked: PropTypes.bool.isRequired,
-	isMinimal: PropTypes.bool,
-	note: PropTypes.object.isRequired,
 };
 
 export default connect( null, { setLikeStatus } )( LikeButton );

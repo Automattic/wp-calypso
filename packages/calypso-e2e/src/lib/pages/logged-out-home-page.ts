@@ -1,5 +1,7 @@
 import { BrowserManager, envVariables } from '../..';
+import { toCalypsoURL } from '../../data-helper';
 import { waitForLocatorAttribute } from '../../element-helper';
+import { gotoWithRetry } from '../transient-server-error';
 import type { Locator, Page } from 'playwright';
 
 /**
@@ -77,7 +79,7 @@ export class LoggedOutHomePage {
 	}
 
 	/**
-	 * Navigates to the logged-out themes showcase page.
+	 * Navigates to the logged-out themes showcase page, on the build under test.
 	 * returns {Promise<void>}
 	 */
 	async exploreThemes(): Promise< void > {
@@ -92,7 +94,8 @@ export class LoggedOutHomePage {
 			}
 		);
 
-		const response = await this.page.goto( new URL( themesHref, this.page.url() ).href, {
+		const themesUrl = toCalypsoURL( new URL( themesHref, this.page.url() ).href );
+		const response = await gotoWithRetry( this.page, themesUrl, {
 			// CI traces in wp-calypso#111117 showed this route can spend over 50s server-side
 			// before the document loads.
 			timeout: 60_000,

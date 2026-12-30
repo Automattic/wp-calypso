@@ -2,7 +2,6 @@ import { Card } from '@automattic/components';
 import { localizeUrl } from '@automattic/i18n-utils';
 import { CHANGE_NAME_SERVERS_FINDING_OUT_NEW_NS } from '@automattic/urls';
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { PureComponent } from 'react';
 import { connect } from 'react-redux';
 import FormButton from 'calypso/components/forms/form-button';
@@ -36,18 +35,6 @@ const dropRightWhileEmpty = ( arr ) => {
 };
 
 class CustomNameserversForm extends PureComponent {
-	static propTypes = {
-		nameservers: PropTypes.array,
-		onChange: PropTypes.func.isRequired,
-		onCancel: PropTypes.func,
-		onSubmit: PropTypes.func.isRequired,
-		selectedSite: PropTypes.oneOfType( [ PropTypes.object, PropTypes.bool ] ).isRequired,
-		submitDisabled: PropTypes.bool.isRequired,
-		isSaving: PropTypes.bool,
-		notice: PropTypes.element,
-		redesign: PropTypes.bool,
-	};
-
 	popularHostsMessage() {
 		const { translate } = this.props;
 

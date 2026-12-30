@@ -1,7 +1,6 @@
 import { Gridicon, Popover } from '@automattic/components';
 import debugModule from 'debug';
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { Component, createRef } from 'react';
 import AsyncLoad from 'calypso/components/async-load';
 import InfiniteList from 'calypso/components/infinite-list';
@@ -19,14 +18,6 @@ const loadSearch = () =>
 	import( /* webpackChunkName: "async-load-automattic-search" */ '@automattic/search' );
 
 class AuthorSwitcherShell extends Component {
-	static propTypes = {
-		users: PropTypes.array,
-		allowSingleUser: PropTypes.bool,
-		popoverPosition: PropTypes.string,
-		ignoreContext: PropTypes.shape( { getDOMNode: PropTypes.func } ),
-		transformAuthor: PropTypes.func,
-	};
-
 	state = {
 		showAuthorMenu: false,
 	};

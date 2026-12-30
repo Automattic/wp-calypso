@@ -1,6 +1,5 @@
 import { __ } from '@wordpress/i18n';
 import { trash } from '@wordpress/icons';
-import PropTypes from 'prop-types';
 import { connect } from 'react-redux';
 import { trashNote } from '../../panel/state/notes/thunks';
 import ActionButton from './action-button';
@@ -37,11 +36,6 @@ const TrashButton = ( { note, trashNote, goBack } ) => {
 			title={ __( 'Trash comment' ) }
 		/>
 	);
-};
-
-TrashButton.propTypes = {
-	note: PropTypes.object.isRequired,
-	goBack: PropTypes.func.isRequired,
 };
 
 export default connect( null, { trashNote } )( TrashButton );

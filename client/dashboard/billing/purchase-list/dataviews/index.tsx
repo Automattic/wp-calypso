@@ -107,7 +107,7 @@ function ProductIcon( { icon, label }: { icon: ReactElement; label: string } ) {
 	return (
 		<span
 			aria-label={ label }
-			className="site-letter"
+			className="dashboard-site-letter"
 			style={ {
 				display: 'inline-flex',
 				alignItems: 'center',

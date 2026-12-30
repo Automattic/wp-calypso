@@ -17,5 +17,6 @@
 // Balanced wrapping works better for centered text
 // Extra specificity to override <Text> component styles
 .dashboard-dataviews-empty-state .dashboard-dataviews-empty-state__sub-heading {
+	text-align: center;
 	text-wrap: balance;
 }

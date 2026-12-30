@@ -8,7 +8,6 @@ import {
 } from '@automattic/urls';
 import clsx from 'clsx';
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { Component } from 'react';
 import { connect } from 'react-redux';
 import migratingHostImage from 'calypso/assets/images/illustrations/migrating-host-diy.svg';
@@ -19,20 +18,6 @@ import { recordTracksEvent } from 'calypso/state/analytics/actions';
 import { isSupportSession as hasEnteredSupportSession } from 'calypso/state/support/selectors';
 
 class TransferDomainPrecheck extends Component {
-	static propTypes = {
-		authCodeValid: PropTypes.bool,
-		checkAuthCode: PropTypes.func,
-		domain: PropTypes.string,
-		loading: PropTypes.bool,
-		losingRegistrar: PropTypes.string,
-		losingRegistrarIanaId: PropTypes.string,
-		refreshStatus: PropTypes.func,
-		selectedSiteSlug: PropTypes.string,
-		setValid: PropTypes.func,
-		supportsPrivacy: PropTypes.bool,
-		unlocked: PropTypes.bool,
-	};
-
 	state = {
 		authCode: '',
 		currentStep: 1,

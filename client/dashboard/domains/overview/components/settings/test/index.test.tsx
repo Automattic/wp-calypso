@@ -15,6 +15,9 @@ vi.mock( '@automattic/calypso-support-session', () => ( {
 	isSupportSession: vi.fn( () => false ),
 } ) );
 
+// The primary address row has its own tests and needs a full site and user.
+vi.mock( '../../domain-primary-address-summary', () => ( { default: () => null } ) );
+
 beforeEach( () => {
 	window.sessionStorage.clear();
 	nock( 'https://public-api.wordpress.com' )

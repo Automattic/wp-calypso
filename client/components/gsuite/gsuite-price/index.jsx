@@ -1,7 +1,6 @@
 import { Badge } from '@automattic/components';
 import clsx from 'clsx';
 import { useTranslate } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { getAnnualPrice, getMonthlyPrice } from 'calypso/lib/gsuite';
 
 import './style.scss';
@@ -81,11 +80,6 @@ const GSuitePrice = ( { currencyCode, product } ) => {
 			) }
 		</div>
 	);
-};
-
-GSuitePrice.propTypes = {
-	currencyCode: PropTypes.string,
-	product: PropTypes.object,
 };
 
 export default GSuitePrice;

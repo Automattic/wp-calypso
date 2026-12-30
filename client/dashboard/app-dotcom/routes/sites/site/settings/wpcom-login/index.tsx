@@ -5,7 +5,6 @@ import {
 	siteJetpackModulesQuery,
 } from '@automattic/api-queries';
 import { useQuery, useSuspenseQuery } from '@tanstack/react-query';
-import { __experimentalText as Text } from '@wordpress/components';
 import { createInterpolateElement } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
 import { Link } from '@wordpress/ui';
@@ -14,6 +13,7 @@ import InlineSupportLink from '../../../../../../components/inline-support-link'
 import Notice from '../../../../../../components/notice';
 import { PageHeader } from '../../../../../../components/page-header';
 import PageLayout from '../../../../../../components/page-layout';
+import { Text } from '../../../../../../components/text';
 import HostingFeatureGatedWithCallout from '../../../../../../sites/hosting-features/components/hosting-feature-gated-with-callout';
 import { isJetpackModuleAvailable } from '../../../../../../sites/utils/jetpack-modules';
 import SsoForm from '../../../../../../sites/wpcom-login/components/sso-form';
@@ -61,7 +61,7 @@ export default function SiteSettingsWpcomLoginScreen( { siteSlug }: { siteSlug: 
 			>
 				{ ! ssoAvailable && (
 					<Notice>
-						<Text as="p">
+						<Text render={ <p /> }>
 							{ createInterpolateElement(
 								__(
 									'The WordPress.com login feature is disabled because your site is in offline mode. <link>Learn more</link>'

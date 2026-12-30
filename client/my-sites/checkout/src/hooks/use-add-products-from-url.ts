@@ -31,6 +31,7 @@ export default function useAddProductsFromUrl( {
 	applyCoupon,
 	addProductsToCart,
 	addingRenewals,
+	replaceInitialProducts = false,
 }: {
 	cartKey: CartKey;
 	isLoadingCart: boolean;
@@ -41,6 +42,7 @@ export default function useAddProductsFromUrl( {
 	applyCoupon: ApplyCouponToCart;
 	addProductsToCart: AddProductsToCart;
 	addingRenewals: boolean;
+	replaceInitialProducts?: boolean;
 } ): IsPendingAddingProductsFromUrl {
 	const { updateLocation, replaceProductsInCart } = useShoppingCart( cartKey );
 	const isMounted = useRef( true );
@@ -112,7 +114,11 @@ export default function useAddProductsFromUrl( {
 			// autocomplete confirms those details.
 			cartPromises.push( updateLocation( { countryCode: '' } ) );
 
-			cartPromises.push( addProductsToCart( productsForCart ) );
+			cartPromises.push(
+				replaceInitialProducts
+					? replaceProductsInCart( productsForCart )
+					: addProductsToCart( productsForCart )
+			);
 		}
 		debug( 'adding initial coupon to cart', couponCodeFromUrl );
 		if ( couponCodeFromUrl ) {
@@ -143,6 +149,7 @@ export default function useAddProductsFromUrl( {
 		applyCoupon,
 		productsForCart,
 		addProductsToCart,
+		replaceInitialProducts,
 	] );
 
 	debug( 'useAddProductsFromUrl isLoading', isLoading );

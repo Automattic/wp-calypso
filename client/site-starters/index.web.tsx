@@ -4,12 +4,14 @@ import { getLanguageRouteParam } from '@automattic/i18n-utils';
 import {
 	clientRouter,
 	makeLayout,
+	redirectLoggedOut,
 	redirectWithoutLocaleParamInFrontIfLoggedIn,
 	render as clientRender,
 } from 'calypso/controller/index.web';
 import {
 	getLocale,
 	isNotFoundError,
+	renderBuildForm,
 	renderDirectory,
 	renderNotFound,
 	renderStarter,
@@ -71,5 +73,9 @@ export default function ( router: typeof clientRouter ) {
 	register( '/starters', loadDirectory );
 	// Registered before the starter route, which would otherwise match `category` as a slug.
 	register( '/starters/category/:category', checkCategory );
+	// The temporary build form for Automatticians also takes custom questions.
+	if ( isEnabled( 'site-spec/example-runs' ) ) {
+		router( '/starters/build', redirectLoggedOut, renderBuildForm, makeLayout, clientRender );
+	}
 	register( '/starters/:slug', checkStarter );
 }

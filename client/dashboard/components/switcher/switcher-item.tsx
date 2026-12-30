@@ -1,22 +1,23 @@
-import { __experimentalHStack as HStack } from '@wordpress/components';
 import { Stack } from '@wordpress/ui';
 import { Text } from '../text';
 import { TextSkeleton } from '../text-skeleton';
+import type { SwitcherLoadingState } from './types';
+
+import './switcher-content.scss';
 
 interface SwitcherItemProps {
 	media?: React.ReactNode;
 	title: React.ReactNode;
 	description?: React.ReactNode;
-	spacing?: number;
+	spacing?: SwitcherLoadingState[ 'spacing' ];
 }
 
 export default function SwitcherItem( { media, title, description, spacing }: SwitcherItemProps ) {
 	const titleElement = (
 		<Text
+			variant="heading-md"
 			className="switcher-item__title"
-			weight={ 500 }
 			truncate
-			numberOfLines={ 1 }
 			style={ { color: 'inherit' } }
 		>
 			{ title }
@@ -28,17 +29,17 @@ export default function SwitcherItem( { media, title, description, spacing }: Sw
 	}
 
 	return (
-		<HStack justify="flex-start" alignment="center" expanded spacing={ spacing }>
+		<Stack gap={ spacing ?? 'sm' } align="center" justify="flex-start" className="switcher-item">
 			{ media }
 			<Stack direction="column">
 				{ titleElement }
 				{ description && (
-					<Text className="switcher-item__description" variant="muted" truncate numberOfLines={ 1 }>
+					<Text tone="muted" truncate className="switcher-item__description">
 						{ description }
 					</Text>
 				) }
 			</Stack>
-		</HStack>
+		</Stack>
 	);
 }
 
@@ -48,7 +49,7 @@ interface SwitcherItemSkeletonProps {
 	mediaSize?: number;
 	titleLength: number;
 	descriptionLength?: number;
-	spacing?: number;
+	spacing?: SwitcherLoadingState[ 'spacing' ];
 }
 
 export function SwitcherItemSkeleton( {

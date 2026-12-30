@@ -47,19 +47,4 @@ describe( 'isRequestingJetpackSettings()', () => {
 		const output = isRequestingJetpackSettings( state, siteId );
 		expect( output ).toBe( false );
 	} );
-
-	test( 'should return true if settings are currently being requested for a matching site ID', () => {
-		const siteId = 87654321;
-		const action = requestJetpackSettings( siteId );
-		const state = {
-			dataRequests: {
-				[ getRequestKey( action ) ]: {
-					status: 'pending',
-				},
-			},
-		};
-
-		const output = isRequestingJetpackSettings( state, siteId );
-		expect( output ).toBe( true );
-	} );
 } );

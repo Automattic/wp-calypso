@@ -1,6 +1,5 @@
 import config from '@automattic/calypso-config';
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { Component } from 'react';
 import { recordTracksEvent } from 'calypso/lib/analytics/tracks';
 import { addQueryArgs } from 'calypso/lib/route';
@@ -9,12 +8,6 @@ import { urlToSlug } from 'calypso/lib/url';
 import './style.scss';
 
 class JetpackConnectSiteOnly extends Component {
-	static propTypes = {
-		homeUrl: PropTypes.string.isRequired,
-		redirectAfterAuth: PropTypes.string.isRequired,
-		source: PropTypes.string,
-	};
-
 	getPlansURL() {
 		const { homeUrl, redirectAfterAuth } = this.props;
 		const slug = urlToSlug( homeUrl );

@@ -1,7 +1,8 @@
-import { __experimentalHStack as HStack, Button } from '@wordpress/components';
+import { Button } from '@wordpress/components';
 import { useInstanceId } from '@wordpress/compose';
 import { __ } from '@wordpress/i18n';
 import { chevronUp } from '@wordpress/icons';
+import { Stack } from '@wordpress/ui';
 import clsx from 'clsx';
 import { useState } from 'react';
 import { Card, CardBody } from '../card';
@@ -112,9 +113,11 @@ export const CollapsibleCard = ( {
 					aria-disabled={ disabled || undefined }
 					aria-label={ label }
 				>
-					<HStack
+					<Stack
+						gap="sm"
+						align={ toggleAlignment === 'top' ? 'flex-start' : 'center' }
 						justify="space-between"
-						alignment={ toggleAlignment === 'top' ? 'flex-start' : 'center' }
+						className="collapsible-card__header-row"
 					>
 						{ header }
 						<Button
@@ -130,7 +133,7 @@ export const CollapsibleCard = ( {
 							aria-controls={ id }
 							aria-label={ label }
 						/>
-					</HStack>
+					</Stack>
 				</div>
 				{ isExpanded && (
 					<div className="collapsible-card__content" id={ id }>

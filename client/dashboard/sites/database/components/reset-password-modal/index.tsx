@@ -1,10 +1,11 @@
 import { siteDatabaseMutation } from '@automattic/api-queries';
 import { useMutation } from '@tanstack/react-query';
-import { __experimentalText as Text, Button, Modal } from '@wordpress/components';
+import { Button, Modal } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
 import { Stack } from '@wordpress/ui';
 import { useState } from 'react';
 import { ButtonStack } from '../../../../components/button-stack';
+import { Text } from '../../../../components/text';
 
 interface ResetPasswordModalProps {
 	siteId: number;

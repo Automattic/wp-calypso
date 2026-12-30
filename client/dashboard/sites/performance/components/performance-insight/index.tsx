@@ -1,11 +1,6 @@
 import { odieAssistantPerformanceProfilerQuery } from '@automattic/api-queries';
 import { useQuery } from '@tanstack/react-query';
-import {
-	__experimentalHStack as HStack,
-	__experimentalSpacer as Spacer,
-	Button,
-	Modal,
-} from '@wordpress/components';
+import { __experimentalSpacer as Spacer, Button, Modal } from '@wordpress/components';
 import { useViewportMatch } from '@wordpress/compose';
 import { DataForm } from '@wordpress/dataviews';
 import { __ } from '@wordpress/i18n';
@@ -44,37 +39,55 @@ export const PerformanceInsightTitle = ( {
 	const intent = insight.type === 'fail' ? 'error' : 'warning';
 
 	return (
-		<HStack
+		<Stack
 			direction={ isSmallScreen ? 'column' : 'row' }
-			alignment={ isSmallScreen ? 'flex-start' : 'center' }
+			gap="sm"
+			align={ isSmallScreen ? 'flex-start' : 'center' }
+			justify="center"
 			style={ {
 				minHeight: isMediumScreen ? '40px' : 'auto',
+				width: isSmallScreen ? undefined : '100%',
 			} }
 		>
-			<HStack justify="flex-start" alignment={ isMediumScreen ? 'flex-start' : 'center' }>
-				<Text intent={ intent } size={ 15 } weight={ 500 } style={ { flexShrink: 0 } }>
+			<Stack
+				gap="sm"
+				align={ isMediumScreen ? 'flex-start' : 'center' }
+				justify="flex-start"
+				style={ { width: '100%', minWidth: 0 } }
+			>
+				<Text variant="heading-lg" tone={ intent } style={ { flexShrink: 0 } }>
 					{ index }
 				</Text>
-				<HStack
-					justify="flex-start"
-					alignment={ isMediumScreen ? 'flex-start' : 'center' }
+				<Stack
 					direction={ isMediumScreen ? 'column' : 'row' }
+					gap="sm"
+					align={ isMediumScreen ? 'flex-start' : 'center' }
+					justify="flex-start"
+					style={ { width: isMediumScreen ? undefined : '100%', minWidth: 0 } }
 				>
-					<Text lineHeight={ isMediumScreen ? '17px' : 'unset' }>{ insight.title }</Text>
+					<Text variant="heading-md" style={ { minWidth: 0 } }>
+						{ insight.title }
+					</Text>
 					{ insight.displayValue && (
 						<>
-							{ ! isMediumScreen && <Text>&nbsp;&minus;&nbsp;</Text> }
-							<Text intent={ intent }>{ insight.displayValue }</Text>
+							{ ! isMediumScreen && (
+								<Text variant="heading-md" style={ { minWidth: 0 } }>
+									&nbsp;&minus;&nbsp;
+								</Text>
+							) }
+							<Text variant="heading-md" tone={ intent } style={ { minWidth: 0 } }>
+								{ insight.displayValue }
+							</Text>
 						</>
 					) }
-				</HStack>
-			</HStack>
+				</Stack>
+			</Stack>
 			{ isHightImpact && (
 				<Badge intent="high" style={ { flexShrink: 0, marginInlineStart: '16px' } }>
 					{ __( 'High impact' ) }
 				</Badge>
 			) }
-		</HStack>
+		</Stack>
 	);
 };
 

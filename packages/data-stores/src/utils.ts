@@ -17,11 +17,11 @@ export const isInSupportSession = () => {
 		return (
 			// A bit hacky but much easier than passing down data from PHP in Jetpack
 			// Simple
-			!! document.querySelector( '#wp-admin-bar-support-session-details' ) ||
-			!! document.querySelector( '#a8c-support-session-overlay' ) ||
+			!! document.getElementById( 'wp-admin-bar-support-session-details' ) ||
+			!! document.getElementById( 'a8c-support-session-overlay' ) ||
 			// Atomic
 			document.body?.classList.contains( 'support-session' ) ||
-			document.querySelector( '#wpcom > .is-support-session' ) ||
+			document.getElementById( 'wpcom' )?.querySelector( ':scope > .is-support-session' ) ||
 			( typeof isSupportSession !== 'undefined' && !! isSupportSession ) ||
 			( typeof helpCenterData !== 'undefined' && helpCenterData?.isSU ) ||
 			( typeof helpCenterData !== 'undefined' && helpCenterData?.isSSP ) ||

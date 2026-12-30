@@ -1,0 +1,37 @@
+@import '@automattic/typography/styles/variables';
+@import '@automattic/components/src/styles/typography';
+
+.site-starters-build-form {
+	box-sizing: border-box;
+	max-width: 688px;
+	margin-inline: auto;
+	padding: 56px 24px;
+	color: var( --studio-gray-100 );
+}
+
+.site-starters-build-form__heading {
+	margin-block-end: 12px;
+	font-family: $font-recoleta;
+	font-size: rem( 40px );
+	line-height: 1.1;
+}
+
+.site-starters-build-form__image {
+	width: 100%;
+	aspect-ratio: 16 / 10;
+	object-fit: cover;
+	object-position: top;
+	border: 1px solid var( --color-border-subtle );
+	border-radius: 4px;
+}
+
+.site-starters-build-form__question {
+	margin: 0;
+	padding: 16px;
+	border: 1px solid var( --color-border-subtle );
+	border-radius: 4px;
+}
+
+.site-starters-build-form__title {
+	flex: 1;
+}

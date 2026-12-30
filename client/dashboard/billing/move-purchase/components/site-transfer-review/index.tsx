@@ -9,11 +9,10 @@ import {
 	CheckboxControl,
 	__experimentalHeading as Heading,
 	Spinner,
-	__experimentalText as Text,
 } from '@wordpress/components';
 import { __, _x, sprintf } from '@wordpress/i18n';
 import { Stack } from '@wordpress/ui';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useAnalytics } from '../../../../app/analytics';
 import { withSnackbar } from '../../../../app/snackbars/with-snackbar';
 import { billingPurchaseRoute } from '../../../../app-dotcom/routes/me/billing/purchases/purchase/route';
@@ -22,6 +21,7 @@ import { Card, CardBody } from '../../../../components/card';
 import Notice, { NoticeActionButton } from '../../../../components/notice';
 import { SectionHeader } from '../../../../components/section-header';
 import SiteIcon from '../../../../components/site-icon';
+import { Text } from '../../../../components/text';
 import { getTitleForDisplay, isDotcomPlan } from '../../../../utils/purchase';
 import { getSiteDisplayUrl } from '../../../../utils/site-url';
 import {
@@ -32,6 +32,11 @@ import {
 	isBundledItem,
 	isItemSelected,
 } from '../../utils/selection';
+import {
+	SiteTransferHelpButton,
+	shouldOfferSiteTransferHelp,
+	useSiteTransferHelpText,
+} from '../site-transfer-help-button';
 import type {
 	Purchase,
 	Site,
@@ -48,7 +53,7 @@ interface SiteTransferReviewProps {
 
 function IssueList( { issues }: { issues: SiteTransferIssue[] } ) {
 	if ( issues.length === 1 ) {
-		return <Text as="p">{ issues[ 0 ].message }</Text>;
+		return <Text render={ <p /> }>{ issues[ 0 ].message }</Text>;
 	}
 
 	return (
@@ -94,7 +99,7 @@ function getErrorCode( error: Error ): string | undefined {
 function SiteSummary( { label, children }: { label: string; children: React.ReactNode } ) {
 	return (
 		<Stack direction="column" gap="xs">
-			<Text variant="muted">{ label }</Text>
+			<Text tone="muted">{ label }</Text>
 			{ children }
 		</Stack>
 	);
@@ -123,6 +128,7 @@ export function SiteTransferReview( {
 }: SiteTransferReviewProps ) {
 	const navigate = useNavigate();
 	const { recordTracksEvent } = useAnalytics();
+	const helpText = useSiteTransferHelpText();
 	const {
 		data: preview,
 		error: previewError,
@@ -157,6 +163,20 @@ export function SiteTransferReview( {
 	);
 	// Null until the user changes it, so the default can follow the preview.
 	const [ chosenSelection, setChosenSelection ] = useState< Set< number > | null >( null );
+
+	// Once per site picked, so reloading the preview doesn't count the pick again.
+	const reportedBlockedSiteId = useRef< number | null >( null );
+	useEffect( () => {
+		if ( ! preview?.blockers.length || reportedBlockedSiteId.current === targetSite.ID ) {
+			return;
+		}
+		reportedBlockedSiteId.current = targetSite.ID;
+		recordTracksEvent( 'calypso_purchases_site_transfer_blocked_site_select', {
+			product_slug: purchase.product_slug,
+			target_blog_id: targetSite.ID,
+			blocker_codes: preview.blockers.map( ( issue ) => issue.code ).join( ',' ),
+		} );
+	}, [ preview, targetSite.ID, purchase.product_slug, recordTracksEvent ] );
 
 	if ( isPreviewLoading ) {
 		return (
@@ -293,7 +313,7 @@ export function SiteTransferReview( {
 									_x( 'From', 'subscription site transfer' )
 								}
 							>
-								<Text weight={ 500 }>{ sourceName }</Text>
+								<Text variant="heading-md">{ sourceName }</Text>
 							</SiteSummary>
 							<SiteSummary
 								label={
@@ -304,8 +324,8 @@ export function SiteTransferReview( {
 								<Stack gap="sm" align="center" justify="flex-start">
 									<SiteIcon site={ targetSite } size={ 24 } />
 									<Stack direction="column">
-										<Text weight={ 500 }>{ targetSite.name }</Text>
-										<Text variant="muted">{ getSiteDisplayUrl( targetSite ) }</Text>
+										<Text variant="heading-md">{ targetSite.name }</Text>
+										<Text tone="muted">{ getSiteDisplayUrl( targetSite ) }</Text>
 									</Stack>
 								</Stack>
 							</SiteSummary>
@@ -322,7 +342,7 @@ export function SiteTransferReview( {
 									<li key={ name }>{ name }</li>
 								) ) }
 							</ul>
-							<Text variant="muted">{ getMoveDescription( purchase, preview ) }</Text>
+							<Text tone="muted">{ getMoveDescription( purchase, preview ) }</Text>
 						</Stack>
 						{ companions.length > 0 && (
 							<Stack direction="column" gap="md">
@@ -333,7 +353,7 @@ export function SiteTransferReview( {
 											__( 'Move domains too' )
 										}
 									</Heading>
-									<Text variant="muted">
+									<Text tone="muted">
 										{ __( 'Domains you don’t select stay on the current site.' ) }
 									</Text>
 								</Stack>
@@ -364,8 +384,22 @@ export function SiteTransferReview( {
 						productTitle,
 						targetSite.name
 					) }
+					actions={
+						shouldOfferSiteTransferHelp( preview.blockers ) && (
+							<SiteTransferHelpButton
+								purchase={ purchase }
+								targetSite={ targetSite }
+								blockers={ preview.blockers }
+							/>
+						)
+					}
 				>
-					<IssueList issues={ preview.blockers } />
+					<Stack direction="column" gap="sm">
+						<IssueList issues={ preview.blockers } />
+						{ helpText && shouldOfferSiteTransferHelp( preview.blockers ) && (
+							<Text render={ <p /> }>{ helpText }</Text>
+						) }
+					</Stack>
 				</Notice>
 			) }
 			{ preview.blockers.length === 0 && warnings.length > 0 && (

@@ -3,7 +3,6 @@ import { Button } from '@wordpress/components';
 import { download } from '@wordpress/icons';
 import { saveAs } from 'browser-filesaver';
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { Component } from 'react';
 import { connect } from 'react-redux';
 import titlecase from 'to-title-case';
@@ -21,21 +20,6 @@ import { getStatsCsvFileName } from './get-stats-csv-filename';
 import './style.scss';
 
 class StatsDownloadCsv extends Component {
-	static propTypes = {
-		siteSlug: PropTypes.string,
-		path: PropTypes.string.isRequired,
-		period: PropTypes.object.isRequired,
-		data: PropTypes.array,
-		query: PropTypes.object,
-		statType: PropTypes.string,
-		siteId: PropTypes.number,
-		isMobile: PropTypes.bool,
-		hideIfNoData: PropTypes.bool,
-		headers: PropTypes.array,
-		rowModifierFn: PropTypes.func,
-		includeDates: PropTypes.bool,
-	};
-
 	processExportData = ( data ) => {
 		const { statType } = this.props;
 		if ( statType !== 'statsReferrers' ) {

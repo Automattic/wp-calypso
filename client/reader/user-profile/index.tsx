@@ -117,7 +117,7 @@ export function UserProfile( props: UserProfileProps ): JSX.Element | null {
 	return (
 		<div className="user-profile">
 			<ReaderMain
-				className={ isAchievementWideView ? 'user-profile__achievements-view' : undefined }
+				className={ isAchievementWideView ? 'user-profile__achievements-view' : 'reader-stream' }
 			>
 				<div className={ isAchievementWideView ? 'user-profile__narrow' : undefined }>
 					<ReaderBackButton />

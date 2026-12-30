@@ -7,9 +7,9 @@ const debug = debugFactory( 'calypso:request-external-access' );
  * The callback function of the requestExternalAccess utility.
  * @callback requestCallback
  * @param {Object} result Received authentication data.
- * @param {number} result.keyring_id
- * @param {string} result.id_token
- * @param {Object} result.user
+ * @param {number} [result.keyring_id]
+ * @param {string} [result.id_token]
+ * @param {Object} [result.user]
  */
 
 /**

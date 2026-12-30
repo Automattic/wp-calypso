@@ -1,6 +1,5 @@
 import page from '@automattic/calypso-router';
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { PureComponent } from 'react';
 import { connect } from 'react-redux';
 import { recordTracksEvent } from 'calypso/state/analytics/actions';
@@ -10,17 +9,6 @@ import ImporterActionButton from './action-button';
 
 export class DoneButton extends PureComponent {
 	static displayName = 'DoneButton';
-
-	static propTypes = {
-		importerStatus: PropTypes.shape( {
-			importerId: PropTypes.string.isRequired,
-			type: PropTypes.string.isRequired,
-		} ),
-		site: PropTypes.shape( {
-			ID: PropTypes.number.isRequired,
-		} ),
-		customizeSiteVariant: PropTypes.bool,
-	};
 
 	handleClick = () => {
 		const {

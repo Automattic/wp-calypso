@@ -1,16 +1,8 @@
 import { FormLabel } from '@automattic/components';
-import PropTypes from 'prop-types';
 import { PureComponent } from 'react';
 import FormInputCheckbox from 'calypso/components/forms/form-checkbox';
 
 export default class ChartLegendItem extends PureComponent {
-	static propTypes = {
-		attr: PropTypes.string.isRequired,
-		changeHandler: PropTypes.func.isRequired,
-		checked: PropTypes.bool.isRequired,
-		label: PropTypes.oneOfType( [ PropTypes.object, PropTypes.string ] ),
-	};
-
 	clickHandler = () => {
 		this.props.changeHandler( this.props.attr );
 	};

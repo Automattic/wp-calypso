@@ -1,5 +1,4 @@
 import clsx from 'clsx';
-import PropTypes from 'prop-types';
 import HotkeyContainer from './container-hotkey';
 import Gridicon from './gridicons';
 
@@ -22,14 +21,5 @@ const ActionButton = ( { isActive, hotkey, icon, onToggle, text, title } ) => (
 		</button>
 	</HotkeyContainer>
 );
-
-ActionButton.propTypes = {
-	isActive: PropTypes.bool.isRequired,
-	hotkey: PropTypes.number,
-	icon: PropTypes.string,
-	onToggle: PropTypes.func.isRequired,
-	text: PropTypes.string.isRequired,
-	title: PropTypes.string.isRequired,
-};
 
 export default ActionButton;

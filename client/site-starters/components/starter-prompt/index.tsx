@@ -4,9 +4,10 @@ import { useEffect, useId, useRef, useState } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
 import { check, chevronDown, chevronUp, close, copy, Icon, info } from '@wordpress/icons';
 import clsx from 'clsx';
-import { getSupportedQuestions } from 'calypso/site-starters/components/starter-questions';
-import { useRecordSiteStartersEvent } from 'calypso/site-starters/hooks/use-record-site-starters-event';
-import type { SiteStarterQuestion } from '@automattic/api-core';
+import {
+	useRecordSiteStartersEvent,
+	type PromptCopyTrigger,
+} from 'calypso/site-starters/hooks/use-record-site-starters-event';
 
 import './style.scss';
 
@@ -31,23 +32,27 @@ const AI_TOOLS = [
 	},
 ];
 
-/**
- * The message the AI app starts with. It isn't translated, since it's written for the agent.
- */
-export function getStarterPrompt( slug: string, questions: SiteStarterQuestion[] ): string {
-	const copyStarter = `Use the WordPress.com connector to copy the ${ slug } starter site.`;
-	const labels = getSupportedQuestions( questions )
-		.filter( ( { label } ) => label.trim() )
-		.map( ( { label }, index ) => `${ index + 1 }. ${ label }` );
+export type StarterPromptSource = {
+	slug: string;
+	name?: string;
+	description?: string;
+};
 
-	if ( ! labels.length ) {
-		return `${ copyStarter } Then, edit the text and images on the site.`;
-	}
+/**
+ * Hands the starter to the visitor's AI app, plus the site's name and description if they typed
+ * them. It isn't translated, since it's written for the agent.
+ */
+export function getStarterPrompt( { slug, name = '', description = '' }: StarterPromptSource ) {
+	const details = [
+		name.trim() && `Site name: ${ name.trim() }`,
+		description.trim() && `Site description: ${ description.trim() }`,
+	].filter( Boolean );
 
 	return [
-		`${ copyStarter } Then, ask the user the following questions:`,
-		labels.join( '\n' ),
-		'Edit the text and images on the site to fit the answers.',
+		`Use the WordPress.com connector to copy the ${ slug } starter site, and help me make it mine. Keep your replies short.`,
+		...( details.length ? [ [ 'Here’s what I have so far:', ...details ].join( '\n' ) ] : [] ),
+		'While it copies, ask for a link to my website or a profile of mine, like Instagram or LinkedIn, and use it as a starting point. If I don’t have one, ask me about myself and the site instead. Once you have enough, make the edits right away, without summarizing my answers or asking me to confirm first. Anything on the site can change, not just the text: pages, layout and images. Suggest bigger changes if they’d suit me better. Don’t make up facts about me.',
+		'When it’s ready, give me the preview link and tell me how to launch the site.',
 	].join( '\n\n' );
 }
 
@@ -205,7 +210,11 @@ function PromptModal( { prompt, status, onCopy, onClose }: PromptModalProps ) {
 }
 
 /** The sidebar and full preview use the same handoff to the visitor's AI app. */
-export function StarterPrompt( { prompt, className }: { prompt: string; className?: string } ) {
+export function StarterPrompt( {
+	className,
+	...source
+}: StarterPromptSource & { className?: string } ) {
+	const prompt = getStarterPrompt( source );
 	const recordSiteStartersEvent = useRecordSiteStartersEvent();
 	const [ status, setStatus ] = useState< CopyStatus | null >( null );
 	const attempt = useRef( 0 );
@@ -219,7 +228,7 @@ export function StarterPrompt( { prompt, className }: { prompt: string; classNam
 
 	// Start the write in the click handler while the browser still has a user gesture.
 	// The app links work independently, even if the browser declines clipboard access.
-	const copyPrompt = async () => {
+	const copyPrompt = async ( trigger: PromptCopyTrigger ) => {
 		if ( status === 'copying' ) {
 			return;
 		}
@@ -230,12 +239,13 @@ export function StarterPrompt( { prompt, className }: { prompt: string; classNam
 		} catch {
 			if ( request === attempt.current ) {
 				setStatus( 'failed' );
+				recordSiteStartersEvent( 'calypso_site_starters_prompt_copy_failed', { trigger } );
 			}
 			return;
 		}
 		if ( request === attempt.current ) {
 			setStatus( status === 'copied' || status === 'recopied' ? 'recopied' : 'copied' );
-			recordSiteStartersEvent( 'calypso_site_starters_prompt_copy' );
+			recordSiteStartersEvent( 'calypso_site_starters_prompt_copy', { trigger } );
 		}
 	};
 
@@ -247,7 +257,7 @@ export function StarterPrompt( { prompt, className }: { prompt: string; classNam
 				variant="secondary"
 				aria-haspopup="dialog"
 				onClick={ () => {
-					void copyPrompt();
+					void copyPrompt( 'auto' );
 					recordSiteStartersEvent( 'calypso_site_starters_prompt_modal_open' );
 				} }
 			>
@@ -262,7 +272,7 @@ export function StarterPrompt( { prompt, className }: { prompt: string; classNam
 				<PromptModal
 					prompt={ prompt }
 					status={ status }
-					onCopy={ copyPrompt }
+					onCopy={ () => copyPrompt( 'button' ) }
 					onClose={ () => {
 						// A late clipboard response must not reopen the dialog.
 						attempt.current++;

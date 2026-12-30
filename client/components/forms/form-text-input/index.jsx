@@ -1,22 +1,9 @@
 import clsx from 'clsx';
-import PropTypes from 'prop-types';
 import { PureComponent } from 'react';
 
 import './style.scss';
 
 export default class FormTextInput extends PureComponent {
-	static propTypes = {
-		isError: PropTypes.bool,
-		isValid: PropTypes.bool,
-		selectOnFocus: PropTypes.bool,
-		className: PropTypes.string,
-		name: PropTypes.string,
-		value: PropTypes.any,
-		placeholder: PropTypes.any,
-		onChange: PropTypes.func,
-		hasCoreStyles: PropTypes.bool,
-	};
-
 	state = {
 		value: this.props.value || '',
 	};

@@ -1,14 +1,12 @@
-import { fileURLToPath } from 'node:url';
-import storybookDefaultConfig from '@automattic/calypso-storybook';
+import { join } from 'node:path';
+import storybookDefaultConfig from '@automattic/calypso-storybook/vite';
 
 export default storybookDefaultConfig( {
-	staticDirs: [ '../static' ],
-	webpackAliases: {
-		// We are mocking wpcom-proxy-request because calls to wpcomRequest() (eg. inside the
-		// usePlans hook) are not working with MSW. This is a temporary workaround until we can
-		// figure out why.
-		[ 'wpcom-proxy-request' ]: fileURLToPath(
-			import.meta.resolve( '../src/__mocks__/wpcom-proxy-request.js' )
-		),
-	},
+	aliases: [
+		// Serves the API fixtures in `src/fixtures` to wpcomRequest() calls, such as the one in usePlans.
+		{
+			find: /^wpcom-proxy-request$/,
+			replacement: join( import.meta.dirname, '../src/__mocks__/wpcom-proxy-request.js' ),
+		},
+	],
 } );

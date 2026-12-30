@@ -1,7 +1,6 @@
 import { Gridicon } from '@automattic/components';
 import { times } from '@automattic/js-utils';
 import clsx from 'clsx';
-import PropTypes from 'prop-types';
 import { PureComponent } from 'react';
 
 import './style.scss';
@@ -10,11 +9,6 @@ export default class Rating extends PureComponent {
 	static defaultProps = {
 		rating: 0,
 		size: 18,
-	};
-
-	static propTypes = {
-		rating: PropTypes.number,
-		size: PropTypes.number,
 	};
 
 	overlayStars() {

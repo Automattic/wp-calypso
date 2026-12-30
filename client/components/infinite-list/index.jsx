@@ -1,6 +1,5 @@
 import page from '@automattic/calypso-router';
 import debugFactory from 'debug';
-import PropTypes from 'prop-types';
 import { createRef, Component } from 'react';
 import detectHistoryNavigation from 'calypso/lib/detect-history-navigation';
 import smartSetState from 'calypso/lib/react-smart-set-state';
@@ -14,22 +13,6 @@ const noop = () => {};
 const debug = debugFactory( 'calypso:infinite-list' );
 
 export default class InfiniteList extends Component {
-	static propTypes = {
-		items: PropTypes.array.isRequired,
-		fetchingNextPage: PropTypes.bool.isRequired,
-		lastPage: PropTypes.bool.isRequired,
-		guessedItemHeight: PropTypes.number.isRequired,
-		itemsPerRow: PropTypes.number,
-		fetchNextPage: PropTypes.func.isRequired,
-		getItemRef: PropTypes.func.isRequired,
-		renderItem: PropTypes.func.isRequired,
-		renderLoadingPlaceholders: PropTypes.func.isRequired,
-		renderTrailingItems: PropTypes.func,
-		restoreScroll: PropTypes.bool,
-		context: PropTypes.oneOfType( [ PropTypes.object, PropTypes.bool ] ),
-		selectedItem: PropTypes.object,
-	};
-
 	static defaultProps = {
 		itemsPerRow: 1,
 		renderTrailingItems: noop,
@@ -141,6 +124,12 @@ export default class InfiniteList extends Component {
 
 	// @TODO: Please update https://github.com/Automattic/wp-calypso/issues/58453 if you are refactoring away from UNSAFE_* lifecycle methods!
 	UNSAFE_componentWillReceiveProps( newProps ) {
+		// Reset before rendering, so that the old layout's range of items isn't rendered in the new layout.
+		if ( newProps.layoutKey !== this.props.layoutKey ) {
+			this.reset( newProps );
+			return;
+		}
+
 		this.scrollHelper.props = newProps;
 
 		// New item may have arrived, should we change the rendered range?
@@ -203,7 +192,7 @@ export default class InfiniteList extends Component {
 	}
 
 	// Instance method that is called externally (via a ref) by a parent component
-	reset() {
+	reset( props = this.props ) {
 		this.cancelAnimationFrame();
 
 		this.scrollHelper = new ScrollHelper(
@@ -211,7 +200,7 @@ export default class InfiniteList extends Component {
 			this.getTopPlaceholderBounds,
 			this.getBottomPlaceholderBounds
 		);
-		this.scrollHelper.props = this.props;
+		this.scrollHelper.props = props;
 		if ( this._contextLoaded() ) {
 			this._scrollContainer = this.props.context || window;
 			this.scrollHelper.updateContextHeight( this.getCurrentContextHeight() );

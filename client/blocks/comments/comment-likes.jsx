@@ -1,7 +1,6 @@
 import { pick } from '@automattic/js-utils';
 import { formatNumber } from '@automattic/number-formatters';
 import { translate } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { Component } from 'react';
 import { connect } from 'react-redux';
 import { compose } from 'redux';
@@ -126,23 +125,6 @@ class CommentLikeButtonContainer extends Component {
 		);
 	}
 }
-
-CommentLikeButtonContainer.propTypes = {
-	siteId: PropTypes.number.isRequired,
-	postId: PropTypes.number.isRequired,
-	commentId: PropTypes.oneOfType( [ PropTypes.number, PropTypes.string ] ).isRequired,
-	comment: PropTypes.object.isRequired,
-	showZeroCount: PropTypes.bool,
-	tagName: PropTypes.oneOfType( [ PropTypes.string, PropTypes.object ] ),
-	railcar: PropTypes.object,
-
-	// connected props:
-	likeComment: PropTypes.func.isRequired,
-	unlikeComment: PropTypes.func.isRequired,
-	onLikeToggle: PropTypes.func.isRequired,
-	isLikePending: PropTypes.bool,
-	isUnlikePending: PropTypes.bool,
-};
 
 const withCommentLikeMutations = ( WrappedComponent ) => {
 	const WithCommentLikeMutations = ( props ) => {

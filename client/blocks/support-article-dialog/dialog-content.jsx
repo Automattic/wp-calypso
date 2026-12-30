@@ -2,7 +2,6 @@ import { EmbedContainer } from '@automattic/components';
 import { useLocale } from '@automattic/i18n-utils';
 import { SupportArticleHeader } from '@automattic/support-articles';
 import { useQuery } from '@tanstack/react-query';
-import PropTypes from 'prop-types';
 import wpcomRequest from 'wpcom-proxy-request';
 import { SUPPORT_BLOG_ID } from 'calypso/blocks/inline-help/constants';
 import { usePost } from 'calypso/reader/data/post';
@@ -75,11 +74,6 @@ const DialogContent = ( { postId, blogId } ) => {
 			</article>
 		</>
 	);
-};
-
-DialogContent.propTypes = {
-	postId: PropTypes.number.isRequired,
-	blogId: PropTypes.number,
 };
 
 export default DialogContent;

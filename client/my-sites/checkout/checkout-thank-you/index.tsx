@@ -58,7 +58,9 @@ import { getSiteHomeUrl, getSiteSlug } from 'calypso/state/sites/selectors';
 import { requestThenActivate } from 'calypso/state/themes/actions';
 import { IAppState } from 'calypso/state/types';
 import { getSelectedSiteId } from 'calypso/state/ui/selectors';
+import { ClaimedSiteLive } from '../src/components/claim-preview/claimed-site-live';
 import { logStashEvent } from '../src/lib/analytics';
+import { isClaimedPreview } from '../src/lib/claimed-preview';
 import { STUDIO_CHECKOUT_TYPE } from '../studio-return/round-trip';
 import CheckoutThankYouHeader from './header';
 import HundredYearThankYou from './hundred-year-thank-you';
@@ -529,6 +531,22 @@ export class CheckoutThankYou extends Component<
 			const gSuiteOrExtraLicenseOrGoogleWorkspace = purchases.find(
 				isGSuiteOrExtraLicenseOrGoogleWorkspace
 			);
+
+			const claimedPlan = purchases.find(
+				( purchase ) => isPlan( purchase ) && isClaimedPreview( purchase.blogId )
+			);
+			if ( claimedPlan ) {
+				return (
+					<>
+						<PageViewTracker { ...this.getAnalyticsProperties() } title="Checkout Thank You" />
+						<ClaimedSiteLive
+							siteId={ claimedPlan.blogId }
+							planName={ claimedPlan.productName }
+							domain={ purchases.find( ( purchase ) => purchase.isDomainRegistration )?.meta }
+						/>
+					</>
+				);
+			}
 
 			if ( this.isStudioThankYou() ) {
 				pageContent = <StudioThankYou purchases={ purchases } />;

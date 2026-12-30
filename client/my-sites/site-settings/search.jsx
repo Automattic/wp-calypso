@@ -6,7 +6,6 @@ import {
 import { CompactCard } from '@automattic/components';
 import { ToggleControl } from '@wordpress/components';
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { Component, Fragment } from 'react';
 import { connect } from 'react-redux';
 import UpsellNudge from 'calypso/blocks/upsell-nudge';
@@ -35,22 +34,6 @@ class Search extends Component {
 		isSavingSettings: false,
 		isRequestingSettings: true,
 		fields: {},
-	};
-
-	static propTypes = {
-		handleAutosavingToggle: PropTypes.func.isRequired,
-		isSavingSettings: PropTypes.bool,
-		isRequestingSettings: PropTypes.bool,
-		fields: PropTypes.object,
-		trackEvent: PropTypes.func.isRequired,
-		activatingSearchModule: PropTypes.bool.isRequired,
-		isLoading: PropTypes.bool,
-		isSearchModuleActive: PropTypes.bool,
-		siteId: PropTypes.number,
-		translate: PropTypes.func.isRequired,
-		saveJetpackSettings: PropTypes.func.isRequired,
-		submitForm: PropTypes.func.isRequired,
-		updateFields: PropTypes.func.isRequired,
 	};
 
 	renderLoadingPlaceholder() {

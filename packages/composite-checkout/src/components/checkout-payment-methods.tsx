@@ -180,7 +180,10 @@ export default function CheckoutPaymentMethods( {
 					<LoadingSpinner />
 				</LoadingOverlay>
 			) }
-			<PaymentMethodsContainer isLoading={ arePaymentMethodsLoading }>
+			<PaymentMethodsContainer
+				isLoading={ arePaymentMethodsLoading }
+				inert={ arePaymentMethodsLoading }
+			>
 				<div>
 					{ paymentMethods.map( ( method ) => (
 						<CheckoutErrorBoundary
@@ -199,6 +202,7 @@ export default function CheckoutPaymentMethods( {
 								inactiveContent={ method.inactiveContent }
 								checked={ paymentMethod?.id === method.id }
 								onClick={ onClickPaymentMethod }
+								isLoading={ arePaymentMethodsLoading }
 								ariaLabel={ method.getAriaLabel( __ as ( text: string ) => string ) }
 							/>
 						</CheckoutErrorBoundary>
@@ -229,6 +233,7 @@ function PaymentMethod( {
 	onClick,
 	ariaLabel,
 	summary,
+	isLoading,
 }: PaymentMethodProps ) {
 	const availablePaymentMethodIds = useAvailablePaymentMethodIds();
 	const { formStatus } = useFormStatus();
@@ -256,7 +261,7 @@ function PaymentMethod( {
 			value={ id }
 			id={ id }
 			checked={ checked }
-			disabled={ formStatus !== FormStatus.READY }
+			disabled={ formStatus !== FormStatus.READY || isLoading }
 			hidden={ ! availablePaymentMethodIds.includes( id ) }
 			onChange={ onClick ? () => onClick( id ) : undefined }
 			ariaLabel={ ariaLabel }
@@ -276,4 +281,5 @@ interface PaymentMethodProps {
 	label?: ReactNode;
 	inactiveContent?: ReactNode;
 	summary?: boolean;
+	isLoading?: boolean;
 }

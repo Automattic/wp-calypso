@@ -1,5 +1,4 @@
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { Component } from 'react';
 import { connect } from 'react-redux';
 import DisconnectJetpack from 'calypso/blocks/disconnect-jetpack';
@@ -18,19 +17,6 @@ import {
 } from 'calypso/state/ui/selectors';
 
 class ConfirmDisconnection extends Component {
-	static propTypes = {
-		reason: PropTypes.string,
-		type: PropTypes.string,
-		text: PropTypes.oneOfType( [ PropTypes.string, PropTypes.arrayOf( PropTypes.string ) ] ),
-		disconnectHref: PropTypes.string,
-		stayConnectedHref: PropTypes.string,
-		// Provided by HOCs
-		purchase: PropTypes.object,
-		siteId: PropTypes.number,
-		siteSlug: PropTypes.string,
-		translate: PropTypes.func,
-	};
-
 	static allowedReasons = [
 		'troubleshooting',
 		'cannot-work',

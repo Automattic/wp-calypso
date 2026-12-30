@@ -1,5 +1,3 @@
-import PropTypes from 'prop-types';
-import { modeType } from 'calypso/components/domains/connect-domain-step/constants';
 import Notice from 'calypso/components/notice';
 import { getMappingVerificationErrorMessage } from './connect-domain-step-verification-status-parsing.js';
 
@@ -18,8 +16,3 @@ export default function ConnectDomainStepVerificationNotice( { mode, verificatio
 		</Notice>
 	);
 }
-
-ConnectDomainStepVerificationNotice.propTypes = {
-	mode: PropTypes.oneOf( Object.values( modeType ) ).isRequired,
-	verificationStatus: PropTypes.object.isRequired,
-};

@@ -5,7 +5,6 @@ import { Icon, video } from '@wordpress/icons';
 import clsx from 'clsx';
 import isEqual from 'fast-deep-equal/es6';
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { Component } from 'react';
 import { connect } from 'react-redux';
 import { compose } from 'redux';
@@ -19,19 +18,6 @@ import StatsTab from '../stats-tabs/tab';
 import './style.scss';
 
 class StatsSummaryChart extends Component {
-	static propTypes = {
-		data: PropTypes.array,
-		dataKey: PropTypes.string.isRequired,
-		isLoading: PropTypes.bool,
-		chartType: PropTypes.string.isRequired,
-		labelKey: PropTypes.string.isRequired,
-		onClick: PropTypes.func,
-		sectionClass: PropTypes.string.isRequired,
-		selected: PropTypes.object,
-		tabLabel: PropTypes.string.isRequired,
-		type: PropTypes.string,
-	};
-
 	barClick = ( bar ) => {
 		const selectedBar = this.props.data?.find( ( data ) => isEqual( data, bar.data ) );
 		this.props.recordGoogleEvent( 'Stats', 'Clicked Summary Chart Bar' );

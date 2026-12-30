@@ -1,14 +1,9 @@
 import clsx from 'clsx';
-import PropTypes from 'prop-types';
 import { PureComponent } from 'react';
 
 import './style.scss';
 
 export default class AppleIcon extends PureComponent {
-	static propTypes = {
-		isDisabled: PropTypes.bool,
-	};
-
 	static defaultProps = {
 		isDisabled: false,
 	};

@@ -1,25 +1,14 @@
-// @babel/preset-env modules option. `false` for ECMAScript modules.
-function modulesOption( opts ) {
-	if ( opts && opts.modules !== undefined ) {
-		return opts.modules;
-	}
-
-	if ( typeof process.env.MODULES !== 'undefined' ) {
-		return process.env.MODULES === 'esm' ? false : process.env.MODULES;
-	}
-
-	return false; // Default
-}
-
 module.exports = ( api, opts ) => ( {
 	presets: [
-		[
-			require.resolve( '@babel/preset-env' ),
-			{
-				debug: opts.debug ? opts.debug : false,
-				modules: modulesOption( opts ),
-			},
-		],
+		// Listed first so it runs last, after TypeScript, where `@babel/preset-env` used to run.
+		{
+			plugins: [
+				// The only syntax `@babel/preset-env` still compiled for Calypso's browser targets.
+				require.resolve( '@babel/plugin-transform-explicit-resource-management' ),
+				require.resolve( '@babel/plugin-transform-regexp-modifiers' ),
+				require.resolve( '@babel/plugin-transform-duplicate-named-capturing-groups-regex' ),
+			],
+		},
 		[
 			require.resolve( '@babel/preset-typescript' ),
 			// Babel 8 defaults this to true, which keeps imports used only as types unless written as
@@ -56,7 +45,6 @@ module.exports = ( api, opts ) => ( {
 				version: require( '@babel/helpers/package.json' ).version,
 			},
 		],
-		require.resolve( '@automattic/babel-plugin-preserve-i18n' ),
 		// preset-react's `/*#__PURE__*/` marking for React calls, kept for .ts files too.
 		require.resolve( '@babel/plugin-transform-react-pure-annotations' ),
 	],

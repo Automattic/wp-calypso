@@ -6,7 +6,6 @@ import { HUNDRED_YEAR_DOMAIN_FLOW } from '@automattic/onboarding';
 import { HTTPS_SSL } from '@automattic/urls';
 import clsx from 'clsx';
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { Component } from 'react';
 import { connect } from 'react-redux';
 import DomainSuggestion from 'calypso/components/domains/domain-suggestion';
@@ -26,49 +25,6 @@ import { getCurrentFlowName } from 'calypso/state/signup/flow/selectors';
 import PremiumBadge from './premium-badge';
 
 class DomainRegistrationSuggestion extends Component {
-	static propTypes = {
-		isDomainOnly: PropTypes.bool,
-		isCartPendingUpdate: PropTypes.bool,
-		isCartPendingUpdateDomain: PropTypes.object,
-		isSignupStep: PropTypes.bool,
-		showStrikedOutPrice: PropTypes.bool,
-		isFeatured: PropTypes.bool,
-		buttonStyles: PropTypes.object,
-		cart: PropTypes.object,
-		suggestion: PropTypes.shape( {
-			domain_name: PropTypes.string.isRequired,
-			product_slug: PropTypes.string,
-			cost: PropTypes.string,
-			match_reasons: PropTypes.arrayOf( PropTypes.string ),
-			currency_code: PropTypes.string,
-			policy_notices: PropTypes.arrayOf(
-				PropTypes.shape( {
-					type: PropTypes.string.isRequired,
-					label: PropTypes.string.isRequired,
-					message: PropTypes.string.isRequired,
-				} )
-			),
-		} ).isRequired,
-		suggestionSelected: PropTypes.bool,
-		onButtonClick: PropTypes.func.isRequired,
-		domainsWithPlansOnly: PropTypes.bool.isRequired,
-		premiumDomain: PropTypes.object,
-		selectedSite: PropTypes.object,
-		railcarId: PropTypes.string,
-		recordTracksEvent: PropTypes.func,
-		uiPosition: PropTypes.number,
-		fetchAlgo: PropTypes.string,
-		query: PropTypes.string,
-		pendingCheckSuggestion: PropTypes.object,
-		unavailableDomains: PropTypes.array,
-		productCost: PropTypes.string,
-		renewCost: PropTypes.string,
-		productSaleCost: PropTypes.string,
-		hideMatchReasons: PropTypes.bool,
-		domainAndPlanUpsellFlow: PropTypes.bool,
-		products: PropTypes.object,
-	};
-
 	componentDidMount() {
 		this.recordRender();
 	}

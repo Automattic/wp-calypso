@@ -14,6 +14,7 @@ import { getConnectionFlowFromRedirectTo } from './connection-flow';
 import { LocalizedMagicLogin } from './magic-login';
 import HandleEmailedLinkForm from './magic-login/handle-emailed-link-form';
 import HandleEmailedLinkFormJetpackConnect from './magic-login/handle-emailed-link-form-jetpack-connect';
+import { captureMcpOAuthLogin } from './mcp-oauth-context';
 import QrCodeLoginPage from './qr-code-login-page';
 import { isConfirmSubscriptionRedirect } from './redirect-logged-in/confirm-subscription';
 import WPLogin from './wp-login';
@@ -42,6 +43,7 @@ const enhanceContextWithLogin = ( context ) => {
 	const previousHash = context.state || {};
 	const { client_id, user_email, user_name, id_token, state } = previousHash;
 	const currentState = context.store.getState();
+	captureMcpOAuthLogin( context );
 	const socialServiceResponse = client_id
 		? { client_id, user_email, user_name, id_token, state }
 		: null;
@@ -178,6 +180,7 @@ export async function magicLogin( context, next ) {
 		}
 	}
 
+	captureMcpOAuthLogin( context );
 	context.primary = <LocalizedMagicLogin path={ path } />;
 
 	next();
@@ -208,6 +211,7 @@ function getHandleEmailedLinkFormComponent( flow ) {
 }
 
 export function magicLoginUse( context, next ) {
+	captureMcpOAuthLogin( context );
 	/**
 	 * Pull the query arguments out of the URL & into the state.
 	 * It unclutters the address bar & will keep tokens out of tracking pixels.
@@ -220,7 +224,9 @@ export function magicLoginUse( context, next ) {
 
 	const previousQuery = context.state || {};
 
-	const { client_id, email, redirect_to, path, token, transition: isTransition } = previousQuery;
+	const { client_id, redirect_to, path, token, transition: isTransition } = previousQuery;
+	// A whitespace-only address would pass the forms' missing-email check and be sent to the server.
+	const email = typeof previousQuery.email === 'string' ? previousQuery.email.trim() : undefined;
 
 	let activate = '';
 	try {

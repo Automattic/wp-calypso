@@ -1,5 +1,4 @@
 import clsx from 'clsx';
-import PropTypes from 'prop-types';
 import CommentButton from 'calypso/blocks/comment-button';
 import ReaderSaveButton from 'calypso/blocks/reader-save-button';
 import ShareButton from 'calypso/blocks/reader-share';
@@ -94,15 +93,6 @@ const ReaderPostActions = ( {
 			) }
 		</ul>
 	);
-};
-
-ReaderPostActions.propTypes = {
-	post: PropTypes.object.isRequired,
-	site: PropTypes.object,
-	onCommentClick: PropTypes.func,
-	iconSize: PropTypes.number,
-	fullPost: PropTypes.bool,
-	commentsApiDisabled: PropTypes.bool,
 };
 
 export default ReaderPostActions;

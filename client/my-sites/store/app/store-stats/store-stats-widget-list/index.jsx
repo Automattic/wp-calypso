@@ -1,13 +1,12 @@
 import clsx from 'clsx';
 import { translate } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { Component } from 'react';
 import { connect } from 'react-redux';
 import { withLocalizedMoment } from 'calypso/components/localized-moment';
 import { getSiteStatsNormalizedData } from 'calypso/state/stats/lists/selectors';
 import { getPeriodFormat } from 'calypso/state/stats/lists/utils';
-import Sparkline from '../../../components/d3/sparkline';
 import Delta from '../../../components/delta';
+import Sparkline from '../../../components/sparkline';
 import Table from '../../../components/table';
 import TableItem from '../../../components/table/table-item';
 import TableRow from '../../../components/table/table-row';
@@ -15,14 +14,6 @@ import { UNITS } from '../constants';
 import { formatValue, getDelta } from '../utils';
 
 class StoreStatsWidgetList extends Component {
-	static propTypes = {
-		data: PropTypes.array.isRequired,
-		deltas: PropTypes.array.isRequired,
-		query: PropTypes.object.isRequired,
-		selectedDate: PropTypes.string.isRequired,
-		widgets: PropTypes.array.isRequired,
-	};
-
 	render() {
 		const { data, deltas, query, selectedDate, widgets, moment } = this.props;
 		const { unit } = query;
@@ -79,14 +70,7 @@ class StoreStatsWidgetList extends Component {
 			return {
 				title: widget.title,
 				value: formatValue( timeSeries[ selectedIndex ], widget.format, sincePeriod.currency ),
-				sparkline: (
-					<Sparkline
-						aspectRatio={ 3 }
-						data={ timeSeries }
-						highlightIndex={ selectedIndex }
-						maxHeight={ 50 }
-					/>
-				),
+				sparkline: <Sparkline data={ timeSeries } highlightIndex={ selectedIndex } />,
 				delta: (
 					<Delta
 						value={ `${ deltaValue }%` }

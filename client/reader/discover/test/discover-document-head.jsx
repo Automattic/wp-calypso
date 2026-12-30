@@ -24,4 +24,19 @@ describe( 'DiscoverDocumentHead', () => {
 		render( <DiscoverDocumentHead noindex /> );
 		expect( getMeta() ).toContainEqual( { name: 'robots', content: 'noindex' } );
 	} );
+
+	test( 'emits link-preview tags that reuse the page title and description', () => {
+		render( <DiscoverDocumentHead /> );
+		const { title } = mockDocumentHead.mock.calls[ 0 ][ 0 ];
+		const description = getMeta().find( ( tag ) => tag.name === 'description' ).content;
+
+		expect( getMeta() ).toEqual(
+			expect.arrayContaining( [
+				{ property: 'og:title', content: title },
+				{ property: 'og:description', content: description },
+				{ property: 'og:image', content: 'https://s1.wp.com/i/featured/hp-2024-jul.jpg' },
+				{ name: 'twitter:card', content: 'summary_large_image' },
+			] )
+		);
+	} );
 } );

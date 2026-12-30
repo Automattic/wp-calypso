@@ -1,7 +1,6 @@
 import config from '@automattic/calypso-config';
 import { WPCOM_FEATURES_SCAN_SELF_SERVE } from '@automattic/calypso-products';
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { connect, useSelector } from 'react-redux';
 import AdvancedCredentials from 'calypso/components/advanced-credentials';
 import BackupRetentionManagement from 'calypso/components/backup-retention-management';
@@ -75,13 +74,6 @@ const SiteSettingsJetpack = ( {
 			{ showCredentials && <AdvancedCredentials action={ action } host={ host } role="main" /> }
 		</Main>
 	);
-};
-
-SiteSettingsJetpack.propTypes = {
-	site: PropTypes.object,
-	siteId: PropTypes.number,
-	siteIsJetpack: PropTypes.bool,
-	showCredentials: PropTypes.bool,
 };
 
 export default connect( ( state ) => {

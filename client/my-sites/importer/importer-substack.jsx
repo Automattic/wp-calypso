@@ -2,7 +2,6 @@ import config from '@automattic/calypso-config';
 import { CompactCard } from '@automattic/components';
 import clsx from 'clsx';
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { PureComponent } from 'react';
 import { connect } from 'react-redux';
 import importerConfig from 'calypso/lib/importer/importer-config';
@@ -14,25 +13,6 @@ import ImporterHeader from './importer-header';
 
 class ImporterSubstack extends PureComponent {
 	static displayName = 'ImporterSubstack';
-
-	static propTypes = {
-		site: PropTypes.shape( {
-			title: PropTypes.string.isRequired,
-		} ).isRequired,
-		siteSlug: PropTypes.string.isRequired,
-		siteTitle: PropTypes.string.isRequired,
-		importerStatus: PropTypes.shape( {
-			importerState: PropTypes.string.isRequired,
-			errorData: PropTypes.shape( {
-				type: PropTypes.string.isRequired,
-				description: PropTypes.string.isRequired,
-			} ),
-			statusMessage: PropTypes.string,
-		} ),
-		fromSite: PropTypes.string,
-		hideUploadDescription: PropTypes.bool,
-		hideActionButtons: PropTypes.bool,
-	};
 
 	render() {
 		const importerData = importerConfig( {

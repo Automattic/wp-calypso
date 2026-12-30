@@ -1,7 +1,6 @@
 import { Button, FormInputValidation, Gridicon } from '@automattic/components';
 import { Card, CardBody } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
-import PropTypes from 'prop-types';
 import { useEffect, useRef, useId } from 'react';
 import { connect } from 'react-redux';
 import illustration from 'calypso/assets/images/domains/domain.svg';
@@ -97,17 +96,5 @@ function UseMyDomainInput( {
 		</Card>
 	);
 }
-
-UseMyDomainInput.propTypes = {
-	baseClassName: PropTypes.string.isRequired,
-	domainName: PropTypes.string.isRequired,
-	isBusy: PropTypes.bool,
-	isSignupStep: PropTypes.bool,
-	onChange: PropTypes.func.isRequired,
-	onClear: PropTypes.func.isRequired,
-	onNext: PropTypes.func.isRequired,
-	shouldSetFocus: PropTypes.bool,
-	validationError: PropTypes.node,
-};
 
 export default connect()( UseMyDomainInput );

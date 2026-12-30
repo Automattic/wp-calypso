@@ -4,6 +4,7 @@ import userEvent from '@testing-library/user-event';
 import apiFetch from '@wordpress/api-fetch';
 import { MemoryRouter, useNavigate } from 'react-router-dom';
 import { vi } from 'vitest';
+import { HelpCenterRequiredContextProvider } from '../../contexts/HelpCenterContext';
 import { WooHumanSupportRoutingStep } from '../woo-human-support-routing-step';
 import type { WooHandoff } from '../../data/use-woo-handoff';
 import type { WooHandoffData } from '../../human-routing/woo-handoff';
@@ -98,8 +99,15 @@ const CaptureNavigate = () => {
 	return null;
 };
 
-/** The chat's support interaction, which the Help Center opens with its ID in the route. */
-const renderStep = ( humanSupportRequest = request, interactionId: string | null = null ) => {
+/**
+ * The chat's support interaction, which the Help Center opens with its ID in the route, and the
+ * product of the page the Help Center was opened from.
+ */
+const renderStep = (
+	humanSupportRequest = request,
+	interactionId: string | null = null,
+	pageProductSlug?: string
+) => {
 	const queryClient = new QueryClient( { defaultOptions: { mutations: { retry: false } } } );
 
 	return render(
@@ -112,12 +120,20 @@ const renderStep = ( humanSupportRequest = request, interactionId: string | null
 		{
 			wrapper: ( { children } ) => (
 				<QueryClientProvider client={ queryClient }>
-					<MemoryRouter
-						initialEntries={ [ interactionId ? `/odie?id=${ interactionId }` : '/odie' ] }
+					<HelpCenterRequiredContextProvider
+						value={ {
+							currentUser: { ID: 1 } as never,
+							sectionName: 'help-center',
+							productSlug: pageProductSlug,
+						} }
 					>
-						<CaptureNavigate />
-						{ children }
-					</MemoryRouter>
+						<MemoryRouter
+							initialEntries={ [ interactionId ? `/odie?id=${ interactionId }` : '/odie' ] }
+						>
+							<CaptureNavigate />
+							{ children }
+						</MemoryRouter>
+					</HelpCenterRequiredContextProvider>
 				</QueryClientProvider>
 			),
 		}
@@ -351,6 +367,28 @@ describe( 'WooHumanSupportRoutingStep', () => {
 			siteUrl: 'https://two.example',
 			ticketFields: { 25254766: 'woocommerce_subscriptions' },
 		} );
+	} );
+
+	/** Opened from a product page, the merchant doesn't have to pick the product again (WCCOM-3353). */
+	it( 'starts with Technical support and the product of the page it was opened from', async () => {
+		renderStep( request, null, 'woocommerce-subscriptions' );
+
+		await userEvent.selectOptions( screen.getByLabelText( 'Store' ), 'https://two.example' );
+		await userEvent.click( continueButton() );
+
+		expect( lastDecision() ).toMatchObject( {
+			route: 'chat',
+			row_id: 12,
+			question: 'technical-support',
+			product: 'woocommerce-subscriptions',
+		} );
+	} );
+
+	/** A merchant who doesn't have the page's product may have a presales question, so nothing is picked. */
+	it( "asks as before when the merchant doesn't have the page's product", () => {
+		renderStep( request, null, 'woocommerce-bookings' );
+
+		expect( question() ).toHaveValue( '' );
 	} );
 
 	/**
@@ -707,11 +745,9 @@ describe( 'WooHumanSupportRoutingStep', () => {
 			await userEvent.selectOptions( question(), 'start-scale-store' );
 			await userEvent.click( continueButton() );
 
-			expect(
-				await screen.findByText(
-					"Something went wrong and we couldn't submit your ticket! Please try again."
-				)
-			).toBeInTheDocument();
+			expect( await screen.findByRole( 'alert' ) ).toHaveTextContent(
+				/^Something went wrong and we couldn't submit your ticket! Please try again\.$/
+			);
 
 			await userEvent.click( screen.getByRole( 'button', { name: 'Try again' } ) );
 
@@ -719,8 +755,8 @@ describe( 'WooHumanSupportRoutingStep', () => {
 			expect( ticketRequests() ).toHaveLength( 2 );
 		} );
 
-		/** The vendor gets the conversation and the store address by email, so the merchant agrees first. */
-		it( "asks before sending the ticket to a product's vendor", async () => {
+		/** A technical question about a product its vendor supports, which the vendor gets by email. */
+		const continueToVendor = async () => {
 			mockHandoff = loaded(
 				merchant( {
 					supportedProducts: [
@@ -739,13 +775,28 @@ describe( 'WooHumanSupportRoutingStep', () => {
 			await userEvent.selectOptions( screen.getByLabelText( 'Product' ), 'vendor-extension' );
 			await userEvent.selectOptions( screen.getByLabelText( 'Store' ), 'https://one.example' );
 			await userEvent.click( continueButton() );
+		};
+		const pastedSsr = () => screen.getByLabelText( 'System Status Report' );
+		const pasteSsr = async ( ssr: string ) => {
+			await userEvent.click( pastedSsr() );
+			await userEvent.paste( ssr );
+		};
+		const sendButton = () => screen.getByRole( 'button', { name: 'Send' } );
+
+		/**
+		 * The vendor gets the conversation and the store address by email, so the merchant agrees first.
+		 * WooCommerce.com never pulls a store's report for a vendor, so the merchant pastes it (WOOPUBR-2466).
+		 */
+		it( "asks before sending the ticket and the store's report to a product's vendor", async () => {
+			await continueToVendor();
 
 			expect(
 				screen.getByText( 'Send your request to the Vendor Extension team?' )
 			).toBeInTheDocument();
 			expect( ticketRequests() ).toHaveLength( 0 );
 
-			await userEvent.click( screen.getByRole( 'button', { name: 'Send' } ) );
+			await pasteSsr( '### WordPress Environment ###' );
+			await userEvent.click( sendButton() );
 
 			expect(
 				await screen.findByText(
@@ -753,8 +804,60 @@ describe( 'WooHumanSupportRoutingStep', () => {
 				)
 			).toBeInTheDocument();
 			expect( ticketRequests() ).toEqual( [
-				expect.objectContaining( { helpCategory: 'broken', productSlug: 'vendor-extension' } ),
+				expect.objectContaining( {
+					helpCategory: 'broken',
+					productSlug: 'vendor-extension',
+					websiteOption: 'manual-site',
+					SSR: '### WordPress Environment ###',
+				} ),
 			] );
+			// With this flag, WooCommerce.com would drop a report it can't read instead of saying so.
+			expect( ticketRequests()[ 0 ] ).not.toHaveProperty( 'isSsrUnavailable' );
+		} );
+
+		/** Without the report, the vendor has to email the merchant to ask for it. */
+		it( "doesn't send the vendor a ticket without the store's report", async () => {
+			await continueToVendor();
+
+			await userEvent.click( sendButton() );
+
+			expect( pastedSsr() ).toBeInTheDocument();
+			expect( ticketRequests() ).toHaveLength( 0 );
+		} );
+
+		/** A merchant can't open the dashboard of a store that's down, so requiring the report would block them. */
+		it( 'sends the vendor a ticket without a report when the store is offline', async () => {
+			await continueToVendor();
+
+			await userEvent.click(
+				screen.getByLabelText( 'My production site is offline due to a critical issue' )
+			);
+			await userEvent.click( sendButton() );
+
+			expect( await screen.findByText( 'Request sent' ) ).toBeInTheDocument();
+			expect( ticketRequests() ).toEqual( [
+				expect.objectContaining( { productSlug: 'vendor-extension', isSiteOffline: true } ),
+			] );
+			// WooCommerce.com tags the ticket site_offline or woo_ssr_unavailable, so only one is sent.
+			expect( ticketRequests()[ 0 ] ).not.toHaveProperty( 'isSsrUnavailable' );
+		} );
+
+		/** WooCommerce.com rejects a report it can't read. Sending it again as it is would fail again. */
+		it( 'keeps the pasted report and says why when the vendor ticket fails', async () => {
+			vi.mocked( apiFetch ).mockRejectedValueOnce( {
+				success: false,
+				data: [ 'System Status Report is invalid or unsupported' ],
+			} );
+			await continueToVendor();
+
+			await pasteSsr( 'not a report' );
+			await userEvent.click( sendButton() );
+
+			expect( await screen.findByRole( 'alert' ) ).toHaveTextContent(
+				/^System Status Report is invalid or unsupported$/
+			);
+			expect( pastedSsr() ).toHaveValue( 'not a report' );
+			expect( sendButton() ).toBeInTheDocument();
 		} );
 	} );
 

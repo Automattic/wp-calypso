@@ -1,10 +1,14 @@
 import { localizeUrl } from '@automattic/i18n-utils';
-import { Button, Popover, Tooltip } from '@wordpress/components';
+import {
+	__experimentalDropdownContentWrapper as DropdownContentWrapper,
+	Button,
+	Dropdown,
+	Tooltip,
+} from '@wordpress/components';
 import { createInterpolateElement } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
 import { info } from '@wordpress/icons';
 import { Badge, Link, Stack } from '@wordpress/ui';
-import { useState } from 'react';
 import { useLocale } from '../../../../app/locale';
 import RouterLinkButton from '../../../../components/router-link-button';
 import { Text } from '../../../../components/text';
@@ -23,33 +27,25 @@ const CANCELLATION_SUPPORT_URL =
 
 function CancellationInfo( { expiry }: { expiry?: string } ) {
 	const locale = useLocale();
-	const [ isOpen, setIsOpen ] = useState( false );
-	const [ anchor, setAnchor ] = useState< HTMLButtonElement | null >( null );
 
 	const expiryDate = expiry ? formatDate( new Date( expiry ), locale, { dateStyle: 'long' } ) : '';
 
 	return (
-		<>
-			<Button
-				size="small"
-				icon={ info }
-				iconSize={ 18 }
-				ref={ setAnchor }
-				aria-label={ __( 'More information about cancellation' ) }
-				aria-expanded={ isOpen }
-				onClick={ () => setIsOpen( ( visible ) => ! visible ) }
-			/>
-			{ isOpen && (
-				<Popover
-					anchor={ anchor }
-					placement="bottom"
-					offset={ 8 }
-					shift
-					resize={ false }
-					focusOnMount
-					onFocusOutside={ () => setIsOpen( false ) }
-					onClose={ () => setIsOpen( false ) }
-				>
+		<Dropdown
+			focusOnMount
+			popoverProps={ { placement: 'bottom', offset: 8, shift: true, resize: false } }
+			renderToggle={ ( { isOpen, onToggle } ) => (
+				<Button
+					size="small"
+					icon={ info }
+					iconSize={ 18 }
+					aria-label={ __( 'More information about cancellation' ) }
+					aria-expanded={ isOpen }
+					onClick={ onToggle }
+				/>
+			) }
+			renderContent={ () => (
+				<DropdownContentWrapper paddingSize="none">
 					<Stack direction="column" gap="md" className="referrals-cancellation-popover">
 						<Text>
 							{ createInterpolateElement(
@@ -66,9 +62,9 @@ function CancellationInfo( { expiry }: { expiry?: string } ) {
 							</Link>
 						</Text>
 					</Stack>
-				</Popover>
+				</DropdownContentWrapper>
 			) }
-		</>
+		/>
 	);
 }
 

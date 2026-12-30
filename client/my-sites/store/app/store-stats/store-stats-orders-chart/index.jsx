@@ -1,5 +1,4 @@
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { Component } from 'react';
 import { connect } from 'react-redux';
 import { withLocalizedMoment } from 'calypso/components/localized-moment';
@@ -16,17 +15,6 @@ import StoreStatsChart from '../store-stats-chart';
 import { getDelta, formatValue } from '../utils';
 
 class StoreStatsOrdersChart extends Component {
-	static propTypes = {
-		data: PropTypes.array.isRequired,
-		deltas: PropTypes.array.isRequired,
-		isRequesting: PropTypes.bool.isRequired,
-		query: PropTypes.object.isRequired,
-		selectedDate: PropTypes.string.isRequired,
-		siteId: PropTypes.number,
-		unit: PropTypes.string.isRequired,
-		slug: PropTypes.string,
-	};
-
 	renderTabs = ( { chartData, selectedIndex, selectedTabIndex, selectedDate, unit, tabClick } ) => {
 		const { deltas, moment, translate } = this.props;
 		return (

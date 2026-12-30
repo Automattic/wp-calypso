@@ -316,6 +316,11 @@ const Footer2026Bottom = ( {
 					{ __( 'Privacy policy', __i18n_text_domain__ ) }
 				</a>
 			</li>
+			<li className="x-nav-footer--report-abuse">
+				<a href={ localizeUrl( 'https://wordpress.com/abuse/' ) }>
+					{ __( 'Report abuse', __i18n_text_domain__ ) }
+				</a>
+			</li>
 			{ showCaliforniaNotice && (
 				<li className="x-nav-footer--ccpa-privacy">
 					<a

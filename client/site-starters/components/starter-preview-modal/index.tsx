@@ -1,7 +1,7 @@
 import { useWindowDimensions } from '@automattic/viewport';
-import { Button, Modal, Spinner } from '@wordpress/components';
+import { Button, Modal, Notice, Spinner } from '@wordpress/components';
 import { __, sprintf } from '@wordpress/i18n';
-import { arrowLeft, external } from '@wordpress/icons';
+import { arrowLeft } from '@wordpress/icons';
 import { useState } from 'react';
 import { StarterActions } from 'calypso/site-starters/components/starter-actions';
 import { PREVIEW_SANDBOX } from 'calypso/site-starters/components/starter-preview';
@@ -10,7 +10,10 @@ import {
 	StarterPreviewDock,
 	type PreviewDevice,
 } from 'calypso/site-starters/components/starter-preview-dock';
-import { StarterPrompt } from 'calypso/site-starters/components/starter-prompt';
+import {
+	StarterPrompt,
+	type StarterPromptSource,
+} from 'calypso/site-starters/components/starter-prompt';
 
 import './style.scss';
 
@@ -18,11 +21,17 @@ type StarterPreviewModalProps = {
 	slug: string;
 	title: string;
 	src: string;
-	previewUrl: string;
-	prompt: string;
+	promptSource: StarterPromptSource;
+	answers: string[];
 	device: PreviewDevice;
 	onDeviceChange: ( device: PreviewDevice ) => void;
 	onClose: () => void;
+	onCustomize?: () => void;
+	/**
+	 * A store's address to open in its own tab. Browsers keep the store's cart cookies out of a
+	 * frame on another site, so once the visitor browses the store, the preview points there.
+	 */
+	storeUrl?: string;
 };
 
 /**
@@ -33,17 +42,22 @@ export function StarterPreviewModal( {
 	slug,
 	title,
 	src,
-	previewUrl,
-	prompt,
+	promptSource,
+	answers,
 	device,
 	onDeviceChange,
 	onClose,
+	onCustomize,
+	storeUrl,
 }: StarterPreviewModalProps ) {
 	const { width } = useWindowDimensions();
 	const [ isLoading, setIsLoading ] = useState( true );
+	// Adding to the cart or opening it loads another page in the frame.
+	const [ hasBrowsed, setHasBrowsed ] = useState( false );
+	const [ isStoreNoticeDismissed, setIsStoreNoticeDismissed ] = useState( false );
 	// On a narrow screen a full-width iframe would still render the mobile layout.
-	const minWidth = device === 'tablet' ? 768 : 1024;
-	const scale = device !== 'mobile' && width > 0 ? Math.min( 1, width / minWidth ) : 1;
+	const minWidth = 1024;
+	const scale = device === 'desktop' && width > 0 ? Math.min( 1, width / minWidth ) : 1;
 
 	// Modal traps focus, returns it on close, closes on Escape (unless a dropdown inside took it) and
 	// stops the page behind from scrolling.
@@ -65,7 +79,13 @@ export function StarterPreviewModal( {
 				{ isLoading && <Spinner className="site-starter-preview-modal__spinner" /> }
 				<iframe
 					sandbox={ PREVIEW_SANDBOX }
-					onLoad={ () => setIsLoading( false ) }
+					onLoad={ () => {
+						if ( isLoading ) {
+							setIsLoading( false );
+						} else {
+							setHasBrowsed( true );
+						}
+					} }
 					className="site-starter-preview-modal__frame"
 					style={
 						scale < 1
@@ -80,6 +100,24 @@ export function StarterPreviewModal( {
 					) }
 				/>
 			</div>
+
+			{ storeUrl && hasBrowsed && ! isStoreNoticeDismissed && (
+				<Notice
+					className="site-starter-preview-modal__store-notice"
+					status="info"
+					onRemove={ () => setIsStoreNoticeDismissed( true ) }
+					actions={ [
+						{
+							label: __( 'Open in a new tab' ),
+							onClick: () => window.open( storeUrl, '_blank', 'noopener,noreferrer' ),
+						},
+					] }
+				>
+					{ __(
+						'The cart isn’t available in this preview yet. To try it, open the store in a new tab.'
+					) }
+				</Notice>
+			) }
 
 			<StarterPreviewDock className="site-starter-preview-modal__dock">
 				<div className="site-starter-preview-modal__bar">
@@ -96,20 +134,15 @@ export function StarterPreviewModal( {
 					/>
 					<div className="site-starter-preview-modal__tools">
 						<PreviewDeviceToggle device={ device } onChange={ onDeviceChange } />
-						<Button
-							__next40pxDefaultSize
-							size="compact"
-							icon={ external }
-							iconSize={ 18 }
-							label={ __( 'Open in a new tab' ) }
-							showTooltip
-							href={ previewUrl }
-							target="_blank"
-							rel="noopener noreferrer"
-						/>
 					</div>
-					<StarterPrompt className="site-starter-preview-modal__ask" prompt={ prompt } />
-					<StarterActions className="site-starter-preview-modal__start" slug={ slug } />
+					<StarterPrompt className="site-starter-preview-modal__ask" { ...promptSource } />
+					<StarterActions
+						className="site-starter-preview-modal__start"
+						slug={ slug }
+						source="full_preview"
+						answers={ answers }
+						onCustomize={ onCustomize }
+					/>
 				</div>
 			</StarterPreviewDock>
 		</Modal>

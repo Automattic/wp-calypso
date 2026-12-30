@@ -1,6 +1,5 @@
 import { Card, Gridicon } from '@automattic/components';
 import { useTranslate } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { useSelector, useDispatch } from 'react-redux';
 import QueryPreferences from 'calypso/components/data/query-preferences';
 import { hasReceivedRemotePreferences } from 'calypso/state/preferences/selectors';
@@ -64,15 +63,5 @@ function DismissibleCard( {
 		</Card>
 	);
 }
-
-DismissibleCard.propTypes = {
-	className: PropTypes.string,
-	highlight: PropTypes.oneOf( [ 'error', 'info', 'success', 'warning' ] ),
-	temporary: PropTypes.bool,
-	onClick: PropTypes.func,
-	onCardClick: PropTypes.func,
-	preferenceName: PropTypes.string.isRequired,
-	href: PropTypes.string,
-};
 
 export default DismissibleCard;

@@ -3,7 +3,7 @@
 ## Unreleased
 
 - Require `gettext-parser` ^4.2.0. The `.pot` files it writes are unchanged.
-- Require `oxc-parser` ^0.162.0. The `.pot` files it writes are unchanged.
+- Require `oxc-parser` ^0.163.0. The `.pot` files it writes are unchanged.
 
 ## 1.0.0
 

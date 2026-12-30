@@ -222,18 +222,14 @@ function performRedirect( url: string ): void {
 	window.location.href = url;
 }
 
-// If the current page is in the pop-up, notify to the opener and delay the redirection.
-// Otherwise, do the redirection immediately.
+// Live Preview opens checkout in another tab and closes that tab on this message. Any other
+// opener ignores it, and we can't tell which one we have, so redirect as usual either way.
 function notifyAndPerformRedirect(
 	siteSlug: string | undefined,
 	{ isError, isUnknown, url }: RedirectInstructions
 ): void {
-	if (
-		siteSlug &&
-		sendMessageToOpener( siteSlug, isError || isUnknown ? 'checkoutFailed' : 'checkoutCompleted' )
-	) {
-		window.setTimeout( () => performRedirect( url ), 3000 );
-		return;
+	if ( siteSlug ) {
+		sendMessageToOpener( siteSlug, isError || isUnknown ? 'checkoutFailed' : 'checkoutCompleted' );
 	}
 
 	performRedirect( url );

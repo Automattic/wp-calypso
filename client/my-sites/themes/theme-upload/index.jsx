@@ -11,7 +11,6 @@ import { Card, Button } from '@automattic/components';
 import { isEmpty } from '@automattic/js-utils';
 import debugFactory from 'debug';
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { Component, Fragment } from 'react';
 import { connect } from 'react-redux';
 import { compose } from 'redux';
@@ -82,25 +81,6 @@ const loadUploadDropZone = () =>
 	);
 
 class Upload extends Component {
-	static propTypes = {
-		siteId: PropTypes.number,
-		selectedSite: PropTypes.object,
-		useUpsellPage: PropTypes.bool,
-		inProgress: PropTypes.bool,
-		complete: PropTypes.bool,
-		failed: PropTypes.bool,
-		uploadedTheme: PropTypes.object,
-		error: PropTypes.object,
-		progressTotal: PropTypes.number,
-		progressLoaded: PropTypes.number,
-		installing: PropTypes.bool,
-		isJetpack: PropTypes.bool,
-		backPath: PropTypes.string,
-		showEligibility: PropTypes.bool,
-		siteSlug: PropTypes.string,
-		themeId: PropTypes.string,
-	};
-
 	state = {
 		showEligibility: this.props.showEligibility,
 	};

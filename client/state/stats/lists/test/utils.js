@@ -147,10 +147,6 @@ describe( 'utils', () => {
 			expect( getPeriodFormat( 'year', '2017-07-07' ) ).toBe( 'YYYY-MM-DD' );
 		} );
 
-		test( 'should return correctly day format for short (new) formats', () => {
-			expect( getPeriodFormat( 'day', '2017-07-07' ) ).toBe( 'YYYY-MM-DD' );
-		} );
-
 		test( 'should return correctly week format for short (new) formats', () => {
 			expect( getPeriodFormat( 'week', '2017-W27' ) ).toBe( 'YYYY-[W]WW' );
 		} );

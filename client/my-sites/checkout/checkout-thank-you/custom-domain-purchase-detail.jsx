@@ -1,5 +1,4 @@
 import { localize, useTranslate } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { connect } from 'react-redux';
 import customDomainBloggerImage from 'calypso/assets/images/illustrations/custom-domain-blogger.svg';
 import customDomainImage from 'calypso/assets/images/illustrations/custom-domain.svg';
@@ -68,14 +67,6 @@ const CustomDomainPurchaseDetail = ( {
 		);
 	}
 	return null;
-};
-
-CustomDomainPurchaseDetail.propTypes = {
-	onlyBlogDomain: PropTypes.bool,
-	selectedSite: PropTypes.oneOfType( [ PropTypes.bool, PropTypes.object ] ).isRequired,
-	hasDomainCredit: PropTypes.bool,
-	hasNonPrimaryDomainsFlag: PropTypes.bool,
-	siteDomains: PropTypes.array,
 };
 
 export default connect( ( state ) => {

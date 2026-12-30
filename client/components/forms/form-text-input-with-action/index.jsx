@@ -1,6 +1,5 @@
 import { Button } from '@wordpress/components';
 import clsx from 'clsx';
-import PropTypes from 'prop-types';
 import { useState, useCallback } from 'react';
 import FormTextInput from 'calypso/components/forms/form-text-input';
 
@@ -105,21 +104,5 @@ function FormTextInputWithAction( {
 		</div>
 	);
 }
-
-FormTextInputWithAction.propTypes = {
-	className: PropTypes.string,
-	clearOnSubmit: PropTypes.bool,
-	action: PropTypes.node,
-	inputRef: PropTypes.func,
-	onFocus: PropTypes.func,
-	onBlur: PropTypes.func,
-	onKeyDown: PropTypes.func,
-	onChange: PropTypes.func,
-	onAction: PropTypes.func,
-	defaultValue: PropTypes.string,
-	disabled: PropTypes.bool,
-	isError: PropTypes.bool,
-	isValid: PropTypes.bool,
-};
 
 export default FormTextInputWithAction;

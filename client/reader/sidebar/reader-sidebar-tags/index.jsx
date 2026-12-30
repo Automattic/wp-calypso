@@ -2,7 +2,6 @@ import { followReadTagMutation } from '@automattic/api-queries';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import clsx from 'clsx';
 import { localize, translate as i18nTranslate } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { Component } from 'react';
 import { connect, useDispatch } from 'react-redux';
 import ExpandableSidebarMenu from 'calypso/layout/sidebar/expandable';
@@ -14,16 +13,6 @@ import { AddTagForm } from './add-tags-form';
 import ReaderSidebarTagsList from './list';
 
 export class ReaderSidebarTags extends Component {
-	static propTypes = {
-		tags: PropTypes.array,
-		path: PropTypes.string.isRequired,
-		isOpen: PropTypes.bool,
-		onClick: PropTypes.func,
-		currentTag: PropTypes.string,
-		onFollowTag: PropTypes.func,
-		translate: PropTypes.func,
-	};
-
 	state = {
 		addTagCounter: 0,
 	};

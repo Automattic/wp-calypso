@@ -1,5 +1,4 @@
 import debugFactory from 'debug';
-import PropTypes from 'prop-types';
 import { Component } from 'react';
 import { connect } from 'react-redux';
 import { getSiteFragment } from 'calypso/lib/route';
@@ -22,17 +21,6 @@ const noop = () => {};
 
 export class UnconnectedPageViewTracker extends Component {
 	static displayName = 'PageViewTracker';
-
-	static propTypes = {
-		delay: PropTypes.number,
-		path: PropTypes.string.isRequired,
-		recorder: PropTypes.func,
-		hasSelectedSiteLoaded: PropTypes.bool,
-		selectedSiteId: PropTypes.number,
-		title: PropTypes.string.isRequired,
-		properties: PropTypes.object,
-		options: PropTypes.object,
-	};
 
 	state = {
 		timer: null,

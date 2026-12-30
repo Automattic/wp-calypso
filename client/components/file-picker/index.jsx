@@ -1,4 +1,3 @@
-import PropTypes from 'prop-types';
 import { Component } from 'react';
 import pick from './component-file-picker';
 
@@ -26,14 +25,6 @@ export default class FilePicker extends Component {
 }
 
 FilePicker.displayName = 'FilePicker';
-
-FilePicker.propTypes = {
-	multiple: PropTypes.bool,
-	directory: PropTypes.bool,
-	accept: PropTypes.string,
-	onClick: PropTypes.func,
-	onPick: PropTypes.func,
-};
 
 FilePicker.defaultProps = {
 	multiple: false,

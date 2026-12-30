@@ -40,9 +40,7 @@ export default function Snackbars() {
 			const create = status === 'error' ? createErrorNotice : createSuccessNotice;
 			create( message, {
 				...options,
-				// @wordpress/notices types `icon` as `string | null`, but the runtime and the
-				// list below take a ReactNode.
-				...( icon ? { icon: icon as unknown as string } : {} ),
+				...( icon ? { icon } : {} ),
 				type: 'snackbar',
 			} );
 		};

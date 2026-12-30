@@ -10,6 +10,7 @@ import {
 } from '../../../components/notice';
 import { isInJetpackCriticalErrorState } from '../../jetpack-critical-error/utils';
 import { siteTypeSupportsFeature } from '../../utils/type-feature-support';
+import { SiteRecoveryAction } from '../site-recovery-action';
 import type { Site } from '@automattic/api-core';
 
 export function InaccessibleJetpackNotice( { error, site }: { error: Error; site?: Site } ) {
@@ -46,6 +47,7 @@ export function InaccessibleJetpackNotice( { error, site }: { error: Error; site
 							{ __( 'See what happened' ) }
 						</RouterNoticeActionLinkButton>
 					) }
+					{ site?.is_wpcom_atomic && ! hasCriticalError && <SiteRecoveryAction site={ site } /> }
 					<NoticeActionLink
 						href={ JETPACK_SUPPORT_CONNECTION_ISSUES }
 						openInNewTab

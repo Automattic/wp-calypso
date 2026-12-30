@@ -1,15 +1,11 @@
 import { Card, Gridicon } from '@automattic/components';
-import clsx from 'clsx';
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 
 import './style.scss';
 
-function GoogleMyBusinessLocationPlaceholder( { isCompact } ) {
-	const classes = clsx( 'gmb-location', 'is-loading', { 'is-compact': isCompact } );
-
+function GoogleMyBusinessLocationPlaceholder() {
 	return (
-		<Card className={ classes }>
+		<Card className="gmb-location is-loading">
 			<div className="gmb-location__content">
 				<Gridicon icon="institution" height="60px" width="60px" />
 				<div className="gmb-location__description">
@@ -21,17 +17,15 @@ function GoogleMyBusinessLocationPlaceholder( { isCompact } ) {
 	);
 }
 
-function GoogleMyBusinessLocation( { children, isCompact, location, translate } ) {
+function GoogleMyBusinessLocation( { children, location, translate } ) {
 	if ( ! location ) {
-		return <GoogleMyBusinessLocationPlaceholder isCompact={ isCompact } />;
+		return <GoogleMyBusinessLocationPlaceholder />;
 	}
 
 	const isLocationVerified = location?.meta?.state?.isVerified ?? false;
 
-	const classes = clsx( 'gmb-location', { 'is-compact': isCompact } );
-
 	return (
-		<Card className={ classes }>
+		<Card className="gmb-location">
 			<div className="gmb-location__content">
 				{ location.picture ? (
 					<img
@@ -69,18 +63,5 @@ function GoogleMyBusinessLocation( { children, isCompact, location, translate } 
 		</Card>
 	);
 }
-
-GoogleMyBusinessLocation.propTypes = {
-	children: PropTypes.node,
-	isCompact: PropTypes.bool,
-	location: PropTypes.shape( {
-		ID: PropTypes.string.isRequired,
-		name: PropTypes.string.isRequired,
-		description: PropTypes.string.isRequired,
-		picture: PropTypes.string,
-		verified: PropTypes.bool,
-	} ),
-	translate: PropTypes.func.isRequired,
-};
 
 export default localize( GoogleMyBusinessLocation );

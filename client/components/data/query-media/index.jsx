@@ -1,5 +1,4 @@
 import isShallowEqual from '@wordpress/is-shallow-equal';
-import PropTypes from 'prop-types';
 import { Component } from 'react';
 import { connect } from 'react-redux';
 import { requestMedia, requestMediaItem, setQuery } from 'calypso/state/media/actions';
@@ -14,13 +13,6 @@ const mapDispatchToProps = {
 };
 
 class QueryMedia extends Component {
-	static propTypes = {
-		siteId: PropTypes.number.isRequired,
-		query: PropTypes.object,
-		mediaId: PropTypes.number,
-		request: PropTypes.func,
-	};
-
 	static defaultProps = {
 		request: () => {},
 	};

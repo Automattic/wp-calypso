@@ -5,7 +5,7 @@ import {
 } from '@automattic/api-core';
 import { countryListQuery, statesListQuery } from '@automattic/api-queries';
 import { useQuery } from '@tanstack/react-query';
-import { __experimentalText as Text, Button } from '@wordpress/components';
+import { Button } from '@wordpress/components';
 import { debounce } from '@wordpress/compose';
 import { DataForm, Field, useFormValidity, FormField, FormValidity } from '@wordpress/dataviews';
 import { createInterpolateElement } from '@wordpress/element';
@@ -16,6 +16,7 @@ import { ButtonStack } from '../button-stack';
 import { Card, CardBody } from '../card';
 import InlineSupportLink from '../inline-support-link';
 import { SectionHeader } from '../section-header';
+import { Text } from '../text';
 import { getCaContactFormFields, getCaContactFormLayout, hasCaDomain } from './ca-contact-fields';
 import { getContactFormFields } from './contact-form-fields';
 import { mapValidationMessagesToFieldErrors } from './contact-validation-utils';
@@ -24,6 +25,8 @@ import {
 	getFrContactFormLayout,
 	getFrExtra,
 	hasFrDomain,
+	isFrDomain,
+	hasFrOrganizationFields,
 	validateFrOrganization,
 } from './fr-contact-fields';
 import { isEuOrUkAddressFormat, RegionAddressFieldsLayout } from './region-address-fieldsets';
@@ -113,8 +116,10 @@ export default function ContactForm( {
 	const [ formData, setFormData ] = useState< DomainContactDetails >(
 		initialData ?? { optOutTransferLock: false }
 	);
-	const [ lastValidationResult, setLastValidationResult ] =
-		useState< DomainContactValidationResponse | null >( null );
+	const [ lastValidation, setLastValidation ] = useState< {
+		item: DomainContactDetails;
+		result: DomainContactValidationResponse;
+	} | null >( null );
 	const selectedCountryCode = formData.countryCode ?? initialData?.countryCode ?? '';
 	const { data: statesList } = useQuery( statesListQuery( selectedCountryCode ) );
 
@@ -159,7 +164,7 @@ export default function ContactForm( {
 
 			validate( item )
 				.then( ( result ) => {
-					setLastValidationResult( result );
+					setLastValidation( { item, result } );
 					callbacks.forEach( ( callback ) => callback.resolve( result ) );
 				} )
 				.catch( ( error ) => {
@@ -186,8 +191,13 @@ export default function ContactForm( {
 	const needsUkFields = useMemo( () => hasUkDomain( domainNames ), [ domainNames ] );
 	const ukRegistrantType = getUkExtra( normalizedFormData ).registrantType;
 	const needsFrFields = useMemo( () => hasFrDomain( domainNames ), [ domainNames ] );
+	const hasOnlyFrDomains = useMemo(
+		() => domainNames.length > 0 && domainNames.every( isFrDomain ),
+		[ domainNames ]
+	);
 	const frRegistrantType = getFrExtra( normalizedFormData ).registrantType;
 	const needsCaFields = useMemo( () => hasCaDomain( domainNames ), [ domainNames ] );
+	const isOrganizationRequired = needsFrFields && hasFrOrganizationFields( frRegistrantType );
 
 	const fields: Field< DomainContactDetails >[] = useMemo(
 		() => [
@@ -251,18 +261,78 @@ export default function ContactForm( {
 
 	const { validity, isValid: isFormValid } = useFormValidity( normalizedFormData, fields, form );
 
+	// Whether the organization is required changes with the .fr registrant type,
+	// but useFormValidity only re-runs a field's validators when that field's
+	// value changes, so a `required` result would outlive the registrant type
+	// change that toggles it. The flag is set only on the fields DataForm renders,
+	// for the label, and the cross-field rule below enforces it.
+	const displayFields = useMemo(
+		() =>
+			isOrganizationRequired
+				? fields.map( ( field ) =>
+						field.id === 'organization'
+							? { ...field, isValid: { ...field.isValid, required: true } }
+							: field
+					)
+				: fields,
+		[ fields, isOrganizationRequired ]
+	);
+
 	// A whole-form validation can invalidate a field (e.g. postal code) whose own
 	// validator DataForm won't re-run after another field (e.g. country) changes.
 	// Surface every field's error from the latest response, and gate Save on them.
-	const serverFieldErrors = useMemo(
+	const endpointFieldErrors = useMemo(
 		() =>
 			mapValidationMessagesToFieldErrors(
-				lastValidationResult && ! lastValidationResult.success
-					? lastValidationResult.messages
+				lastValidation && ! lastValidation.result.success
+					? lastValidation.result.messages
 					: undefined
 			),
-		[ lastValidationResult ]
+		[ lastValidation ]
 	);
+	const serverFieldErrors = useMemo( () => {
+		const errors = { ...endpointFieldErrors };
+		// When every domain is .fr, keep the endpoint's verdict on the organization
+		// only while it still applies. Nothing requests a new validation when the
+		// name is cleared or the .fr registrant type changes, so a rejection of
+		// another name would stay, and so would the endpoint's own missing-name
+		// error for a .fr company or organization, which the cross-field rule below
+		// derives from the current data. Other TLDs reject a missing name too and
+		// have no such rule here, so with any of them the endpoint's error stays
+		// until the endpoint is asked again (see the effect below).
+		if ( hasOnlyFrDomains && errors.organization && lastValidation ) {
+			const validated = lastValidation.item;
+			const isForAnotherName =
+				( validated.organization ?? '' ) !== ( normalizedFormData.organization ?? '' );
+			const isFrMissingName =
+				! validated.organization &&
+				hasFrOrganizationFields( getFrExtra( validated ).registrantType );
+			if ( isForAnotherName || isFrMissingName ) {
+				delete errors.organization;
+			}
+		}
+		return errors;
+	}, [ endpointFieldErrors, lastValidation, hasOnlyFrDomains, normalizedFormData.organization ] );
+
+	// With another TLD, the endpoint's organization error may come from that
+	// TLD's rule or from the .fr one, and its message doesn't say which. Changing
+	// the .fr registrant type doesn't run the organization's validators, so ask
+	// the endpoint again rather than keep a verdict on a registrant type the form
+	// no longer has.
+	const validatedFrRegistrantType = lastValidation
+		? getFrExtra( lastValidation.item ).registrantType
+		: undefined;
+	const shouldRevalidateOrganization =
+		needsFrFields &&
+		! hasOnlyFrDomains &&
+		!! endpointFieldErrors.organization &&
+		validatedFrRegistrantType !== frRegistrantType;
+	useEffect( () => {
+		if ( shouldRevalidateOrganization ) {
+			// The response lands in lastValidation; a failed request keeps the error.
+			asyncValidator( normalizedFormData ).catch( () => {} );
+		}
+	}, [ shouldRevalidateOrganization, asyncValidator, normalizedFormData ] );
 
 	// Cross-field rules go through the same path, not through a field's own
 	// validator: useFormValidity only re-runs a field's validators when that
@@ -298,18 +368,33 @@ export default function ContactForm( {
 	const fieldsContainerRef = useRef< HTMLDivElement >( null );
 	const revealedErrorKeyRef = useRef( '' );
 	const fieldErrorKey = Object.keys( fieldErrors ).sort().join( ',' );
+	// Every field the endpoint flagged, including one the form hides for now
+	// (e.g. a rejection of an organization name the user has since edited), so
+	// the endpoint rejecting that field again doesn't count as new and move focus
+	// away from it while the user types.
+	const revealedServerErrorKeyRef = useRef( '' );
+	const serverFieldErrorKey = Object.keys( serverFieldErrors ).sort().join( ',' );
+	const endpointFieldErrorKey = Object.keys( endpointFieldErrors ).sort().join( ',' );
 	useEffect( () => {
 		if ( ! isDirty || ! fieldErrorKey ) {
 			revealedErrorKeyRef.current = '';
+			revealedServerErrorKeyRef.current = isDirty ? endpointFieldErrorKey : '';
 			return;
 		}
 		if ( revealedErrorKeyRef.current === fieldErrorKey ) {
+			revealedServerErrorKeyRef.current = endpointFieldErrorKey;
 			return;
 		}
-		revealedErrorKeyRef.current = fieldErrorKey;
+		const revealedServerFieldIds = revealedServerErrorKeyRef.current.split( ',' );
+		const hasNewServerFieldError = serverFieldErrorKey
+			.split( ',' )
+			.some( ( fieldId ) => fieldId && ! revealedServerFieldIds.includes( fieldId ) );
 
 		// Defer so DataForm has applied the custom validity to the inputs first.
+		// Record the keys only once the reveal runs, so a cancelled frame is retried.
 		const raf = requestAnimationFrame( () => {
+			revealedErrorKeyRef.current = fieldErrorKey;
+			revealedServerErrorKeyRef.current = endpointFieldErrorKey;
 			const container = fieldsContainerRef.current;
 			if ( ! container ) {
 				return;
@@ -320,12 +405,20 @@ export default function ContactForm( {
 				)
 			);
 			// filter (not find) so checkValidity() runs on every control and reveals
-			// each invalid field, then focus the first invalid one.
+			// each invalid field, then focus the first invalid one when the endpoint
+			// reported a field it hadn't before. Otherwise the change is a cross-field
+			// error, which appears on the keystroke that causes it, so focus stays
+			// where it was: the controls focus themselves when they receive `invalid`.
+			const focusedBefore = container.ownerDocument.activeElement;
 			const invalidControls = controls.filter( ( control ) => ! control.checkValidity() );
-			invalidControls[ 0 ]?.focus();
+			if ( hasNewServerFieldError ) {
+				invalidControls[ 0 ]?.focus();
+			} else if ( focusedBefore instanceof HTMLElement ) {
+				focusedBefore.focus();
+			}
 		} );
 		return () => cancelAnimationFrame( raf );
-	}, [ isDirty, fieldErrorKey ] );
+	}, [ isDirty, fieldErrorKey, serverFieldErrorKey, endpointFieldErrorKey ] );
 
 	return (
 		<Stack direction="column" gap="3xl">
@@ -340,7 +433,7 @@ export default function ContactForm( {
 							<div ref={ fieldsContainerRef }>
 								<DataForm< DomainContactDetails >
 									data={ normalizedFormData }
-									fields={ fields }
+									fields={ displayFields }
 									form={ form }
 									validity={ validityWithFieldErrors }
 									onChange={ ( edits: Partial< DomainContactDetails > ) => {
@@ -349,7 +442,7 @@ export default function ContactForm( {
 								/>
 							</div>
 							{ agreements.length === 1 ? (
-								<Text as="p" variant="muted">
+								<Text tone="muted" render={ <p /> }>
 									{ createInterpolateElement(
 										__(
 											'By clicking <strong>Save</strong>, you agree to the applicable <agreementlink/> and confirm that the Transferee has agreed in writing to be bound by the same agreement. You authorize the respective registrar to act as your <agentlink>Designated Agent</agentlink>.'
@@ -367,7 +460,7 @@ export default function ContactForm( {
 								</Text>
 							) : (
 								<Stack direction="column" gap="sm">
-									<Text as="p" variant="muted">
+									<Text tone="muted" render={ <p /> }>
 										{ createInterpolateElement(
 											__(
 												'By clicking <strong>Save</strong>, you agree to the agreements listed below and confirm that the Transferee has agreed in writing to be bound by the same agreements. You authorize the respective registrar to act as your <agentlink>Designated Agent</agentlink>.'

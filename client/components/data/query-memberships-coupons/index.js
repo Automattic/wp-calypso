@@ -1,14 +1,8 @@
-import PropTypes from 'prop-types';
 import { Component } from 'react';
 import { connect } from 'react-redux';
 import { requestCoupons } from 'calypso/state/memberships/coupon-list/actions';
 
 class QueryMembershipsCoupons extends Component {
-	static propTypes = {
-		siteId: PropTypes.number.isRequired,
-		requestCoupons: PropTypes.func,
-	};
-
 	request() {
 		if ( this.props.requesting ) {
 			return;

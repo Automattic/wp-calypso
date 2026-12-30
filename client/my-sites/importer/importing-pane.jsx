@@ -2,7 +2,6 @@ import { omit } from '@automattic/js-utils';
 import { formatNumber } from '@automattic/number-formatters';
 import { Progress } from '@wordpress/ui';
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { PureComponent } from 'react';
 import { connect } from 'react-redux';
 import { getSubscribersUrl } from 'calypso/lib/subscribers/get-subscribers-url';
@@ -91,25 +90,6 @@ export const hasProgressInfo = ( progress ) => {
 
 export class ImportingPane extends PureComponent {
 	static displayName = 'ImportingPane';
-
-	static propTypes = {
-		importerStatus: PropTypes.shape( {
-			counts: PropTypes.shape( {
-				comments: PropTypes.number,
-				pages: PropTypes.number,
-				posts: PropTypes.number,
-			} ),
-			importerState: PropTypes.string.isRequired,
-			percentComplete: PropTypes.number,
-			statusMessage: PropTypes.string,
-		} ),
-		site: PropTypes.shape( {
-			ID: PropTypes.number.isRequired,
-			name: PropTypes.string.isRequired,
-			single_user_site: PropTypes.bool.isRequired,
-		} ).isRequired,
-		sourceType: PropTypes.string.isRequired,
-	};
 
 	getErrorMessage = ( { description } ) => {
 		if ( ! description ) {

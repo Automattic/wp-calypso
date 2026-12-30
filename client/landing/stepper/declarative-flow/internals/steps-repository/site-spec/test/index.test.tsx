@@ -98,7 +98,6 @@ vi.mock( 'calypso/lib/logstash', () => ( {
 vi.mock( 'calypso/lib/site-spec/utils', () => ( {
 	getBlueprintSiteSpecConfig: vi.fn( () => ( { agentId: 'blueprint-site-spec' } ) ),
 	getBuildWowSiteSpecConfig: vi.fn( () => ( { agentId: 'build-wow-site-spec' } ) ),
-	getCiabSiteSpecConfig: vi.fn( () => ( { agentId: 'ciab-site-spec' } ) ),
 	getEarlyProvisionSiteSpecConfig: vi.fn( () => ( { agentId: 'early-provision-site-spec' } ) ),
 } ) );
 

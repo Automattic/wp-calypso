@@ -1,13 +1,10 @@
 import { wpcomGiftQuery } from '@automattic/api-queries';
+import { localizeUrl } from '@automattic/i18n-utils';
 import { formatCurrency } from '@automattic/number-formatters';
 import { Step } from '@automattic/onboarding';
 import { useQuery } from '@tanstack/react-query';
 import {
 	Button,
-	Card,
-	CardBody,
-	CardDivider,
-	__experimentalHeading as Heading,
 	__experimentalHStack as HStack,
 	__experimentalText as Text,
 	__experimentalVStack as VStack,
@@ -20,12 +17,13 @@ import Main from 'calypso/components/main';
 import PageViewTracker from 'calypso/lib/analytics/page-view-tracker';
 import { useCheckoutReceipt } from './receipt';
 import type { ReceiptData } from './receipt';
+import type { WpcomGift } from '@automattic/api-core';
 import type { ReactNode } from 'react';
 
 import './style.scss';
 import './wpcom-gift-thank-you.scss';
 
-function CopyGiftLinkButton( { claimUrl }: { claimUrl: string } ) {
+function GiftLink( { claimUrl, recipientName }: { claimUrl: string; recipientName: string } ) {
 	const translate = useTranslate();
 	const [ hasCopied, setHasCopied ] = useState( false );
 	const [ hasFailed, setHasFailed ] = useState( false );
@@ -53,15 +51,26 @@ function CopyGiftLinkButton( { claimUrl }: { claimUrl: string } ) {
 	};
 
 	return (
-		<VStack spacing={ 3 }>
-			<Button
-				__next40pxDefaultSize
-				className="wpcom-gift-thank-you__copy-button"
-				variant="primary"
-				onClick={ copyLink }
-			>
-				{ hasCopied ? translate( 'Copied!' ) : translate( 'Copy gift link' ) }
-			</Button>
+		<VStack className="wpcom-gift-thank-you__link" spacing={ 3 }>
+			<Text as="p" size={ 14 }>
+				{ translate(
+					'{{strong}}Want to tell %(recipientName)s yourself?{{/strong}} Share your gift link.',
+					{ args: { recipientName }, components: { strong: <strong /> } }
+				) }
+			</Text>
+			<VStack spacing={ 2 }>
+				<HStack className="wpcom-gift-thank-you__link-box" spacing={ 3 }>
+					<Text className="wpcom-gift-thank-you__link-url" size={ 13 }>
+						{ claimUrl.replace( /^https?:\/\//, '' ) }
+					</Text>
+					<Button className="wpcom-gift-thank-you__copy-button" variant="link" onClick={ copyLink }>
+						{ hasCopied ? translate( 'Copied!' ) : translate( 'Copy link' ) }
+					</Button>
+				</HStack>
+				<Text as="p" size={ 12 } variant="muted">
+					{ translate( 'Anyone with this link can claim the gift, and it works only once.' ) }
+				</Text>
+			</VStack>
 			{ hasFailed && (
 				<Text as="p" size={ 14 } role="alert">
 					{ translate( 'We couldn’t copy the link. You can copy it from here: %(giftLink)s', {
@@ -73,47 +82,59 @@ function CopyGiftLinkButton( { claimUrl }: { claimUrl: string } ) {
 	);
 }
 
-function GiftStatusRow( { label, children }: { label: ReactNode; children: ReactNode } ) {
+function GiftSummaryRow( { label, children }: { label: ReactNode; children: ReactNode } ) {
 	return (
-		<>
-			<CardDivider />
-			<VStack className="wpcom-gift-thank-you__status-value" spacing={ 1 }>
-				<Text size={ 13 } variant="muted">
-					{ label }
-				</Text>
+		<HStack spacing={ 4 }>
+			<Text className="wpcom-gift-thank-you__summary-label" size={ 14 } variant="muted">
+				{ label }
+			</Text>
+			<Text size={ 14 } align="end">
 				{ children }
-			</VStack>
-		</>
+			</Text>
+		</HStack>
 	);
 }
 
-function WpcomGiftThankYouContent( { receipt }: { receipt?: ReceiptData } ) {
+function WpcomGiftThankYouContent( {
+	receipt,
+	gift,
+}: {
+	receipt?: ReceiptData;
+	gift?: WpcomGift;
+} ) {
 	const translate = useTranslate();
 	const purchase = receipt?.purchases[ 0 ];
-	const { data: gift } = useQuery( wpcomGiftQuery( purchase?.blogId ?? 0 ) );
 	const strong = <strong />;
 
 	let description: ReactNode = translate(
-		'They can claim it whenever they’re ready. No checkout, no payment details.'
+		'They can claim it whenever they’re ready, no payment details needed.'
 	);
-	let heading: ReactNode = translate( 'Your gift is on its way.' );
+	let heading: ReactNode = translate( 'Your gift is on its way' );
 	if ( gift?.is_claimed ) {
-		heading = translate( '%(recipientName)s has claimed your gift.', {
+		heading = translate( '%(recipientName)s has claimed your gift', {
 			args: { recipientName: gift.recipient_name },
 		} );
-		description = null;
+		description = purchase
+			? translate(
+					'%(recipientName)s now has a year of %(productName)s and a place of their own on the web.',
+					{
+						args: { recipientName: gift.recipient_name, productName: purchase.productName },
+						comment: '%(productName)s is a plan name, like "WordPress.com Premium".',
+					}
+				)
+			: null;
 	} else if ( gift ) {
-		heading = translate( 'Your gift is on its way to %(recipientName)s.', {
+		heading = translate( 'Your gift is on its way to %(recipientName)s', {
 			args: { recipientName: gift.recipient_name },
 		} );
 		const args = { recipientEmail: gift.recipient_email, recipientName: gift.recipient_name };
 		description = gift.has_message
 			? translate(
-					'We sent it to {{strong}}%(recipientEmail)s{{/strong}} with your message. %(recipientName)s can claim it whenever they’re ready. No checkout, no payment details.',
+					'We sent your gift and personal message to {{strong}}%(recipientEmail)s{{/strong}}. %(recipientName)s can claim it whenever they’re ready, no payment details needed.',
 					{ args, components: { strong } }
 				)
 			: translate(
-					'We sent it to {{strong}}%(recipientEmail)s{{/strong}}. %(recipientName)s can claim it whenever they’re ready. No checkout, no payment details.',
+					'We sent your gift to {{strong}}%(recipientEmail)s{{/strong}}. %(recipientName)s can claim it whenever they’re ready, no payment details needed.',
 					{ args, components: { strong } }
 				);
 	}
@@ -121,65 +142,30 @@ function WpcomGiftThankYouContent( { receipt }: { receipt?: ReceiptData } ) {
 	return (
 		<div className="wpcom-gift-thank-you">
 			<img className="wpcom-gift-thank-you__image" alt="" src={ giftBoxImage } />
-			<VStack spacing={ 12 }>
-				<VStack spacing={ 8 }>
-					<VStack spacing={ 5 }>
-						<Heading className="wp-brand-font" level={ 1 } size={ 40 } weight={ 400 }>
-							{ heading }
-						</Heading>
-						{ description && (
-							<Text as="p" size={ 18 }>
-								{ description }
-							</Text>
-						) }
-					</VStack>
-					{ gift?.claim_url && ! gift.is_claimed && (
-						<CopyGiftLinkButton claimUrl={ gift.claim_url } />
-					) }
-				</VStack>
-				{ ! gift?.is_claimed && (
-					<Text as="p" size={ 14 } variant="muted">
-						{ translate(
-							'Want to hand it over yourself? Your confirmation email has the same gift link, so you can share it any time.'
-						) }
-					</Text>
+			<VStack className="wpcom-gift-thank-you__content" spacing={ 8 }>
+				<Step.Heading text={ heading } subText={ description } align="left" />
+				{ gift?.claim_url && ! gift.is_claimed && (
+					<GiftLink claimUrl={ gift.claim_url } recipientName={ gift.recipient_name } />
 				) }
-			</VStack>
-			<Card className="wpcom-gift-thank-you__status">
-				<CardBody>
-					<VStack spacing={ 4 }>
+				{ Boolean( gift || purchase || receipt ) && (
+					<VStack spacing={ 6 }>
+						<hr className="wpcom-gift-thank-you__divider" />
 						<VStack spacing={ 2 }>
-							<Heading level={ 2 } size={ 12 } weight={ 600 } upperCase variant="muted">
-								{ translate( 'Gift status' ) }
-							</Heading>
-							<HStack justify="flex-start" spacing={ 2 }>
-								<span className="wpcom-gift-thank-you__status-dot" />
-								<Text size={ 20 } weight={ 600 }>
-									{ gift?.is_claimed
-										? translate( 'Claimed', { context: 'Status of a gift' } )
-										: translate( 'Sent', { context: 'Status of a gift' } ) }
-								</Text>
-							</HStack>
-						</VStack>
-						{ gift && (
-							<GiftStatusRow label={ translate( 'To', { context: 'Recipient of a gift' } ) }>
-								<Text size={ 16 }>{ gift.recipient_name }</Text>
-								<Text size={ 16 }>{ gift.recipient_email }</Text>
-							</GiftStatusRow>
-						) }
-						{ purchase && (
-							<GiftStatusRow label={ translate( 'Gift', { context: 'The product given' } ) }>
-								<Text size={ 16 }>
+							{ gift && (
+								<GiftSummaryRow label={ translate( 'To', { context: 'Recipient of a gift' } ) }>
+									{ gift.recipient_name }
+								</GiftSummaryRow>
+							) }
+							{ purchase && (
+								<GiftSummaryRow label={ translate( 'Gift', { context: 'The product given' } ) }>
 									{ translate( '%(productName)s, one year', {
 										args: { productName: purchase.productName },
 										comment: '%(productName)s is a plan name, like "WordPress.com Premium".',
 									} ) }
-								</Text>
-							</GiftStatusRow>
-						) }
-						{ receipt && (
-							<GiftStatusRow label={ translate( 'Paid', { context: 'Amount paid' } ) }>
-								<Text size={ 16 }>
+								</GiftSummaryRow>
+							) }
+							{ receipt && (
+								<GiftSummaryRow label={ translate( 'Paid', { context: 'Amount paid' } ) }>
 									{ translate( '%(amount)s · no auto-renewal', {
 										args: {
 											amount: formatCurrency( receipt.amountInteger, receipt.currency, {
@@ -189,19 +175,34 @@ function WpcomGiftThankYouContent( { receipt }: { receipt?: ReceiptData } ) {
 										},
 										comment: '%(amount)s is a formatted price, like "$96".',
 									} ) }
-								</Text>
-							</GiftStatusRow>
-						) }
+								</GiftSummaryRow>
+							) }
+						</VStack>
 					</VStack>
-				</CardBody>
-			</Card>
+				) }
+				<div className="wpcom-gift-thank-you__actions">
+					<Button
+						__next40pxDefaultSize
+						variant="secondary"
+						href={ localizeUrl( 'https://wordpress.com/gift-a-website/' ) }
+					>
+						{ translate( 'Gift another site' ) }
+					</Button>
+					<Button __next40pxDefaultSize variant="link" href="/start">
+						{ translate( 'Start a site of your own' ) }
+					</Button>
+				</div>
+			</VStack>
 		</div>
 	);
 }
 
 export default function WpcomGiftThankYou( { receiptId }: { receiptId?: number } ) {
 	const translate = useTranslate();
-	const { data: receipt, isLoading } = useCheckoutReceipt( receiptId );
+	const { data: receipt, isLoading: isLoadingReceipt } = useCheckoutReceipt( receiptId );
+	const { data: gift, isLoading: isLoadingGift } = useQuery(
+		wpcomGiftQuery( receipt?.purchases[ 0 ]?.blogId ?? 0 )
+	);
 
 	return (
 		<>
@@ -211,13 +212,13 @@ export default function WpcomGiftThankYou( { receiptId }: { receiptId?: number }
 				properties={ { receipt_id: receiptId } }
 				title="Checkout Thank You"
 			/>
-			{ isLoading ? (
+			{ isLoadingReceipt || isLoadingGift ? (
 				<Step.Loading />
 			) : (
 				<>
 					<Step.TopBar />
 					<Main className="checkout-thank-you is-redesign-v2 is-wpcom-gift">
-						<WpcomGiftThankYouContent receipt={ receipt } />
+						<WpcomGiftThankYouContent receipt={ receipt } gift={ gift } />
 					</Main>
 				</>
 			) }

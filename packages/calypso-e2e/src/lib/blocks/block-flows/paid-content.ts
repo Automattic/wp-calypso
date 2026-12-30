@@ -32,26 +32,32 @@ export class PaidContentBlockFlow implements BlockFlow {
 	 * @param {EditorContext} context The current context for the editor at the point of test execution
 	 */
 	async configure( context: EditorContext ): Promise< void > {
-		// The Guest View will load by default. Wait for this view to fully render and be visible.
-		await context.addedBlockLocator
-			.locator( '.wp-premium-content-logged-out-view:not([hidden])' )
-			.waitFor();
+		const subscriberView = context.addedBlockLocator.locator(
+			'.wp-premium-content-subscriber-view:not([hidden])'
+		);
+		const guestView = context.addedBlockLocator.locator(
+			'.wp-premium-content-logged-out-view:not([hidden])'
+		);
 
-		// Using the Block Toolbar, change to the Subscriber view.
-		// The exact steps differ between the viewports.
-		if ( envVariables.VIEWPORT_NAME === 'mobile' ) {
-			// Mobile viewport hides the Subscriber/Guest buttons into a dropdown.
-			await context.editorPage.clickBlockToolbarButton( { name: 'Change view' } );
-			await context.editorPage.selectFromToolbarPopover( 'Subscriber View' );
-		} else {
-			// Block toolbar for the desktop viewport shows both as a top-level button.
-			await context.editorPage.clickBlockToolbarButton( { name: 'Subscriber View' } );
+		// Older Jetpack versions open the block in Guest View, newer ones in Subscriber View.
+		// Wait for whichever view renders, so this works on Simple and Atomic during the rollout.
+		await subscriberView.or( guestView ).first().waitFor();
+
+		if ( ! ( await subscriberView.isVisible() ) ) {
+			// Using the Block Toolbar, change to the Subscriber view.
+			// The exact steps differ between the viewports.
+			if ( envVariables.VIEWPORT_NAME === 'mobile' ) {
+				// Mobile viewport hides the Subscriber/Guest buttons into a dropdown.
+				await context.editorPage.clickBlockToolbarButton( { name: 'Change view' } );
+				await context.editorPage.selectFromToolbarPopover( 'Subscriber View' );
+			} else {
+				// Block toolbar for the desktop viewport shows both as a top-level button.
+				await context.editorPage.clickBlockToolbarButton( { name: 'Subscriber View' } );
+			}
 		}
 
 		// Verify the Subscriber version of the block is now loaded.
-		await context.addedBlockLocator
-			.locator( '.wp-premium-content-subscriber-view:not([hidden])' )
-			.waitFor();
+		await subscriberView.waitFor();
 
 		// Fill the title and text for Subscriber view.
 		await context.addedBlockLocator

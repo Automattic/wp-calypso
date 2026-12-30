@@ -2,13 +2,14 @@ import { recordTracksEvent } from '@automattic/calypso-analytics';
 import config from '@automattic/calypso-config';
 import { Card } from '@automattic/components';
 import clsx from 'clsx';
-import PropTypes from 'prop-types';
 import { Component, cloneElement } from 'react';
+import { connect } from 'react-redux';
 import {
 	GoogleSocialButton,
 	AppleLoginButton,
 	GithubSocialButton,
 	PayPalSocialButton,
+	ChatGPTSocialButton,
 	ClaudeSocialButton,
 	MagicLoginButton,
 	QrCodeLoginButton,
@@ -16,6 +17,9 @@ import {
 	LastUsedBadge,
 	LoginMethodImpression,
 } from 'calypso/components/social-buttons';
+import { recordMcpOAuthStep } from 'calypso/lib/login/mcp-oauth-step';
+import { getMcpOAuthLoginAttempt } from 'calypso/login/mcp-oauth-context';
+import getCurrentQueryArguments from 'calypso/state/selectors/get-current-query-arguments';
 
 import './social.scss';
 
@@ -24,28 +28,9 @@ import './social.scss';
 // via `trackLoginAndRememberRedirect`. magic-login / qr-code don't — they
 // have their own internal Tracks events and take a plain `onClick` hook,
 // so we fire `calypso_login_method_click` for them directly below.
-const SOCIAL_CLICK_SERVICES = [ 'google', 'apple', 'github', 'paypal', 'claude' ];
+const SOCIAL_CLICK_SERVICES = [ 'google', 'apple', 'github', 'paypal', 'claude', 'chatgpt' ];
 
 class SocialLoginForm extends Component {
-	static propTypes = {
-		handleLogin: PropTypes.func.isRequired,
-		handleSocialError: PropTypes.func,
-		trackLoginAndRememberRedirect: PropTypes.func.isRequired,
-		socialServiceResponse: PropTypes.object,
-		magicLoginLink: PropTypes.string,
-		qrLoginLink: PropTypes.string,
-		isSocialFirst: PropTypes.bool,
-		lastUsedAuthenticationMethod: PropTypes.string,
-		resetLastUsedAuthenticationMethod: PropTypes.func,
-		isJetpack: PropTypes.bool,
-		allowedSocialServices: PropTypes.arrayOf( PropTypes.string ),
-		oauth2Client: PropTypes.object,
-		isWoo: PropTypes.bool,
-		showClaude: PropTypes.bool,
-		currentRoute: PropTypes.string,
-		from: PropTypes.string,
-	};
-
 	socialLoginButtons = [
 		{
 			service: 'google',
@@ -86,6 +71,24 @@ class SocialLoginForm extends Component {
 					onError={ this.props.handleSocialError }
 					socialServiceResponse={ this.props.socialServiceResponse }
 					key="social-login-button-claude"
+					isLogin
+				/>
+			),
+		},
+		{
+			service: 'chatgpt',
+			enabled:
+				this.props.showChatGPT &&
+				! this.props.isJetpack &&
+				! this.props.oauth2Client &&
+				! this.props.isWoo,
+			button: (
+				<ChatGPTSocialButton
+					responseHandler={ this.props.handleLogin }
+					onClick={ this.props.trackLoginAndRememberRedirect }
+					onError={ this.props.handleSocialError }
+					socialServiceResponse={ this.props.socialServiceResponse }
+					key="social-login-button-chatgpt"
 					isLogin
 				/>
 			),
@@ -203,6 +206,12 @@ class SocialLoginForm extends Component {
 								method: service,
 								badge_view: isBadged,
 							} );
+							recordMcpOAuthStep( getMcpOAuthLoginAttempt( this.props.currentQuery ), {
+								step: 'method_selected',
+								result: 'selected',
+								method: service === 'magic-login' ? 'email_link' : 'other',
+								entry: 'manual',
+							} );
 						},
 					} );
 				}
@@ -267,4 +276,6 @@ class SocialLoginForm extends Component {
 	}
 }
 
-export default SocialLoginForm;
+export default connect( ( state ) => ( {
+	currentQuery: getCurrentQueryArguments( state ),
+} ) )( SocialLoginForm );

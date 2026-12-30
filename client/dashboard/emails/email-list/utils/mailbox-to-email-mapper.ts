@@ -21,6 +21,11 @@ export const mapMailboxToEmail = ( box: EmailBox, emailAccount: EmailAccount ): 
 	// Infer status from known subscriptions or warnings
 	let status: Email[ 'status' ] = emailAccount.status;
 
+	// Titan also suspends active orders, for example for abuse.
+	if ( status === 'suspended' && emailAccount.subscription_expired ) {
+		status = 'expired';
+	}
+
 	// Titan refused to delete this mailbox, so it still exists.
 	const deletionRefusedWarning =
 		provider === 'titan'
@@ -31,12 +36,19 @@ export const mapMailboxToEmail = ( box: EmailBox, emailAccount: EmailAccount ): 
 	const boxHasWarningWithSlug = ( warningType: EmailWarningType ) =>
 		box.warnings.some( ( warning ) => warning.warning_slug === warningType );
 
+	// Clearing a warning does not lift a Titan suspension. Google also suspends accounts
+	// until the user accepts its terms, so those must still show the warning.
+	const isSuspendedByTitan = provider === 'titan' && emailAccount.status === 'suspended';
+
 	// A pending deletion wins over any warning, such as the domain being removed.
 	if ( box.status === 'pending_deletion' ) {
 		status = 'pending_deletion';
 	} else if ( deletionRefusedWarning ) {
 		status = 'deletion_refused';
-	} else if ( box.warnings.length > 0 || emailAccount.warnings.length > 0 ) {
+	} else if (
+		! isSuspendedByTitan &&
+		( box.warnings.length > 0 || emailAccount.warnings.length > 0 )
+	) {
 		status = 'pending';
 		// The API also sends 'domain_not_connected' with this warning, so check it first.
 		if ( accountHasWarningWithSlug( 'mx_records_missing', emailAccount ) ) {
@@ -64,6 +76,7 @@ export const mapMailboxToEmail = ( box: EmailBox, emailAccount: EmailAccount ): 
 		forwardingTo: box.target,
 		providerDisplayName,
 		domainName: box.domain,
+		isDomainRemoved: accountHasWarningWithSlug( 'domain_not_connected', emailAccount ),
 		status,
 		deletionRefusedMessage: deletionRefusedWarning?.message,
 	};

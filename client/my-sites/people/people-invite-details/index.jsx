@@ -1,7 +1,6 @@
 import page from '@automattic/calypso-router';
 import { Card, Button } from '@automattic/components';
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { PureComponent } from 'react';
 import { connect } from 'react-redux';
 import QuerySiteInvites from 'calypso/components/data/query-site-invites';
@@ -27,11 +26,6 @@ import { getSelectedSite } from 'calypso/state/ui/selectors';
 import './style.scss';
 
 export class PeopleInviteDetails extends PureComponent {
-	static propTypes = {
-		site: PropTypes.object,
-		inviteKey: PropTypes.string.isRequired,
-	};
-
 	componentDidUpdate( prevProps ) {
 		if ( this.props.deleteSuccess && ! prevProps.deleteSuccess ) {
 			this.goBack();

@@ -1,6 +1,5 @@
 import { ProgressBar } from '@automattic/components';
 import { useTranslate } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import QueryRewindBackupStatus from 'calypso/components/data/query-rewind-backup-status';
 import QueryRewindRestoreStatus from 'calypso/components/data/query-rewind-restore-status';
 import { useLocalizedMoment } from 'calypso/components/localized-moment';
@@ -100,14 +99,5 @@ function ProgressBanner( {
 		</ActivityLogBanner>
 	);
 }
-
-ProgressBanner.propTypes = {
-	applySiteOffset: PropTypes.func.isRequired,
-	percent: PropTypes.number,
-	siteId: PropTypes.number,
-	status: PropTypes.oneOf( [ 'queued', 'running', 'fail' ] ),
-	timestamp: PropTypes.string,
-	action: PropTypes.oneOf( [ 'restore', 'backup' ] ),
-};
 
 export default ProgressBanner;

@@ -21,11 +21,11 @@ import type {
 	GoogleEmailSubscription,
 } from '@automattic/api-core';
 
-export function getDomainSiteSlug( domain: DomainSummary ) {
+export function getDomainSiteSlug( domain: DomainSummary | Domain ) {
 	return domain.primary_domain ? domain.domain : domain.site_slug;
 }
 
-export function isRegisteredDomain( domain: DomainSummary ) {
+export function isRegisteredDomain( domain: DomainSummary | Domain ) {
 	return domain.subtype.id === DomainSubtype.DOMAIN_REGISTRATION;
 }
 
@@ -64,8 +64,7 @@ export function isDomainRenewable( domain: DomainSummary ): boolean {
 		! (
 			domain.domain_status.id === DomainStatus.PENDING_RENEWAL ||
 			domain.domain_status.id === DomainStatus.PENDING_TRANSFER ||
-			domain.domain_status.id === DomainStatus.PENDING_REGISTRATION ||
-			domain.domain_status.id === DomainStatus.EXPIRED_IN_AUCTION
+			domain.domain_status.id === DomainStatus.PENDING_REGISTRATION
 		)
 	);
 }
@@ -90,8 +89,7 @@ export function canEnableAutoRenew( domain: DomainSummary ): boolean {
 
 	// Domains in a transitional state (renewal, transfer, or registration in
 	// progress, or past redemption and in auction) must be resolved before
-	// auto-renew is meaningful. This matches the pending states that
-	// `isDomainRenewable` rejects.
+	// auto-renew is meaningful.
 	return ! (
 		domain.domain_status.id === DomainStatus.PENDING_RENEWAL ||
 		domain.domain_status.id === DomainStatus.PENDING_TRANSFER ||
@@ -408,14 +406,15 @@ export function canUserSetPrimaryDomain( site: Site, user: User ): boolean {
 	);
 }
 
-export function isPrimaryDomainCandidate( domain: DomainSummary ): boolean {
+export function isPrimaryDomainCandidate( domain: DomainSummary | Domain ): boolean {
 	return (
 		( domain.subtype.id === DomainSubtype.DOMAIN_REGISTRATION ||
 			domain.subtype.id === DomainSubtype.DOMAIN_CONNECTION ||
 			domain.subtype.id === DomainSubtype.DEFAULT_ADDRESS ) &&
 		domain.can_set_as_primary &&
 		! domain.primary_domain &&
-		domain.domain_status.id !== DomainStatus.CONNECTION_ERROR
+		// A domain from the domain-details endpoint has no status, so it cannot rule out a connection error.
+		domain.domain_status?.id !== DomainStatus.CONNECTION_ERROR
 	);
 }
 
@@ -423,7 +422,7 @@ export function isPrimaryDomainCandidate( domain: DomainSummary ): boolean {
  * Returns true while the backend's set-primary-domain job is still expected to
  * make this domain the site's primary address. Used to show a "setting up" notice.
  */
-export function isPendingPrimaryDomain( domain: DomainSummary ): boolean {
+export function isPendingPrimaryDomain( domain: DomainSummary | Domain ): boolean {
 	// A payload cached before the field existed must not show the notice.
 	return domain.set_primary_domain_pending === true;
 }

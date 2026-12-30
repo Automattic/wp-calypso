@@ -1,6 +1,5 @@
 import { Gridicon } from '@automattic/components';
 import clsx from 'clsx';
-import PropTypes from 'prop-types';
 import { PureComponent } from 'react';
 import InlineSupportLink from 'calypso/components/inline-support-link';
 import PurchaseButton from './purchase-button';
@@ -11,23 +10,6 @@ import './style.scss';
 const noop = () => {};
 
 export default class PurchaseDetail extends PureComponent {
-	static propTypes = {
-		buttonText: PropTypes.string,
-		description: PropTypes.oneOfType( [ PropTypes.array, PropTypes.string, PropTypes.object ] ),
-		href: PropTypes.string,
-		icon: PropTypes.oneOfType( [ PropTypes.string, PropTypes.element ] ),
-		isPlaceholder: PropTypes.bool,
-		isRequired: PropTypes.bool,
-		isSubmitting: PropTypes.bool,
-		supportContext: PropTypes.string,
-		onClick: PropTypes.func,
-		primaryButton: PropTypes.bool,
-		requiredText: PropTypes.string,
-		target: PropTypes.string,
-		rel: PropTypes.string,
-		title: PropTypes.string,
-	};
-
 	static defaultProps = {
 		onClick: noop,
 		primaryButton: false,

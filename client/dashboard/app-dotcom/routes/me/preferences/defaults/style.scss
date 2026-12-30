@@ -1,0 +1,16 @@
+.dashboard-preferences__primary-site-option {
+	grid-template-columns: minmax(0, 1fr) 24px;
+	padding-inline: 12px;
+
+	// Combobox.Item renders the selection indicator before the label.
+	> span:first-child {
+		order: 1;
+		width: 24px;
+		height: 24px;
+
+		> svg {
+			width: 100%;
+			height: 100%;
+		}
+	}
+}

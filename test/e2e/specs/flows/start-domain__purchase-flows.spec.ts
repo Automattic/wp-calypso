@@ -33,7 +33,13 @@ test.describe(
 
 			await test.step( 'When I enter the domain-only flow', async function () {
 				BrowserManager.setStoreCookie( page, { currency: 'USD' } );
-				await page.goto( helperData.getCalypsoURL( '/start/domain' ) );
+				// The usual signup steps. With this flag on, signed-out buyers go to
+				// single-page signup instead, which this test doesn't cover.
+				await page.goto(
+					helperData.getCalypsoURL( '/start/domain', {
+						flags: '-checkout/single-page-signup-domains',
+					} )
+				);
 			} );
 
 			await test.step( 'And I search for a domain', async function () {

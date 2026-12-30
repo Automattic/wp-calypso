@@ -14,7 +14,6 @@ type Props = {
 	themeName?: string;
 	screenshot?: string;
 	variationPreviewUrl?: string;
-	isLoggedIn: boolean;
 };
 
 const VARIATION_SHOT_OPTIONS = {
@@ -28,13 +27,7 @@ const VARIATION_SHOT_OPTIONS = {
 /**
  * Shows the theme being tried above what is happening to the new site while it is set up.
  */
-export function TryThemeLoading( {
-	stage,
-	themeName,
-	screenshot,
-	variationPreviewUrl,
-	isLoggedIn,
-}: Props ) {
+export function TryThemeLoading( { stage, themeName, screenshot, variationPreviewUrl }: Props ) {
 	const { __ } = useI18n();
 	const statusId = useId();
 
@@ -48,12 +41,10 @@ export function TryThemeLoading( {
 				: __( 'Applying your theme…' );
 			break;
 		case 'opening':
-			status = __( 'Opening the editor…' );
+			status = __( 'Opening your site…' );
 			break;
 		default:
-			status = isLoggedIn
-				? __( 'We’ll open the editor when it’s ready.' )
-				: __( 'We’ll show you your site when it’s ready.' );
+			status = __( 'Laying the foundations…' );
 	}
 
 	let image = <div className="try-theme-loading__screenshot is-placeholder" />;

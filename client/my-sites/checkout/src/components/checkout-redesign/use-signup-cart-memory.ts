@@ -1,5 +1,10 @@
 import { createRequestCartProduct } from '@automattic/shopping-cart';
 import { useCallback, useRef, useState } from 'react';
+import {
+	forgetDomainSignupCart,
+	readDomainSignupCart,
+	saveDomainSignupCart,
+} from 'calypso/lib/domain-signup-cart';
 import { hasSignupProducts } from './signup-plans';
 import type { RequestCartProduct, ResponseCart } from '@automattic/shopping-cart';
 
@@ -144,4 +149,34 @@ export function useSignupCartMemory( {
 		rememberCart,
 		forgetCart,
 	};
+}
+
+/**
+ * The same for a signup with domains and no plan, whose cart the domain search
+ * hands over in the tab. The address names no products, so it's brought back
+ * however checkout was opened.
+ */
+export function useDomainSignupCartMemory( isEnabled: boolean ) {
+	const [ savedCart ] = useState( () => ( isEnabled ? readDomainSignupCart() : undefined ) );
+	const isForgotten = useRef( false );
+
+	const rememberCart = useCallback(
+		( responseCart: ResponseCart ) => {
+			if ( isEnabled && ! isForgotten.current ) {
+				saveDomainSignupCart(
+					responseCart.products,
+					responseCart.is_coupon_applied ? responseCart.coupon : ''
+				);
+			}
+		},
+		[ isEnabled ]
+	);
+	const forgetCart = useCallback( () => {
+		if ( isEnabled ) {
+			isForgotten.current = true;
+			forgetDomainSignupCart();
+		}
+	}, [ isEnabled ] );
+
+	return { savedCart, rememberCart, forgetCart };
 }

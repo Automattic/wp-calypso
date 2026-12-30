@@ -1,6 +1,5 @@
 import { CompactCard, Gridicon } from '@automattic/components';
 import clsx from 'clsx';
-import PropTypes from 'prop-types';
 import { Component } from 'react';
 
 import './style.scss';
@@ -8,16 +7,6 @@ import './style.scss';
 const noop = () => {};
 
 class VerticalNavItem extends Component {
-	static propTypes = {
-		children: PropTypes.any,
-		className: PropTypes.string,
-		disabled: PropTypes.bool,
-		external: PropTypes.bool,
-		isPlaceholder: PropTypes.bool,
-		onClick: PropTypes.func,
-		path: PropTypes.string,
-	};
-
 	static defaultProps = {
 		external: false,
 		isPlaceholder: false,

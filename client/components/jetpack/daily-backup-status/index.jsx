@@ -1,6 +1,5 @@
 import { WPCOM_FEATURES_REAL_TIME_BACKUPS } from '@automattic/calypso-products';
 import { Card } from '@automattic/components';
-import PropTypes from 'prop-types';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import QueryRewindBackups from 'calypso/components/data/query-rewind-backups';
@@ -222,14 +221,6 @@ const DailyBackupStatus = ( {
 	}
 
 	return <NoBackupsYet />;
-};
-
-DailyBackupStatus.propTypes = {
-	selectedDate: PropTypes.object.isRequired, // Moment object
-	lastBackupDate: PropTypes.object, // Moment object
-	lastBackupAttemptOnDate: PropTypes.object, // Moment object
-	backup: PropTypes.object,
-	deltas: PropTypes.object,
 };
 
 const Wrapper = ( props ) => {

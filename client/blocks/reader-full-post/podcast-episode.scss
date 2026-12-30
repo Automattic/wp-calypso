@@ -7,10 +7,10 @@
 		gap: 16px;
 		align-items: flex-start;
 		padding: 16px;
-		border: 1px solid #e0e0e0;
+		border: 1px solid var(--color-border-subtle);
 		/* stylelint-disable-next-line scales/radii */
 		border-radius: 6px;
-		background-color: var(--studio-white);
+		background-color: var(--color-surface);
 
 		@media (max-width: 600px) {
 			flex-direction: column;
@@ -51,7 +51,7 @@
 		gap: 8px;
 		margin: 0;
 		font-size: 0.85em;
-		color: #757575;
+		color: var(--color-text-subtle);
 		text-transform: uppercase;
 		letter-spacing: 0.03em;
 	}
@@ -67,23 +67,23 @@
 		// Full pill shape; no fixed radius scale value produces this.
 		/* stylelint-disable-next-line scales/radii */
 		border-radius: 999px;
-		background-color: #f0f0f0;
-		color: #1e1e1e;
+		background-color: var(--color-neutral-5);
+		color: var(--color-text);
 	}
 
 	.jetpack-podcast-episode__badge--trailer {
-		background-color: #e7f5ff;
-		color: #0073aa;
+		background-color: var(--color-primary-0);
+		color: var(--color-primary-70);
 	}
 
 	.jetpack-podcast-episode__badge--bonus {
-		background-color: #fff4e6;
-		color: #b35900;
+		background-color: var(--color-warning-0);
+		color: var(--color-warning-70);
 	}
 
 	.jetpack-podcast-episode__badge--explicit {
-		background-color: #1e1e1e;
-		color: var(--studio-white);
+		background-color: var(--color-text);
+		color: var(--color-text-inverted);
 		font-family: monospace;
 	}
 
@@ -100,7 +100,7 @@
 		gap: 12px;
 		margin: 0;
 		font-size: 0.9em;
-		color: #757575;
+		color: var(--color-text-subtle);
 	}
 
 	.jetpack-podcast-episode__player {
@@ -155,7 +155,7 @@
 	}
 
 	.jetpack-podcast-episode__person-role {
-		color: #757575;
+		color: var(--color-text-subtle);
 		font-size: 0.85em;
 	}
 
@@ -168,7 +168,7 @@
 	.jetpack-podcast-episode__soundbite-time {
 		flex: 0 0 auto;
 		font-variant-numeric: tabular-nums;
-		color: #757575;
+		color: var(--color-text-subtle);
 	}
 
 	.jetpack-podcast-episode__soundbite-button {

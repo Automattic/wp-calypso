@@ -7,6 +7,7 @@ export interface Email {
 	provider: EmailProvider;
 	providerDisplayName: string;
 	domainName: string;
+	isDomainRemoved?: boolean;
 	subscriptionId?: string;
 	productSlug?: string;
 	siteId?: string;
@@ -19,6 +20,7 @@ export interface Email {
 		| 'active'
 		| 'pending'
 		| 'suspended'
+		| 'expired'
 		| 'domain_not_connected'
 		| 'mx_records_missing'
 		| 'google_pending_tos_acceptance'

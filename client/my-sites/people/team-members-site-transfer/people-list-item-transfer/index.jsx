@@ -1,6 +1,5 @@
 import { CompactCard } from '@automattic/components';
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { PureComponent } from 'react';
 import { connect } from 'react-redux';
 import PeopleProfile from 'calypso/my-sites/people/people-profile';
@@ -8,10 +7,6 @@ import './style.scss';
 
 class PeopleListItemTransfer extends PureComponent {
 	static displayName = 'PeopleListItem';
-
-	static propTypes = {
-		site: PropTypes.object,
-	};
 
 	render() {
 		const { siteId, translate, user, onClick } = this.props;

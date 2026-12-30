@@ -5,6 +5,7 @@ import { siteCommentsInfiniteQuery } from '@automattic/api-queries';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import nock from 'nock';
 import { Provider } from 'react-redux';
 import { applyMiddleware, createStore } from 'redux';
 import { thunk as thunkMiddleware } from 'redux-thunk';
@@ -117,14 +118,51 @@ describe( 'Recent feed comment preview', () => {
 		expect( container ).toBeEmptyDOMElement();
 	} );
 
-	it( 'leaves out the preview when only replies and trackbacks are available', () => {
+	it( 'leaves out the preview when only pingbacks and trackbacks are available', () => {
 		renderPostCardComments( { preview: true }, [
-			{ ...comment, parent: { ID: 12 } },
+			{ ...comment, type: 'pingback' },
 			{ ...comment, ID: 21, type: 'trackback' },
 		] );
 		mockAllIsIntersecting( true );
 		expect( screen.queryByRole( 'list' ) ).not.toBeInTheDocument();
 		expect( screen.queryByRole( 'textbox' ) ).not.toBeInTheDocument();
+	} );
+
+	it( 'previews the latest orphan reply when the five newest comments are replies', async () => {
+		renderPostCardComments(
+			{ preview: true },
+			Array.from( { length: 5 }, ( _, index ) => ( {
+				...comment,
+				ID: 30 + index,
+				parent: { ID: 12 },
+				content: `Reply ${ index }`,
+				date: `2026-12-0${ index + 1 }T00:00:00Z`,
+			} ) )
+		);
+		mockAllIsIntersecting( true );
+		expect( await screen.findByTitle( 'View discussion' ) ).toHaveTextContent( 'Reply 4' );
+	} );
+
+	it( 'keeps a submitted reply visible without offering an unsupported nested reply', async () => {
+		const user = userEvent.setup();
+		renderPostCardComments( { preview: true }, [ comment ] );
+		mockAllIsIntersecting( true );
+		await user.click( await screen.findByRole( 'button', { name: 'Reply' } ) );
+		const request = nock( 'https://public-api.wordpress.com' )
+			.post( '/rest/v1.1/sites/100/comments/20/replies/new' )
+			.reply( 200, {
+				...comment,
+				ID: 25,
+				parent: { ID: 20 },
+				author: { ID: 1, name: 'Reader' },
+				content: 'My reply',
+			} );
+		await user.type( screen.getByPlaceholderText( 'Add a comment…' ), 'My reply' );
+		await user.click( screen.getByRole( 'button', { name: 'Send' } ) );
+		expect( await screen.findByText( 'My reply' ) ).toBeVisible();
+		expect( request.isDone() ).toBe( true );
+		expect( screen.getAllByRole( 'button', { name: 'Reply' } ) ).toHaveLength( 1 );
+		expect( screen.getByTitle( 'View discussion' ) ).toBeVisible();
 	} );
 
 	it( 'opens the discussion from just the latest approved top-level text comment', async () => {

@@ -1,4 +1,3 @@
-import PropTypes from 'prop-types';
 import PostCommentForm from './form';
 
 const noop = () => {};
@@ -33,15 +32,6 @@ const PostCommentFormRoot = ( {
 			isInlineComment={ isInlineComment }
 		/>
 	);
-};
-
-PostCommentFormRoot.propTypes = {
-	post: PropTypes.object.isRequired,
-	commentText: PropTypes.string,
-	activeReplyCommentId: PropTypes.number,
-	commentsTree: PropTypes.object,
-	onUpdateCommentText: PropTypes.func,
-	isInlineComment: PropTypes.bool,
 };
 
 export default PostCommentFormRoot;

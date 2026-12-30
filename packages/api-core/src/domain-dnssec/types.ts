@@ -14,6 +14,8 @@ export interface DNSSECDNSKey {
 	public_key: string;
 }
 
+export type DNSSECCustomKey = Omit< DNSSECDNSKey, 'rdata' >;
+
 export interface DNSSECCryptokey {
 	dnskey: DNSSECDNSKey;
 	ds_data: DNSSECDSData[];

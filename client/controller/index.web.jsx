@@ -17,6 +17,7 @@ import CalypsoI18nProvider from 'calypso/components/calypso-i18n-provider';
 import EmptyContent from 'calypso/components/empty-content';
 import MomentProvider from 'calypso/components/localized-moment/provider';
 import { RouteProvider } from 'calypso/components/route';
+import { stripChatGPTSettingsCallback } from 'calypso/dashboard/account/social-logins/callback';
 import { dashboardLink } from 'calypso/dashboard/utils/link';
 import Layout from 'calypso/layout';
 import LayoutLoggedOut from 'calypso/layout/logged-out';
@@ -226,7 +227,7 @@ function buildLoginParameters( context, state ) {
 	const siteFragment = site || blog || blog_id || getSiteFragment( context.path );
 
 	const loginParameters = {
-		redirectTo: context.path,
+		redirectTo: stripChatGPTSettingsCallback( context.path ),
 		site: siteFragment,
 	};
 

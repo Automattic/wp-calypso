@@ -4,6 +4,16 @@
 .is-section-reader {
 	.user-profile {
 		position: relative;
+
+		// Fits all six of the owner's tabs in the stream width. Longer ones scroll.
+		.section-nav-tabs__list {
+			overflow-x: auto;
+			scrollbar-width: none;
+		}
+
+		.section-nav-tab__link {
+			padding-inline: 12px;
+		}
 	}
 
 	.user-profile__404.empty-content {
@@ -22,8 +32,9 @@
 		max-width: 1280px;
 	}
 
+	// Matches the content width of the other tabs, which use the stream width.
 	.user-profile__narrow {
-		max-width: 720px;
+		max-width: 568px;
 		margin-inline: auto;
 	}
 }

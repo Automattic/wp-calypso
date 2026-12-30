@@ -1,10 +1,11 @@
-import { Button, __experimentalText as Text } from '@wordpress/components';
+import { Button } from '@wordpress/components';
 import { createInterpolateElement } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
 import { Stack } from '@wordpress/ui';
 import { useState } from 'react';
 import InlineSupportLink from '../../../../components/inline-support-link';
 import { Notice } from '../../../../components/notice';
+import { Text } from '../../../../components/text';
 import UpsellCTAButton from '../../../../components/upsell-cta-button';
 import { canUserSetPrimaryDomain, isPrimaryDomainCandidate } from '../../../../utils/domain';
 import { getSitePlanUpgradeUrl } from '../../../../utils/site-url';
@@ -77,7 +78,7 @@ const PrimaryDomainSelectorNotice = ( {
 	return (
 		<Notice variant="info" title={ __( 'Primary site address' ) }>
 			<Stack direction="column" gap="lg">
-				<Text as="p" className="primary-domain-selector-notice__message">
+				<Text render={ <p /> } className="primary-domain-selector-notice__message">
 					{ renderMessage() }
 				</Text>
 				{ canUserSetPrimaryDomainOnThisSite && domainsList.length > 0 && (

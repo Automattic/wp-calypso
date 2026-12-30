@@ -2,16 +2,9 @@ import { Tooltip } from '@automattic/components';
 import { Icon, postContent } from '@wordpress/icons';
 import clsx from 'clsx';
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { createRef, PureComponent, Fragment } from 'react';
 
 class PostTrendsDay extends PureComponent {
-	static propTypes = {
-		date: PropTypes.object,
-		className: PropTypes.string,
-		postCount: PropTypes.number,
-	};
-
 	static defaultProps = {
 		postCount: 0,
 	};

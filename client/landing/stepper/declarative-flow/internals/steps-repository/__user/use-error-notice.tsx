@@ -1,5 +1,6 @@
 import { browserLocation } from '@automattic/calypso-url';
 import { useTranslate } from 'i18n-calypso';
+import { recordMcpAccountCreation } from 'calypso/blocks/signup-form/mcp-oauth';
 import Notice from 'calypso/dashboard/components/notice';
 import { recordTracksEvent } from 'calypso/lib/analytics/tracks';
 import { storeSocialConnectHandoff } from 'calypso/lib/login/social-connect-handoff-storage';
@@ -7,13 +8,19 @@ import { login } from 'calypso/lib/paths';
 import { addQueryArgs } from 'calypso/lib/url';
 import { useDispatch } from 'calypso/state';
 import { recordTracksEventWithClientId } from 'calypso/state/analytics/actions';
+import type { McpOAuthAttempt } from 'calypso/lib/login/mcp-oauth-attempt';
 import type { AccountCreateReturn, SocialAuthParams } from 'calypso/lib/signup/api/type';
 type Props = {
+	mcpOAuthAttempt?: McpOAuthAttempt | null;
 	error: ( Error & AccountCreateReturn ) | null;
 	recentSocialAuthAttemptParams?: SocialAuthParams;
 };
 
-export function useErrorNotice( { error: errorResponse, recentSocialAuthAttemptParams }: Props ) {
+export function useErrorNotice( {
+	error: errorResponse,
+	recentSocialAuthAttemptParams,
+	mcpOAuthAttempt,
+}: Props ) {
 	const translate = useTranslate();
 	const dispatch = useDispatch();
 	const loginLink = login( {
@@ -22,6 +29,8 @@ export function useErrorNotice( { error: errorResponse, recentSocialAuthAttemptP
 	} );
 
 	if ( errorResponse && 'error' in errorResponse ) {
+		const recordSwitch = () =>
+			recordMcpAccountCreation( mcpOAuthAttempt, recentSocialAuthAttemptParams?.service, 'switch' );
 		let noticeText: React.ReactNode =
 			errorResponse?.message || translate( 'Something went wrong. Please try again.' );
 
@@ -47,6 +56,7 @@ export function useErrorNotice( { error: errorResponse, recentSocialAuthAttemptP
 											id_token: recentSocialAuthAttemptParams.id_token,
 										} );
 									}
+									recordSwitch();
 									browserLocation.assign(
 										email ? addQueryArgs( { email_address: email }, loginLink ) : loginLink
 									);
@@ -66,9 +76,10 @@ export function useErrorNotice( { error: errorResponse, recentSocialAuthAttemptP
 							a: (
 								<a
 									href={ loginLink }
-									onClick={ () =>
-										dispatch( recordTracksEventWithClientId( 'calypso_signup_login_midflow' ) )
-									}
+									onClick={ () => {
+										recordSwitch();
+										dispatch( recordTracksEventWithClientId( 'calypso_signup_login_midflow' ) );
+									} }
 								/>
 							),
 						},

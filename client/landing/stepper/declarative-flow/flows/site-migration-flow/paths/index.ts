@@ -1,9 +1,13 @@
 import { generatePath } from 'react-router';
 import { Primitive } from 'utility-types';
 import { STEPS } from 'calypso/landing/stepper/declarative-flow/internals/steps';
+import { getMoveKind } from 'calypso/landing/stepper/declarative-flow/migration/move-kind';
 import { ImporterPlatform } from 'calypso/lib/importer/types';
 import { addQueryArgs } from 'calypso/lib/url';
-import type { StaticImportIssue } from 'calypso/landing/stepper/declarative-flow/migration/static-import';
+import type {
+	ManualPlatform,
+	StaticImportIssue,
+} from 'calypso/landing/stepper/declarative-flow/migration/static-import';
 
 /**
  * Builds a path helper function that can be used to build paths with query params and path params.
@@ -41,13 +45,45 @@ export function buildPathHelper<
 	};
 }
 
+type FlowQuery = {
+	from: string;
+	platform: ImporterPlatform | '';
+	manualPlatform: ManualPlatform | '';
+	host: string;
+	isWpcom: '';
+	/** Importing content with a platform's importer, rather than moving the whole site. */
+	action: 'import' | '';
+	start: string;
+	preview: '';
+	importIssue: '';
+	checkoutExit: '';
+};
+
+/**
+ * Blanks the flow's own query params, which Stepper otherwise carries from step to step. A blank
+ * `platform` means nothing looked the source up yet; `unknown` is a lookup that couldn't name it.
+ */
+export const freshQuery = ( query: Partial< FlowQuery > = {} ): FlowQuery => ( {
+	from: '',
+	platform: '',
+	manualPlatform: '',
+	host: '',
+	isWpcom: '',
+	action: '',
+	start: '',
+	preview: '',
+	importIssue: '',
+	checkoutExit: '',
+	...query,
+} );
+
 export const siteCreationPath = buildPathHelper<
 	{
 		queryParams: {
-			from?: string | null;
+			from: string;
 			platform: ImporterPlatform;
 			host?: string;
-			action?: string;
+			action: 'import';
 		};
 	},
 	typeof STEPS.SITE_CREATION_STEP.slug
@@ -58,8 +94,6 @@ export const sitePickerPath = buildPathHelper<
 		queryParams: {
 			from: string | null;
 			platform?: ImporterPlatform;
-			host?: string;
-			action?: string;
 			siteId?: number | '';
 			siteSlug?: string;
 		};
@@ -85,14 +119,16 @@ export const siteCheckPath = buildPathHelper<
 		queryParams: {
 			from: string;
 			platform?: ImporterPlatform;
+			manualPlatform?: ManualPlatform | '';
 			host?: string;
+			action?: FlowQuery[ 'action' ];
 			isWpcom?: boolean;
 			siteId?: number;
 			siteSlug?: string;
 			/** Why a static source's import couldn't start; blank once the source or destination changes. */
 			importIssue?: StaticImportIssue | '';
-			/** The customer chose a preview, so confirming builds one; blank once the source or destination changes. */
-			preview?: '';
+			/** Confirming builds a preview rather than opening plans. Set for a self-hosted WordPress source; blank once the destination changes. */
+			preview?: '' | '1';
 		};
 	},
 	typeof STEPS.SITE_MIGRATION_CHECK.slug
@@ -128,31 +164,6 @@ export const staticMigrationProgressPath = buildPathHelper<
 	},
 	typeof STEPS.STATIC_MIGRATION_PROGRESS.slug
 >( STEPS.STATIC_MIGRATION_PROGRESS.slug );
-
-export const processingPath = buildPathHelper<
-	{
-		queryParams: {
-			from?: string | null;
-			platform: ImporterPlatform;
-			action: string | null;
-			host?: string | null;
-		};
-	},
-	typeof STEPS.PROCESSING.slug
->( STEPS.PROCESSING.slug );
-
-export const credentialsPath = buildPathHelper<
-	{
-		queryParams: {
-			siteId?: number | string;
-			siteSlug?: string;
-			from?: string | null;
-			authorizationUrl?: string;
-			backTo?: string;
-		};
-	},
-	typeof STEPS.SITE_MIGRATION_CREDENTIALS.slug
->( STEPS.SITE_MIGRATION_CREDENTIALS.slug );
 
 export const alreadyWpcomPath = buildPathHelper<
 	{
@@ -219,32 +230,17 @@ export const supportInstructionsPath = buildPathHelper<
 
 export const identifyPath = buildPathHelper<
 	{
-		queryParams: {
+		queryParams: Partial< Omit< FlowQuery, 'from' > > & {
 			from: string | null;
 			siteId?: number | '';
 			siteSlug?: string;
-			platform?: ImporterPlatform | '';
-			manualPlatform?: 'wordpress' | '';
-			host?: string;
-			isWpcom?: '';
-			action?: string;
-			start?: string;
 		};
 	},
 	typeof STEPS.SITE_MIGRATION_IDENTIFY.slug
 >( STEPS.SITE_MIGRATION_IDENTIFY.slug );
 
 export const importListPath = buildPathHelper<
-	{
-		queryParams: {
-			from: string;
-			platform: ImporterPlatform | '';
-			manualPlatform?: 'wordpress' | '';
-			host: string;
-			isWpcom: '';
-			action: string;
-		};
-	},
+	{ queryParams: FlowQuery },
 	typeof STEPS.IMPORT_LIST.slug
 >( STEPS.IMPORT_LIST.slug );
 
@@ -257,15 +253,6 @@ export const siteSetupImportListPath = buildPathHelper< {
 		backToFlow: string;
 	};
 } >( `/setup/site-setup/${ STEPS.IMPORT_LIST.slug }` );
-
-export const siteSetupImportWordpressPath = buildPathHelper< {
-	queryParams: {
-		siteId?: number | string;
-		siteSlug: string;
-		from?: string | null;
-		backToFlow: string;
-	};
-} >( `/setup/site-setup/${ STEPS.IMPORTER_WORDPRESS.slug }` );
 
 export const calypsoOverviewPath = buildPathHelper< {
 	queryParams: { ref: string };
@@ -299,9 +286,14 @@ export function legacyStepRedirect( { pathname, search, hash }: Location ) {
 		return toIdentify( search );
 	}
 
-	// The old "how do you want to migrate" and upgrade steps were removed. Leftover links check
-	// their source from the start of the flow, keeping the destination they carried.
+	// The confirmation opens the picker for a WordPress site or an import, and creates a site for an
+	// import. Any other link to them is left over, as are ones to the removed "how do you want to
+	// migrate" and upgrade steps. They check their source from the start of the flow, keeping the
+	// destination they carried.
+	const kind = getMoveKind( query );
 	if (
+		( step === 'sitePicker' && kind !== 'wordpress' && kind !== 'import' ) ||
+		( step === 'create-site' && kind !== 'import' ) ||
 		step === 'site-migration-how-to-migrate' ||
 		step === 'site-migration-upgrade-plan' ||
 		step === 'site-migration-import-or-migrate'

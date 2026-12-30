@@ -1,7 +1,6 @@
 import { Icon, moreHorizontal as moreHorizontalMobile } from '@wordpress/icons';
 import clsx from 'clsx';
 import { useTranslate } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import React, { useMemo } from 'react';
 import titlecase from 'to-title-case';
 import UTMBuilder from '../stats-module-utm-builder/stats-module-utm-builder';
@@ -130,12 +129,6 @@ const StatsListActions = ( {
 			</ul>
 		</>
 	) : null;
-};
-
-StatsListActions.propTypes = {
-	data: PropTypes.object,
-	moduleName: PropTypes.string,
-	children: PropTypes.node,
 };
 
 export default StatsListActions;

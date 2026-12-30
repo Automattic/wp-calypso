@@ -12,6 +12,7 @@ import {
 } from 'calypso/controller/shared';
 import LayoutLoggedOut from 'calypso/layout/logged-out';
 import { recordUnifiedAdminPageView } from 'calypso/lib/analytics/record-admin-page-view';
+import chatGPTConnector from './chatgpt-connector';
 import {
 	login,
 	magicLogin,
@@ -73,6 +74,17 @@ const makeLoggedOutLayout = makeLayoutMiddleware( ReduxWrappedLayout );
 export default ( router ) => {
 	const lang = getLanguageRouteParam();
 
+	if ( config.isEnabled( 'sign-in-with-chatgpt' ) ) {
+		router(
+			[ '/log-in/chatgpt/connector' ],
+			setLocaleMiddleware(),
+			setMetaTags,
+			setSectionMiddleware( { ...LOGIN_SECTION_DEFINITION, isomorphic: false } ),
+			chatGPTConnector,
+			makeLoggedOutLayout
+		);
+	}
+
 	// The /log-in/desktop routes are only used by the WordPress.com Desktop app.
 	router(
 		[ `/log-in/desktop/${ lang }` ],
@@ -133,7 +145,7 @@ export default ( router ) => {
 		[
 			`/log-in/:twoFactorAuthType(authenticator|backup|email|sms|push|webauthn)/${ lang }`,
 			`/log-in/:flow(social-connect)/${ lang }`,
-			`/log-in/:socialService(google|apple|github|paypal|claude)/callback/${ lang }`,
+			`/log-in/:socialService(google|apple|github|paypal|claude|chatgpt)/callback/${ lang }`,
 			`/log-in/:isJetpack(jetpack)/${ lang }`,
 			`/log-in/:isJetpack(jetpack)/:socialService(google|apple|github|paypal)/${ lang }`,
 			`/log-in/:isJetpack(jetpack)/:twoFactorAuthType(authenticator|backup|email|sms|push|webauthn)/${ lang }`,

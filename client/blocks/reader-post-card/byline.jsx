@@ -1,7 +1,6 @@
 import { TimeSince } from '@automattic/components';
 import { debounce } from '@wordpress/compose';
 import clsx from 'clsx';
-import PropTypes from 'prop-types';
 import { Component, createRef } from 'react';
 import ReaderAuthorLink from 'calypso/blocks/reader-author-link';
 import ReaderSiteStreamLink from 'calypso/blocks/reader-site-stream-link';
@@ -15,19 +14,6 @@ import { StreamPostIcon } from './stream-post';
 import UnreadIndicator from './unread-indicator';
 
 class PostByline extends Component {
-	static propTypes = {
-		post: PropTypes.object.isRequired,
-		site: PropTypes.object,
-		feed: PropTypes.object,
-		showSiteName: PropTypes.bool,
-		showAvatar: PropTypes.bool,
-		inline: PropTypes.bool,
-		compact: PropTypes.bool,
-		postOptions: PropTypes.node,
-		showBylineSecondarySiteLink: PropTypes.bool,
-		isUnread: PropTypes.bool,
-	};
-
 	static defaultProps = {
 		showAvatar: true,
 		showBylineSecondarySiteLink: true,

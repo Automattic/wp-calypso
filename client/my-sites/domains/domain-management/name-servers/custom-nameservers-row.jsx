@@ -1,5 +1,4 @@
 import { Button, Gridicon } from '@automattic/components';
-import PropTypes from 'prop-types';
 import { PureComponent } from 'react';
 import { connect } from 'react-redux';
 import FormFieldset from 'calypso/components/forms/form-fieldset';
@@ -11,14 +10,6 @@ import {
 } from 'calypso/state/analytics/actions';
 
 class CustomNameserversRow extends PureComponent {
-	static propTypes = {
-		index: PropTypes.number,
-		nameserver: PropTypes.string,
-		onChange: PropTypes.func,
-		onRemove: PropTypes.func,
-		isSaving: PropTypes.bool,
-	};
-
 	renderRemoveIcon() {
 		if ( ! this.props.nameserver ) {
 			return null;

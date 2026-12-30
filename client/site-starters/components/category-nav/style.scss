@@ -93,6 +93,8 @@
 	display: flex;
 	flex-direction: column;
 	width: max-content;
+	max-height: min( 400px, 60vh );
+	overflow-y: auto;
 	margin: 0;
 	padding: 8px;
 	list-style: none;

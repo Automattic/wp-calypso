@@ -43,7 +43,7 @@ vi.mock( 'calypso/signup/storageUtils', () => ( {
 const flow = 'site-migration';
 const from = 'https://example.com';
 const site = { siteId: 456, siteSlug: 'new-site.wordpress.com' };
-const continued = { action: 'wp-migration', siteSlug: site.siteSlug };
+const continued = { action: 'wp-migration', ...site };
 const staticMigration = { action: 'static-migration', ...site, importSessionId: 'abc123' };
 
 const configureRequest = {
@@ -163,6 +163,7 @@ describe( 'SiteMigrationPrepare', () => {
 			await waitFor( () =>
 				expect( submit ).toHaveBeenCalledWith( {
 					action: 'wp-migration',
+					siteId: preview.siteId,
 					siteSlug: preview.siteSlug,
 				} )
 			);
@@ -237,11 +238,6 @@ describe( 'SiteMigrationPrepare', () => {
 				'refused',
 				'refused',
 				() => Promise.reject( apiError( 403, 'static_site_import_source_refused' ) ),
-			],
-			[
-				'WordPress behind it',
-				'wordpress',
-				() => Promise.reject( apiError( 409, 'static_site_import_source_is_wordpress' ) ),
 			],
 			[ 'not started', 'unavailable', () => Promise.reject( apiError( 503 ) ) ],
 		] )( 'sends an import %s back to the confirmation', async ( _, issue, respond ) => {

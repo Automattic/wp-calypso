@@ -61,7 +61,7 @@ export const filterComments = ( comments: SiteComment[], status: string, authorI
 		return true;
 	} );
 
-export const buildCommentsTree = ( comments: SiteComment[] ) => {
+export const buildCommentsTree = ( comments: SiteComment[], includeOrphans = false ) => {
 	const tree: CommentsTree = {
 		children: [],
 	};
@@ -78,7 +78,7 @@ export const buildCommentsTree = ( comments: SiteComment[] ) => {
 
 		if ( comment.parent && parentNode && ! Array.isArray( parentNode ) ) {
 			parentNode.children.push( comment.ID );
-		} else if ( comment.parent === false ) {
+		} else if ( comment.parent === false || includeOrphans ) {
 			tree.children.push( comment.ID );
 		}
 	} );
@@ -95,8 +95,10 @@ export const buildCommentsTreeForDisplay = ( {
 	comments,
 	displayStatus = 'approved',
 	authorId,
+	includeOrphans = false,
 }: {
 	comments: SiteComment[];
 	displayStatus?: string;
 	authorId?: number;
-} ) => buildCommentsTree( filterComments( comments, displayStatus, authorId ) );
+	includeOrphans?: boolean;
+} ) => buildCommentsTree( filterComments( comments, displayStatus, authorId ), includeOrphans );

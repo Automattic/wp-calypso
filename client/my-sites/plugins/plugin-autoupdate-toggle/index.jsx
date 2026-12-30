@@ -1,6 +1,5 @@
 import { ExternalLink } from '@automattic/components';
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { Component } from 'react';
 import { connect } from 'react-redux';
 import { DISABLE_AUTOUPDATE_PLUGIN, ENABLE_AUTOUPDATE_PLUGIN } from 'calypso/lib/plugins/constants';
@@ -183,14 +182,6 @@ export class PluginAutoUpdateToggle extends Component {
 		);
 	}
 }
-
-PluginAutoUpdateToggle.propTypes = {
-	site: PropTypes.object.isRequired,
-	plugin: PropTypes.object.isRequired,
-	wporg: PropTypes.bool,
-	disabled: PropTypes.bool,
-	isMarketplaceProduct: PropTypes.bool,
-};
 
 PluginAutoUpdateToggle.defaultProps = {
 	disabled: false,

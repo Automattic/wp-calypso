@@ -10,7 +10,6 @@ import {
 import isEqual from 'fast-deep-equal/es6';
 import { localize } from 'i18n-calypso';
 import moment from 'moment';
-import PropTypes from 'prop-types';
 import { Component } from 'react';
 import { connect } from 'react-redux';
 import ContactDetailsFormFields from 'calypso/components/domains/contact-details-form-fields';
@@ -37,24 +36,6 @@ import getPreviousPath from '../../../../state/selectors/get-previous-path';
 import './style.scss';
 
 class EditContactInfoFormCard extends Component {
-	static propTypes = {
-		selectedDomain: PropTypes.object.isRequired,
-		selectedSite: PropTypes.oneOfType( [ PropTypes.object, PropTypes.bool ] ).isRequired,
-		currentUser: PropTypes.object.isRequired,
-		domainRegistrationAgreementUrl: PropTypes.string.isRequired,
-		isUpdatingWhois: PropTypes.bool,
-		previousPath: PropTypes.string,
-		whoisData: PropTypes.array,
-		whoisSaveError: PropTypes.object,
-		whoisSaveSuccess: PropTypes.bool,
-		showContactInfoNote: PropTypes.bool,
-		backUrl: PropTypes.string.isRequired,
-		bulkEdit: PropTypes.bool,
-		wwdDomains: PropTypes.arrayOf( PropTypes.object ),
-		bulkUpdateContactInfo: PropTypes.func,
-		forceShowTransferLockOptOut: PropTypes.bool,
-	};
-
 	constructor( props ) {
 		super( props );
 

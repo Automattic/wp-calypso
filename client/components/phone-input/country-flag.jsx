@@ -1,14 +1,9 @@
 import { Gridicon, Spinner } from '@automattic/components';
-import PropTypes from 'prop-types';
 import { Component } from 'react';
 import { flagUrl } from 'calypso/lib/flags';
 
 export default class extends Component {
 	static displayName = 'PhoneInputCountryFlag';
-
-	static propTypes = {
-		countryCode: PropTypes.string.isRequired,
-	};
 
 	state = {
 		ready: false,

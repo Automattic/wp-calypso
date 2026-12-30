@@ -13,6 +13,7 @@ import debugFactory from 'debug';
 import Modal from 'react-modal';
 import store from 'store';
 import emailVerification from 'calypso/components/email-verification';
+import { captureChatGPTSettingsCallback } from 'calypso/dashboard/account/social-logins/callback';
 import { isAllowedA4ADashboardHostname } from 'calypso/dashboard/app-a4a/routing';
 import isA8CForAgencies from 'calypso/lib/a8c-for-agencies/is-a8c-for-agencies';
 import { initializeAnalytics } from 'calypso/lib/analytics/init';
@@ -360,6 +361,7 @@ const boot = async ( currentUser, registerRoutes ) => {
 };
 
 export const bootApp = async ( appName, registerRoutes ) => {
+	captureChatGPTSettingsCallback();
 	loadBilmurSpa();
 	const user = await initializeCurrentUser();
 	debug( `Starting ${ appName }. Let's do this.` );

@@ -324,3 +324,62 @@ describe( 'makeLogstashTransport', () => {
 		await expect( transport.flush( 100 ) ).resolves.toBe( true );
 	} );
 } );
+
+describe( 'ChatGPT diagnostic URLs', () => {
+	const destination =
+		'https://public-api.wordpress.com/oauth2-1/authorize/?chatgpt_resume=markerReference';
+	it.each( [
+		[ '/log-in/chatgpt/callback', 'service=chatgpt&code=markerCode&state=markerState' ],
+		[ '/start/account', 'state=markerState&service=chatgpt&error_description=markerDetail' ],
+		[ '/log-in/chatgpt/connector', 'resume=markerReference' ],
+		[ '/log-in', 'redirect_to=' + encodeURIComponent( destination ) ],
+		[
+			'/wp-login.php',
+			'redirect_to=' +
+				encodeURIComponent( '/log-in?redirect_to=' + encodeURIComponent( destination ) ),
+		],
+		[ '/oauth2-1/authorize/', 'chatgpt_resume=markerReference' ],
+	] )( 'removes handoffs from serialized %s diagnostics', ( path, query ) => {
+		const url = 'https://wordpress.com' + path + '?' + query;
+		const entries = Array.from( new URLSearchParams( query ).entries() );
+		for ( const query_string of [ query, entries, Object.fromEntries( entries ) ] ) {
+			const payload = eventToLogstashPayload( {
+				request: { url, query_string },
+				tags: { path: url },
+				exception: { values: [ { value: url, stacktrace: { frames: [ { filename: url } ] } } ] },
+				breadcrumbs: [
+					{ category: 'navigation', data: { from: url, to: path + '?' + query } },
+					{ category: 'fetch', data: { url } },
+				],
+				extra: { previous_paths: [ url ] },
+			} );
+			expect( JSON.stringify( payload ).includes( 'marker' ) ).toBe( false );
+			expect( payload.properties.url ).toBe( 'https://wordpress.com' + path );
+			expect( payload.properties.route ).toBe( path );
+			const separate = eventToLogstashPayload( { request: { url: path, query_string } } );
+			expect( JSON.stringify( separate ).includes( 'marker' ) ).toBe( false );
+		}
+	} );
+	it( 'redacts embedded handoffs after punctuation without dropping surrounding text', () => {
+		const callback = 'https://wordpress.com/log-in/chatgpt/callback';
+		const message =
+			'Retry? ' +
+			callback +
+			'?service=chatgpt&code=markerCode or #2 /log-in?redirect_to=' +
+			encodeURIComponent( destination ) +
+			' later';
+		const payload = eventToLogstashPayload( { message, extra: { details: message } } );
+		expect( JSON.stringify( payload ).includes( 'marker' ) ).toBe( false );
+		expect( payload.message ).toBe( 'Retry? ' + callback + ' or #2 /log-in later' );
+		expect( JSON.parse( payload.extra ?? '' ).extra.details ).toBe( payload.message );
+	} );
+	it( 'preserves unrelated providers and ordinary redirect destinations', () => {
+		expect( redactUrl( '/log-in/claude/callback?service=claude&state=other&code=example' ) ).toBe(
+			'/log-in/claude/callback?service=claude&state=other&code=redacted'
+		);
+		expect( redactUrl( '/help?service=chatgpt&topic=example' ) ).toBe(
+			'/help?service=chatgpt&topic=example'
+		);
+		expect( redactUrl( '/log-in?redirect_to=%2Fhome' ) ).toBe( '/log-in?redirect_to=%2Fhome' );
+	} );
+} );

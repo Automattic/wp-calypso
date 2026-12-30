@@ -1,4 +1,4 @@
-import { DomainSummary, DomainTransferStatus, DomainTypes } from '../domains';
+import { DomainSummary, DomainTransferStatus, DomainTypes } from '../domain-list';
 
 export const EmailSubscriptionStatus = {
 	NO_SUBSCRIPTION: 'no_subscription',
@@ -34,17 +34,15 @@ export interface TitanEmailSubscription extends EmailSubscription {
 	maximum_mailbox_count: number;
 }
 
-export interface UpdateEmailForwardResponse {
-	updated: boolean;
-	verified: boolean;
-}
-
 export interface DomainLegalAgreement {
 	url: string;
 	title: string;
 }
 
-export interface Domain extends DomainSummary {
+// The domain-details endpoint fills `domain_status` only when the request sets `include_status`.
+// Without it the field is null, unlike the domain lists, which always fill it.
+export interface Domain extends Omit< DomainSummary, 'domain_status' > {
+	domain_status: DomainSummary[ 'domain_status' ] | null;
 	a_records_required_for_mapping?: string[];
 	auth_code_required: boolean;
 	aftermarket_auction: boolean;

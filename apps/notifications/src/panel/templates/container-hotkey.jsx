@@ -1,4 +1,3 @@
-import PropTypes from 'prop-types';
 import { Component } from 'react';
 import { connect } from 'react-redux';
 import { modifierKeyIsActive } from '../helpers/input';
@@ -12,16 +11,6 @@ const dispatch = ( event, action ) => {
 };
 
 export class HotkeyContainer extends Component {
-	static propTypes = {
-		shortcuts: PropTypes.arrayOf(
-			PropTypes.shape( {
-				action: PropTypes.func.isRequired,
-				hotkey: PropTypes.number.isRequired,
-				withModifiers: PropTypes.bool,
-			} )
-		),
-	};
-
 	componentDidMount() {
 		window.addEventListener( 'keydown', this.handleKeyDown, false );
 	}

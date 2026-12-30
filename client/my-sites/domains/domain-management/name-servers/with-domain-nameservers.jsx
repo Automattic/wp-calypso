@@ -1,6 +1,5 @@
 import { createHigherOrderComponent } from '@wordpress/compose';
 import { useTranslate } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { useDispatch } from 'react-redux';
 import useDomainNameserversQuery from 'calypso/data/domains/nameservers/use-domain-nameservers-query';
 import useUpdateNameserversMutation from 'calypso/data/domains/nameservers/use-update-nameservers-mutation';
@@ -56,10 +55,6 @@ const withDomainNameservers = createHigherOrderComponent( ( Wrapped ) => {
 				updateNameservers={ updateNameservers }
 			/>
 		);
-	};
-
-	WithDomainNameservers.propTypes = {
-		selectedDomainName: PropTypes.string.isRequired,
 	};
 
 	return WithDomainNameservers;

@@ -6,7 +6,7 @@
 .site-starters-search-field {
 	position: relative;
 
-	svg {
+	> svg {
 		position: absolute;
 		inset-block-start: 50%;
 		inset-inline-start: 14px;
@@ -35,6 +35,11 @@
 			font-size: rem( 16px );
 		}
 
+		// The browser's own clear button; controlled fields show .site-starters-search-field__clear.
+		&::-webkit-search-cancel-button {
+			appearance: none;
+		}
+
 		&::placeholder {
 			color: var( --studio-gray-50 );
 		}
@@ -46,5 +51,22 @@
 			background: var( --studio-white );
 			box-shadow: none;
 		}
+	}
+}
+
+.site-starters-search-field.has-clear-button input {
+	padding-inline-end: 44px;
+}
+
+.site-starters-search-field__clear.components-button {
+	position: absolute;
+	inset-block-start: 50%;
+	inset-inline-end: 8px;
+	transform: translateY( -50% );
+	border-radius: $radius-full;
+	color: var( --studio-gray-50 );
+
+	&:hover:not( :disabled ) {
+		color: var( --studio-gray-100 );
 	}
 }

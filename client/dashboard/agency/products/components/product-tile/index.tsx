@@ -34,7 +34,7 @@ export default function ProductTile( { product }: { product: AgencyProduct } ) {
 				className={ clsx( 'dashboard-marketplace-products__product-glyph', {
 					'is-more': ! jetpackIcon,
 				} ) }
-				style={ { '--product-glyph': `url(${ jetpackIcon ?? moreGlyph })` } as CSSProperties }
+				style={ { '--product-glyph': `url("${ jetpackIcon ?? moreGlyph }")` } as CSSProperties }
 			/>
 		</span>
 	);

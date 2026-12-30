@@ -117,4 +117,13 @@ describe( 'HandleEmailedLinkFormJetpackConnect confirmation', () => {
 		expect( globalThis.fetch ).toHaveBeenCalledTimes( 1 );
 		expect( wasLinkRequested( 'user@example.com' ) ).toBe( false );
 	} );
+
+	it( 'sends the link email with the authentication request', () => {
+		rememberRequestedLink( 'user@example.com' );
+
+		renderForm();
+
+		const body = new URLSearchParams( globalThis.fetch.mock.calls[ 0 ][ 1 ].body );
+		expect( body.get( 'email' ) ).toBe( 'user@example.com' );
+	} );
 } );

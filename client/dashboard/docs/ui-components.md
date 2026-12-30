@@ -6,10 +6,9 @@ The dashboard follows a component-based architecture with a strong focus on leve
 
 ## Core Principles
 
-1. **WordPress Components First**: Use `@wordpress/components` as the primary UI library
-2. **Minimal CSS**: Avoid custom CSS as much as possible, preferring component composition
-3. **TypeScript**: All components are written in TypeScript with proper typing
-4. **Translation-ready**: All user-facing strings use the `@wordpress/i18n` package
+1. **Minimal CSS**: Avoid custom CSS as much as possible, preferring component composition
+2. **TypeScript**: All components are written in TypeScript with proper typing
+3. **Translation-ready**: All user-facing strings use the `@wordpress/i18n` package
 
 ## Placeholders
 

@@ -1,7 +1,6 @@
 import { omit } from '@automattic/js-utils';
 import clsx from 'clsx';
 import { localize, translate } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { Component } from 'react';
 import FormTextarea from 'calypso/components/forms/form-textarea';
 
@@ -10,16 +9,6 @@ import './style.scss';
 const noop = () => {};
 
 export class CountedTextarea extends Component {
-	static propTypes = {
-		value: PropTypes.string,
-		placeholder: PropTypes.string,
-		countPlaceholderLength: PropTypes.bool,
-		onChange: PropTypes.func,
-		acceptableLength: PropTypes.number,
-		showRemainingCharacters: PropTypes.bool,
-		translate: PropTypes.func,
-	};
-
 	static defaultProps = {
 		value: '',
 		placeholder: '',

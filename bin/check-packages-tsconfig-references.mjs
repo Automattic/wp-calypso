@@ -6,7 +6,7 @@
 //   so a package whose types live in `dist/` only gets them if that file references it,
 //   directly or through another package. Without the reference, a fresh checkout fails
 //   `yarn typecheck-client` with "Cannot find module" as soon as something imports the package.
-// - A package that imports another tsc-built package must reference it, or a cold
+// - A package that imports another package whose types tsc builds must reference it, or a cold
 //   `tsc --build` can build the importer before the dependency's `dist/` types exist and
 //   fail with "Cannot find module". TS 6 and 7.0 only do that when the build order is
 //   unlucky; TS 7.1 always does.
@@ -191,9 +191,9 @@ if ( unreferenced.length ) {
 	console.error( '\nAdd the lines above to "references" in packages/tsconfig.json.\n' );
 }
 
-const emittingPackages = new Map(
+const packagesWithBuiltTypes = new Map(
 	packages
-		.filter( ( { config } ) => config.emits )
+		.filter( ( { config, manifest } ) => config.emits && hasBuiltTypes( manifest ) )
 		.map( ( { name, manifest } ) => [ manifest.name, name ] )
 );
 
@@ -206,7 +206,7 @@ for ( const { name, tsconfig, config } of packages ) {
 			if ( ! specifier || isAliased( specifier, config.aliases ) ) {
 				continue;
 			}
-			const dependency = emittingPackages.get( specifier.match( AUTOMATTIC_PACKAGE )?.[ 0 ] );
+			const dependency = packagesWithBuiltTypes.get( specifier.match( AUTOMATTIC_PACKAGE )?.[ 0 ] );
 			if ( dependency && dependency !== name && ! references.has( dependency ) ) {
 				missing.add( dependency );
 			}

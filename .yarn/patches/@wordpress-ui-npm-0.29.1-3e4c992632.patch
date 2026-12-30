@@ -1,0 +1,34 @@
+diff --git a/build/form/primitives/control-with-error/control-with-error.cjs b/build/form/primitives/control-with-error/control-with-error.cjs
+index d307e898aa5444811990d11ec289f33dda915e5b..4771bc3041e0020dc932ab7a3965dd9061cf16a1 100644
+--- a/build/form/primitives/control-with-error/control-with-error.cjs
++++ b/build/form/primitives/control-with-error/control-with-error.cjs
+@@ -109,9 +109,9 @@ const ControlWithError = (0, _wordpress_element.forwardRef)(function Unforwarded
+ 	const onBlur = (event) => {
+ 		if (event.relatedTarget && event.currentTarget.contains(event.relatedTarget)) return;
+ 		const validityTarget = getValidityTarget();
+-		const targetValidity = validityTarget?.validity;
+-		const isLeftEmpty = targetValidity?.valueMissing && !targetValidity.badInput;
+-		if (!isTouched && !isLeftEmpty) {
++		// Calypso: also mark a field left empty, so its missing-value message shows on blur. Forms
++		// that disable submit until valid would otherwise never explain an empty required field.
++		if (!isTouched) {
+ 			setIsTouched(true);
+ 			validityTarget?.setAttribute(VALIDITY_VISIBLE_ATTRIBUTE, "");
+ 		}
+diff --git a/build-module/form/primitives/control-with-error/control-with-error.mjs b/build-module/form/primitives/control-with-error/control-with-error.mjs
+index 5b4dafab08b675403b75a704d45cb2c98bc3c80a..47d2e6b33bb5dbf3d8c955373f249c70511485e1 100644
+--- a/build-module/form/primitives/control-with-error/control-with-error.mjs
++++ b/build-module/form/primitives/control-with-error/control-with-error.mjs
+@@ -104,9 +104,9 @@ const ControlWithError = forwardRef(function UnforwardedControlWithError({ requi
+ 	const onBlur = (event) => {
+ 		if (event.relatedTarget && event.currentTarget.contains(event.relatedTarget)) return;
+ 		const validityTarget = getValidityTarget();
+-		const targetValidity = validityTarget?.validity;
+-		const isLeftEmpty = targetValidity?.valueMissing && !targetValidity.badInput;
+-		if (!isTouched && !isLeftEmpty) {
++		// Calypso: also mark a field left empty, so its missing-value message shows on blur. Forms
++		// that disable submit until valid would otherwise never explain an empty required field.
++		if (!isTouched) {
+ 			setIsTouched(true);
+ 			validityTarget?.setAttribute(VALIDITY_VISIBLE_ATTRIBUTE, "");
+ 		}

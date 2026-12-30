@@ -1,16 +1,10 @@
 import clsx from 'clsx';
-import PropTypes from 'prop-types';
 import { Component } from 'react';
 import AutoDirection from 'calypso/components/auto-direction';
 
 import './style.scss';
 
 class PostExcerpt extends Component {
-	static propTypes = {
-		content: PropTypes.string.isRequired,
-		maxLength: PropTypes.number,
-	};
-
 	static defaultProps = { maxLength: 80 };
 
 	render() {

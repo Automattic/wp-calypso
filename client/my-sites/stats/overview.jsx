@@ -1,5 +1,4 @@
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { Fragment, Component } from 'react';
 import { connect } from 'react-redux';
 import titlecase from 'to-title-case';
@@ -16,13 +15,6 @@ import PageViewTracker from './stats-page-view-tracker';
 import SiteOverview from './stats-site-overview';
 
 class StatsOverview extends Component {
-	static propTypes = {
-		moment: PropTypes.func,
-		path: PropTypes.string,
-		period: PropTypes.string,
-		sites: PropTypes.array,
-	};
-
 	render() {
 		const { moment, path, period, sites, translate } = this.props;
 		const statsPath = path === '/stats' ? '/stats/day' : path;

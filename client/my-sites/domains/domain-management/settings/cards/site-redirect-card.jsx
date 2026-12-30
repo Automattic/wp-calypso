@@ -3,7 +3,6 @@ import { localizeUrl } from '@automattic/i18n-utils';
 import { SITE_REDIRECT } from '@automattic/urls';
 import { createHigherOrderComponent } from '@wordpress/compose';
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { Component } from 'react';
 import { connect, useSelector } from 'react-redux';
 import FormButton from 'calypso/components/forms/form-button';
@@ -35,13 +34,6 @@ const noticeOptions = {
 };
 
 class SiteRedirectCard extends Component {
-	static propTypes = {
-		location: PropTypes.object.isRequired,
-		redesign: PropTypes.bool,
-		selectedDomainName: PropTypes.string.isRequired,
-		selectedSite: PropTypes.object.isRequired,
-	};
-
 	state = {
 		redirectUrl: this.props.location.value ?? '',
 	};
@@ -207,14 +199,17 @@ const recordUpdateSiteRedirectClick = ( domainName, location, success ) =>
 		} )
 	);
 
-const withLocationAsKey = createHigherOrderComponent( ( Wrapped ) => ( props ) => {
-	const selectedSite = useSelector( getSelectedSite );
-	const location = useSelector( ( state ) =>
-		getSiteRedirectLocation( state, selectedSite?.domain )
-	);
+const withLocationAsKey = createHigherOrderComponent(
+	( Wrapped ) =>
+		function WithLocationAsKey( props ) {
+			const selectedSite = useSelector( getSelectedSite );
+			const location = useSelector( ( state ) =>
+				getSiteRedirectLocation( state, selectedSite?.domain )
+			);
 
-	return <Wrapped { ...props } key={ `redirect-${ location.value }` } />;
-} );
+			return <Wrapped { ...props } key={ `redirect-${ location.value }` } />;
+		}
+);
 
 export default connect(
 	( state ) => {

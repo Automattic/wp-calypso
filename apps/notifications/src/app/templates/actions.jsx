@@ -3,7 +3,6 @@ import {
 	__experimentalVStack as VStack,
 } from '@wordpress/components';
 import { sprintf, __ } from '@wordpress/i18n';
-import PropTypes from 'prop-types';
 import { connect } from 'react-redux';
 import { getActions, getReferenceId } from '../../panel/helpers/notes';
 import getIsNoteApproved from '../../panel/state/selectors/get-is-note-approved';
@@ -81,13 +80,6 @@ const ActionsPane = ( { isApproved, isLiked, note, goBack } ) => {
 			) }
 		</VStack>
 	);
-};
-
-ActionsPane.propTypes = {
-	isApproved: PropTypes.bool.isRequired,
-	isLiked: PropTypes.bool.isRequired,
-	note: PropTypes.object.isRequired,
-	goBack: PropTypes.func.isRequired,
 };
 
 const mapStateToProps = ( state, { note } ) => ( {

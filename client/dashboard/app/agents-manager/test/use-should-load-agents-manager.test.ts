@@ -1,9 +1,9 @@
 /**
  * @vitest-environment jsdom
  */
-import { bigSkyPluginQuery } from '@automattic/api-queries';
+import { bigSkyPluginQuery, siteAdminBarQuery } from '@automattic/api-queries';
 import { isEnabled } from '@automattic/calypso-config';
-import { renderHook } from '@testing-library/react';
+import { act, renderHook, waitFor } from '@testing-library/react';
 import { vi } from 'vitest';
 import { queryClient } from '../../../test-utils';
 import useShouldLoadAgentsManager, {
@@ -78,6 +78,74 @@ describe( 'useShouldLoadAgentsManager', () => {
 			isInternalOnly: true,
 		} );
 		expect( mockedIsEnabled ).toHaveBeenCalledWith( 'calypso/agents-manager-internal' );
+	} );
+} );
+
+describe( 'Agents Everywhere experiment', () => {
+	const siteId = 123;
+	const experimentOn = { routeIsEnabled: true, isInternalOnly: false };
+
+	function setChatNodeClass( className?: string ) {
+		queryClient.setQueryData( siteAdminBarQuery( siteId ).queryKey, {
+			nodes: [
+				{
+					id: 'agents-manager-ai-chat',
+					title: false,
+					parent: false,
+					href: '',
+					group: false,
+					meta: { class: className },
+				},
+			],
+		} );
+	}
+
+	beforeEach( () => {
+		mockedIsEnabled.mockReturnValue( false );
+	} );
+
+	test.each( [ '/sites/example.com', '/sites/example.com/domains' ] )(
+		'loads Agents Manager for everyone at %s while it is on',
+		( route ) => {
+			setChatNodeClass( 'is-chat-visible is-agents-everywhere' );
+
+			const { result } = renderHook( () => useShouldLoadAgentsManager( route, siteId ) );
+
+			expect( result.current ).toEqual( experimentOn );
+		}
+	);
+
+	test.each( [ '/sites', '/me', null ] )( 'does not load Agents Manager at %s', ( route ) => {
+		setChatNodeClass( 'is-agents-everywhere' );
+
+		const { result } = renderHook( () => useShouldLoadAgentsManager( route, siteId ) );
+
+		expect( result.current.routeIsEnabled ).toBe( false );
+	} );
+
+	test.each( [ undefined, 'is-chat-visible' ] )(
+		'does not load Agents Manager for a chat node with class %s, as WooCommerce AI adds',
+		( className ) => {
+			setChatNodeClass( className );
+
+			const { result } = renderHook( () =>
+				useShouldLoadAgentsManager( '/sites/example.com', siteId )
+			);
+
+			expect( result.current.routeIsEnabled ).toBe( false );
+		}
+	);
+
+	test( 'follows the site admin bar as it changes', async () => {
+		const { result } = renderHook( () =>
+			useShouldLoadAgentsManager( '/sites/example.com/domains', siteId )
+		);
+
+		expect( result.current.routeIsEnabled ).toBe( false );
+
+		act( () => setChatNodeClass( 'is-agents-everywhere' ) );
+
+		await waitFor( () => expect( result.current ).toEqual( experimentOn ) );
 	} );
 } );
 

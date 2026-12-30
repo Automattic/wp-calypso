@@ -8,7 +8,6 @@ import { withShoppingCart } from '@automattic/shopping-cart';
 import { INCOMING_DOMAIN_TRANSFER } from '@automattic/urls';
 import clsx from 'clsx';
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { stringify } from 'qs';
 import { Component } from 'react';
 import { connect } from 'react-redux';
@@ -58,22 +57,6 @@ import './style.scss';
 const noop = () => {};
 
 class TransferDomainStep extends Component {
-	static propTypes = {
-		analyticsSection: PropTypes.string.isRequired,
-		basePath: PropTypes.string,
-		cart: PropTypes.object,
-		domainsWithPlansOnly: PropTypes.bool,
-		goBack: PropTypes.func,
-		initialQuery: PropTypes.string,
-		isSignupStep: PropTypes.bool,
-		mapDomainUrl: PropTypes.string,
-		onRegisterDomain: PropTypes.func,
-		onTransferDomain: PropTypes.func,
-		onSave: PropTypes.func,
-		selectedSite: PropTypes.oneOfType( [ PropTypes.object, PropTypes.bool ] ),
-		forcePrecheck: PropTypes.bool,
-	};
-
 	static defaultProps = {
 		analyticsSection: 'domains',
 		onSave: noop,

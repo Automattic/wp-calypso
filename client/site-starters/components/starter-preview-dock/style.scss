@@ -20,35 +20,70 @@
 	}
 }
 
+// A two-way switch: a gray track with a white thumb that slides to the chosen device.
 .site-starter-preview-dock__devices {
+	--device-size: 28px;
+
 	position: relative;
 	z-index: 1;
 	display: flex;
 	align-items: center;
 	flex: none;
-	gap: 2px;
+	padding: 2px;
+	border-radius: 24px;
+	background: var( --studio-gray-5 );
+
+	&::before {
+		content: '';
+		position: absolute;
+		inset-block-start: 2px;
+		inset-inline-start: 2px;
+		width: var( --device-size );
+		height: var( --device-size );
+		border-radius: 50%;
+		background: var( --studio-white );
+		box-shadow: 0 1px 3px color-mix( in srgb, var( --studio-black ) 18%, transparent );
+		transition: transform 180ms ease-out;
+	}
+
+	&[data-device="mobile"]::before {
+		transform: translateX( 100% );
+	}
+
+	@media ( prefers-reduced-motion: reduce ) {
+		&::before {
+			transition: none;
+		}
+	}
+
+	@media ( pointer: coarse ) {
+		--device-size: 40px;
+	}
 }
 
-.site-starter-preview-dock .components-button.has-icon.is-compact {
+:dir( rtl ) .site-starter-preview-dock__devices[data-device="mobile"]::before {
+	transform: translateX( -100% );
+}
+
+.site-starter-preview-dock .site-starter-preview-dock__devices .components-button.has-icon.is-compact {
+	position: relative;
 	justify-content: center;
-	width: 32px;
-	height: 32px;
+	width: var( --device-size );
+	height: var( --device-size );
+	min-width: 0;
+	padding: 0;
 	border-radius: 50%;
+	background: transparent;
 	color: var( --studio-gray-60 );
 
 	&:hover:not( :disabled ) {
-		background: var( --studio-gray-0 );
+		background: transparent;
 		color: var( --studio-gray-100 );
 	}
 
 	&[aria-pressed="true"] {
-		background: var( --studio-gray-5 );
+		background: transparent;
 		color: var( --studio-gray-100 );
-	}
-
-	@media ( pointer: coarse ) {
-		width: 44px;
-		height: 44px;
 	}
 }
 

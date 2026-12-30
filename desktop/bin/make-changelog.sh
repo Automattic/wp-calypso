@@ -56,11 +56,15 @@ echo ""
 # Fill and sort changelog (final sort in commit-date order)
 git_log=$(git log --oneline --pretty=format:"$git_log_format" $last_stable_tag...$current_tag -- "$CALYPSO_DIR/desktop/" "$CALYPSO_DIR/client/lib/desktop-listeners" "$CALYPSO_DIR/client/desktop")
 
+# The app's own version bump and release commits, e.g. "desktop: Bump version to 8.2.8-beta.1 (#123)"
+# or "desktop: Release 8.2.7 (#123)". Commits that only mention a dependency's version are kept.
+app_version='v?[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.]+)?'
+version_bump_pattern="^((wp )?desktop: )?(bump (version )?to|release|merge version|merge changes from|updates wp desktop app to) $app_version\.?( \(#[0-9]+\))?$"
+version_bump_pattern="$version_bump_pattern|^desktop: $app_version release( \(#[0-9]+\))?$"
+version_bump_pattern="$version_bump_pattern|^(chore: )?merge .*desktop/release/"
+
 if [ ! -z "$git_log" ]; then
-  echo "$git_log" | while IFS=$'\r' read change; do
-    # Don't include application version bump commits
-    awk '$0 !~ /([0-9])+\.([0-9])+\.([0-9])+/ {print "* " $0}' <<< $change
-  done
+  echo "$git_log" | grep -viE "$version_bump_pattern" | sed 's/^/* /'
 else
   echo "No changes"
 fi

@@ -1,5 +1,4 @@
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { Component } from 'react';
 import { connect } from 'react-redux';
 import QueryCanonicalTheme from 'calypso/components/data/query-canonical-theme';
@@ -18,16 +17,6 @@ import { connectOptions } from './theme-options';
 
 class ThemePreview extends Component {
 	static displayName = 'ThemePreview';
-
-	static propTypes = {
-		// connected props
-		belowToolbar: PropTypes.element,
-		demoUrl: PropTypes.string,
-		isActivating: PropTypes.bool,
-		isJetpack: PropTypes.bool,
-		themeId: PropTypes.string,
-		themeOptions: PropTypes.object,
-	};
 
 	// @TODO: Please update https://github.com/Automattic/wp-calypso/issues/58453 if you are refactoring away from UNSAFE_* lifecycle methods!
 	UNSAFE_componentWillReceiveProps( nextProps ) {
@@ -86,7 +75,9 @@ class ThemePreview extends Component {
 						externalUrl={ demoUrl }
 						belowToolbar={ this.props.belowToolbar }
 						themeOptions={ themeOptions }
-					/>
+					>
+						{ this.props.toolbarActions }
+					</WebPreview>
 				) }
 			</div>
 		);

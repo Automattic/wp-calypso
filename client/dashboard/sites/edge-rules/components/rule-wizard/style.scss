@@ -1,0 +1,15 @@
+// Takes focus on each step, so its ring hugs the text and is thinner than a control's.
+.edge-rule-wizard__step-heading {
+	inline-size: fit-content;
+
+	&:focus-visible {
+		outline: 1px solid var( --wpds-color-stroke-focus );
+		outline-offset: 4px;
+	}
+}
+
+.edge-rule-wizard__addresses {
+	display: grid;
+	grid-template-columns: repeat( auto-fit, minmax( min( 100%, 240px ), 1fr ) );
+	gap: var( --wpds-dimension-gap-lg );
+}

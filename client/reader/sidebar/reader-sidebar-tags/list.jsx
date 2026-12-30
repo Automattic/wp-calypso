@@ -1,5 +1,4 @@
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { Component } from 'react';
 import { connect } from 'react-redux';
 import { recordAction, recordGaEvent } from 'calypso/reader/stats';
@@ -9,14 +8,6 @@ import { MenuItem, MenuItemLink } from '../menu';
 import ReaderSidebarTagsListItem from './list-item';
 
 export class ReaderSidebarTagsList extends Component {
-	static propTypes = {
-		tags: PropTypes.array,
-		path: PropTypes.string.isRequired,
-		currentTag: PropTypes.string,
-		translate: PropTypes.func,
-		recordReaderTracksEvent: PropTypes.func,
-	};
-
 	renderItems() {
 		const { path, currentTag, tags } = this.props;
 		return ( tags ?? [] ).map( ( tag ) => (

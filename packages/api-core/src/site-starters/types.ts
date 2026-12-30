@@ -88,10 +88,6 @@ export interface SiteStarter {
 	 * Rendered HTML.
 	 */
 	content: string;
-	/**
-	 * Never rendered on the starter page.
-	 */
-	user_prompt: string;
 	preview_url: string;
 	/**
 	 * The cover, followed by the current gallery.

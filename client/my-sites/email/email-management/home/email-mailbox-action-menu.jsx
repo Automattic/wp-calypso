@@ -2,7 +2,6 @@ import { recordTracksEvent } from '@automattic/calypso-analytics';
 import { Dialog, MaterialIcon } from '@automattic/components';
 import { Icon, moreVertical } from '@wordpress/icons';
 import { useTranslate } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { useState } from 'react';
 import { useDispatch } from 'react-redux';
 import googleAdminIcon from 'calypso/assets/images/email-providers/google-workspace/services/flat/admin.svg';
@@ -267,12 +266,6 @@ const RemoveTitanMailboxConfirmationDialog = ( { mailbox, visible, setVisible } 
 	);
 };
 
-RemoveTitanMailboxConfirmationDialog.propTypes = {
-	mailbox: PropTypes.object.isRequired,
-	visible: PropTypes.bool.isRequired,
-	setVisible: PropTypes.func.isRequired,
-};
-
 const EmailMailboxActionMenu = ( { account, domain, mailbox } ) => {
 	const translate = useTranslate();
 	const titanAppsUrlPrefix = useTitanAppsUrlPrefix();
@@ -347,12 +340,6 @@ const EmailMailboxActionMenu = ( { account, domain, mailbox } ) => {
 			</EllipsisMenu>
 		</>
 	);
-};
-
-EmailMailboxActionMenu.propTypes = {
-	account: PropTypes.object.isRequired,
-	domain: PropTypes.object.isRequired,
-	mailbox: PropTypes.object.isRequired,
 };
 
 export default EmailMailboxActionMenu;

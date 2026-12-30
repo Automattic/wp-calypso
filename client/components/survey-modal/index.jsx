@@ -4,7 +4,6 @@ import { Button } from '@wordpress/components';
 import { useState, useEffect } from '@wordpress/element';
 import clsx from 'clsx';
 import cookie from 'cookie';
-import PropTypes from 'prop-types';
 import { useSelector } from 'react-redux';
 import { getCurrentUserId } from 'calypso/state/current-user/selectors';
 import './style.scss';
@@ -119,21 +118,6 @@ const SurveyModal = ( {
 			</div>
 		</div>
 	);
-};
-
-SurveyModal.propTypes = {
-	name: PropTypes.string.isRequired,
-	eventName: PropTypes.string,
-	className: PropTypes.string,
-	url: PropTypes.string.isRequired,
-	heading: PropTypes.string,
-	title: PropTypes.string,
-	surveyImage: PropTypes.string,
-	surveyImageAlt: PropTypes.string,
-	description: PropTypes.string.isRequired,
-	dismissText: PropTypes.string.isRequired,
-	confirmText: PropTypes.string.isRequired,
-	showOverlay: PropTypes.bool,
 };
 
 export default SurveyModal;

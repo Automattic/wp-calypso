@@ -241,7 +241,6 @@ body:not( .is-jetpack-sso-partner-branded--woo ) {
 	.button {
 		width: 100%;
 		margin-top: 16px;
-		word-wrap: nowrap;
 	}
 }
 
@@ -353,7 +352,7 @@ body:not( .is-jetpack-sso-partner-branded--woo ) {
 	.connect-screen-permissions-list__item,
 	.connect-screen-user-card__name,
 	.connect-screen-user-card__details,
-	.connect-screen-features-section__card-bullet {
+	.connect-screen-features-section {
 		font-family: $sans;
 	}
 

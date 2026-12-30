@@ -1,5 +1,4 @@
 import debugFactory from 'debug';
-import PropTypes from 'prop-types';
 import { Component } from 'react';
 import { connect } from 'react-redux';
 import { bumpStat, recordTracksEvent } from 'calypso/state/analytics/actions';
@@ -10,13 +9,6 @@ import { bumpStat, recordTracksEvent } from 'calypso/state/analytics/actions';
 const debug = debugFactory( 'calypso:analytics:TrackComponentView' );
 
 class TrackComponentView extends Component {
-	static propTypes = {
-		eventName: PropTypes.string,
-		eventProperties: PropTypes.object,
-		recordTracksEvent: PropTypes.func,
-		bumpStat: PropTypes.func,
-	};
-
 	static defaultProps = {
 		recordTracksEvent: () => {},
 		bumpStat: () => {},

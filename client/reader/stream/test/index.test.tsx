@@ -9,6 +9,8 @@ import {
 import page from '@automattic/calypso-router';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import i18n from 'i18n-calypso';
 import nock from 'nock';
 import { Provider } from 'react-redux';
 import { applyMiddleware, createStore } from 'redux';
@@ -26,6 +28,7 @@ vi.mock( 'calypso/reader/stream/post-lifecycle', async () => {
 		default: class PostLifecycle extends ReactLib.Component< {
 			postKey: { postId: number };
 			isSelected: boolean;
+			view: string;
 			handleClick: ( args: Record< string, unknown > ) => void;
 		} > {
 			render() {
@@ -39,14 +42,25 @@ vi.mock( 'calypso/reader/stream/post-lifecycle', async () => {
 					// eslint-disable-next-line jsx-a11y/click-events-have-key-events
 					<div
 						data-testid={ `post-${ this.props.postKey.postId }` }
-						className={ this.props.isSelected ? 'card is-selected' : 'card' }
+						className={ `card ${
+							this.props.view === 'compact' ? 'reader-post-card is-headline' : 'is-stream-post'
+						}${ this.props.isSelected ? ' is-selected' : '' }` }
 						onClick={ () => this.props.handleClick( {} ) }
 						role="button"
 						tabIndex={ 0 }
 					>
-						<a href="#post" data-testid={ `post-${ this.props.postKey.postId }-link` }>
-							link
-						</a>
+						<a href="#site">Site</a>
+						<span className={ this.props.postKey.postId === 20 ? undefined : 'stream-post__title' }>
+							<a
+								href="#post"
+								className={
+									this.props.postKey.postId === 20 ? undefined : 'reader-post-card__title-link'
+								}
+								data-testid={ `post-${ this.props.postKey.postId }-link` }
+							>
+								link
+							</a>
+						</span>
 						<button
 							type="button"
 							data-testid={ `post-${ this.props.postKey.postId }-comments` }
@@ -171,10 +185,13 @@ interface ApiPost {
 	ID: number;
 	site_ID: number;
 	URL?: string;
+	date?: string;
 	date_liked?: string;
 	i_like?: boolean;
 	like_count?: number;
 	railcar?: Record< string, unknown >;
+	tags?: Record< string, unknown >;
+	metadata?: Array< { key: string; value: string } >;
 }
 
 function apiPost( id: number, overrides: Partial< ApiPost > = {} ): ApiPost {
@@ -221,6 +238,8 @@ const baseState = {
 		streams: {},
 	},
 };
+
+const compactState = { preferences: { remoteValues: { reader_view: 'compact' } } };
 
 const subscribedSites = [ { feed_ID: 1, is_following: true } ];
 
@@ -275,6 +294,13 @@ function renderStream(
 	return { ...utils, store, queryClient, actions };
 }
 
+function mockFeedEndpoint( posts: ApiPost[] ) {
+	return nock( BASE )
+		.get( '/rest/v1.2/read/feed/1/posts' )
+		.query( true )
+		.reply( 200, { posts, date_range: { after: null, before: null } } );
+}
+
 function mockLikesEndpoint( posts: ApiPost[], dateAfter: string | null = null ) {
 	return nock( BASE )
 		.get( LIKES_PATH )
@@ -318,6 +344,123 @@ describe( 'Stream — render states', () => {
 
 		await waitFor( () => expect( screen.getByTestId( 'empty' ) ).toBeVisible() );
 		expect( emptyContent ).toHaveBeenCalled();
+	} );
+
+	const dayHeadings = () =>
+		screen.queryAllByRole( 'heading', { level: 2 } ).map( ( heading ) => heading.textContent );
+
+	it( 'groups posts under a heading per day in the Compact view only', async () => {
+		const posts = [
+			apiPost( 12, { date: '2026-04-12T12:00:00' } ),
+			apiPost( 11, { date: '2026-04-12T10:00:00' } ),
+			apiPost( 10, { date: '2026-04-10T12:00:00' } ),
+		];
+		mockFeedEndpoint( posts );
+		const { unmount } = renderStream( { streamKey: 'feed:1' }, compactState );
+		await waitFor( () => expect( screen.getByTestId( 'post-10' ) ).toBeVisible() );
+		expect( dayHeadings() ).toEqual( [ 'April 12, 2026', 'April 10, 2026' ] );
+		unmount();
+
+		mockFeedEndpoint( posts );
+		renderStream( { streamKey: 'feed:1' } );
+		await waitFor( () => expect( screen.getByTestId( 'post-10' ) ).toBeVisible() );
+		expect( dayHeadings() ).toEqual( [] );
+	} );
+
+	const crossPost = ( originalUrl: string ) => ( {
+		tags: { 'p2-xpost': {} },
+		metadata: [ { key: '_xpost_original_permalink', value: originalUrl } ],
+	} );
+
+	it( 'leaves out cross-posted comments in the Compact view only', async () => {
+		const posts = [
+			apiPost( 12, {
+				date: '2026-04-12T12:00:00',
+				...crossPost( 'https://a.example.com/post/#comment-5' ),
+			} ),
+			apiPost( 11, {
+				date: '2026-04-11T12:00:00',
+				...crossPost( 'https://a.example.com/another-post/' ),
+			} ),
+			apiPost( 10, { date: '2026-04-10T12:00:00' } ),
+		];
+		mockFeedEndpoint( posts );
+		const { unmount } = renderStream( { streamKey: 'feed:1' }, compactState );
+		await waitFor( () => expect( screen.getByTestId( 'post-10' ) ).toBeVisible() );
+		expect( screen.getByTestId( 'post-11' ) ).toBeVisible();
+		expect( screen.queryByTestId( 'post-12' ) ).not.toBeInTheDocument();
+		expect( dayHeadings() ).toEqual( [ 'April 11, 2026', 'April 10, 2026' ] );
+		unmount();
+
+		mockFeedEndpoint( posts );
+		renderStream( { streamKey: 'feed:1' } );
+		await waitFor( () => expect( screen.getByTestId( 'post-12' ) ).toBeVisible() );
+	} );
+
+	it( 'keeps a cross-posted post that follows a comment on the same post in the Compact view', async () => {
+		const original = 'https://a.example.com/post/';
+		const originalIds = [ { key: 'xpost_origin', value: '5:6' } ];
+		const xPost = ( id: number, url: string ) => {
+			const { tags, metadata } = crossPost( url );
+			return apiPost( id, { tags, metadata: [ ...metadata, ...originalIds ] } );
+		};
+		const posts = [ xPost( 12, `${ original }#comment-5` ), xPost( 11, original ), apiPost( 10 ) ];
+		mockFeedEndpoint( posts );
+		const { unmount } = renderStream( { streamKey: 'feed:1' }, compactState );
+		await waitFor( () => expect( screen.getByTestId( 'post-11' ) ).toBeVisible() );
+		expect( screen.queryByTestId( 'post-12' ) ).not.toBeInTheDocument();
+		unmount();
+
+		mockFeedEndpoint( posts );
+		renderStream( { streamKey: 'feed:1' } );
+		await waitFor( () => expect( screen.getByTestId( 'post-12' ) ).toBeVisible() );
+		expect( screen.queryByTestId( 'post-11' ) ).not.toBeInTheDocument();
+	} );
+
+	it( 'does not open a selected comment with V once the Compact view hides it', async () => {
+		const open = vi.spyOn( window, 'open' ).mockReturnValue( null );
+		const queryClient = makeQueryClient();
+		const posts = [
+			apiPost( 12, crossPost( 'https://a.example.com/post/#comment-5' ) ),
+			apiPost( 10 ),
+		];
+		mockFeedEndpoint( posts );
+		const { unmount } = renderStream( { streamKey: 'feed:1' }, {}, queryClient );
+		fireEvent.click( await screen.findByTestId( 'post-12' ) );
+		await waitFor( () => expect( screen.getByTestId( 'post-12' ) ).toHaveClass( 'is-selected' ) );
+		fireEvent.keyDown( document, { key: 'v' } );
+		expect( open ).toHaveBeenCalledTimes( 1 );
+		unmount();
+
+		mockFeedEndpoint( posts );
+		renderStream( { streamKey: 'feed:1' }, compactState, queryClient );
+		await waitFor( () => expect( screen.getByTestId( 'post-10' ) ).toBeVisible() );
+		fireEvent.keyDown( document, { key: 'v' } );
+		expect( open ).toHaveBeenCalledTimes( 1 );
+		open.mockRestore();
+	} );
+
+	it( 'has no day headings in a stream that is not in order of publish date', async () => {
+		mockLikesEndpoint( [ apiPost( 12 ), apiPost( 10 ) ] );
+		renderStream( {}, compactState );
+		await waitFor( () => expect( screen.getByTestId( 'post-10' ) ).toBeVisible() );
+		expect( screen.getByTestId( 'post-10' ) ).toHaveClass( 'is-headline' );
+		expect( dayHeadings() ).toEqual( [] );
+	} );
+
+	it( 'keeps the cards of a preview when another view is selected', async () => {
+		mockLikesEndpoint( [ apiPost( 10 ) ] );
+		renderStream( { useCompactCards: true }, compactState );
+		await waitFor( () => expect( screen.getByTestId( 'post-10' ) ).toBeVisible() );
+		expect( screen.getByTestId( 'post-10' ) ).not.toHaveClass( 'is-headline' );
+	} );
+
+	it( 'shows the day headings in the selected language', async () => {
+		const getLocaleSlug = vi.spyOn( i18n, 'getLocaleSlug' ).mockReturnValue( 'de' );
+		mockFeedEndpoint( [ apiPost( 10, { date: '2026-04-10T12:00:00' } ) ] );
+		renderStream( { streamKey: 'feed:1' }, compactState );
+		expect( await screen.findByRole( 'heading', { name: '10. April 2026' } ) ).toBeVisible();
+		getLocaleSlug.mockRestore();
 	} );
 
 	it( 'renders the default empty content when emptyContent is not provided', async () => {
@@ -443,9 +586,9 @@ describe( 'Stream — render states', () => {
 } );
 
 describe( 'Stream — keyboard navigation', () => {
-	async function setupAndSelectFirst() {
+	async function setupAndSelectFirst( state = {} ) {
 		mockLikesEndpoint( [ apiPost( 10 ), apiPost( 20 ), apiPost( 30 ) ] );
-		const utils = renderStream();
+		const utils = renderStream( {}, state );
 		await waitFor( () => expect( utils.getByTestId( 'post-10' ) ).toBeVisible() );
 		fireEvent.click( utils.getByTestId( 'post-10' ) );
 		await waitFor( () => expect( utils.getByTestId( 'post-10' ) ).toHaveClass( 'is-selected' ) );
@@ -459,6 +602,31 @@ describe( 'Stream — keyboard navigation', () => {
 		vi.mocked( page ).mockClear();
 
 		expect( fireEvent.keyDown( link, { key: 'Enter' } ) ).toBe( true );
+		expect( page ).not.toHaveBeenCalled();
+	} );
+
+	it.each( [ 'summary', 'compact' ] )(
+		'focuses a keyboard-selected titleless card and opens its post with Enter in the %s view',
+		async ( view ) => {
+			await setupAndSelectFirst( { preferences: { remoteValues: { reader_view: view } } } );
+			fireEvent.keyDown( document, { key: 'j' } );
+			await waitFor( () => expect( screen.getByTestId( 'post-20' ) ).toHaveFocus() );
+			vi.mocked( page ).mockClear();
+			fireEvent.keyDown( screen.getByTestId( 'post-20' ), { key: 'Enter' } );
+			expect( page ).toHaveBeenCalled();
+		}
+	);
+
+	it( 'preserves a deliberately focused byline link on a titleless card', async () => {
+		const user = userEvent.setup();
+		await setupAndSelectFirst();
+		fireEvent.keyDown( document, { key: 'j' } );
+		await waitFor( () => expect( screen.getByTestId( 'post-20' ) ).toHaveFocus() );
+		await user.tab();
+		const link = screen.getByTestId( 'post-20' ).querySelector( 'a' );
+		expect( link ).toHaveFocus();
+		vi.mocked( page ).mockClear();
+		expect( fireEvent.keyDown( link!, { key: 'Enter' } ) ).toBe( true );
 		expect( page ).not.toHaveBeenCalled();
 	} );
 

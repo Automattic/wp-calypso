@@ -475,7 +475,7 @@ export function WooPaymentsLandingStory() {
 						'Every client you serve with WooPayments can help accelerate your agency’s revenue. Simply connect the Automattic for Agencies plugin once WooPayments is active, and we’ll take care of the rest.'
 					) }
 				</p>
-				<ButtonStack justify="flex-start" expanded={ false }>
+				<ButtonStack justify="flex-start" expanded={ false } style={ { marginBlockStart: '24px' } }>
 					<Button
 						__next40pxDefaultSize
 						variant="secondary"
@@ -521,7 +521,12 @@ export function WooPaymentsLandingStory() {
 						'Explore all of WooPayments’ benefits, browse the documentation, and let us know if you have any questions.'
 					) }
 				</p>
-				<ButtonStack justify="flex-start" expanded={ false } wrap>
+				<ButtonStack
+					justify="flex-start"
+					expanded={ false }
+					wrap
+					style={ { marginBlockStart: '24px' } }
+				>
 					<Button
 						__next40pxDefaultSize
 						variant="primary"
@@ -587,7 +592,7 @@ export function WooPaymentsLandingIntro( {
 				<Heading id="woopayments-landing-title" level={ 2 }>
 					{ __( 'Transform your clients’ success into real agency revenue' ) }
 				</Heading>
-				<Text as="p" className="dashboard-woopayments-landing__summary">
+				<Text render={ <p /> } className="dashboard-woopayments-landing__summary">
 					{ __(
 						'As an Automattic for Agencies partner, every WooPayments transaction creates new earning potential for your business. Unlock exclusive, built-in commissions just for helping your clients grow — whether you’re onboarding new stores or deepening relationships with those you already support.'
 					) }

@@ -85,6 +85,7 @@ export interface APIPartner {
 	has_valid_payment_method: boolean;
 	can_issue_licenses: boolean;
 	jetpack_manage_store_closed: boolean;
+	a4a_agreement_accepted: boolean;
 }
 
 // The API-returned license object is not quite consistent right now so we only define the properties we actively rely on.
@@ -232,6 +233,7 @@ export interface Partner {
 	has_valid_payment_method: boolean;
 	can_issue_licenses: boolean;
 	jetpack_manage_store_closed: boolean;
+	a4a_agreement_accepted: boolean;
 }
 
 export interface PartnerStore {

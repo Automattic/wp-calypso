@@ -2,21 +2,29 @@ import { truncate } from '@automattic/js-utils';
 import { Button, __experimentalHeading as Heading } from '@wordpress/components';
 import { getScrollContainer } from '@wordpress/dom';
 import { external, Icon } from '@wordpress/icons';
+import clsx from 'clsx';
 import { useTranslate } from 'i18n-calypso';
-import { useLayoutEffect, useRef, useState, type ComponentProps, type ReactNode } from 'react';
+import {
+	useEffect,
+	useLayoutEffect,
+	useMemo,
+	useRef,
+	useState,
+	type ComponentProps,
+	type ReactNode,
+} from 'react';
+import { useInView } from 'react-intersection-observer';
 import ReaderFeaturedVideo from 'calypso/blocks/reader-featured-video';
-import ContentProcessor from 'calypso/blocks/reader-full-post/content-processor';
+import StoryContent from 'calypso/blocks/reader-full-post/story-content';
 import { SiteIcon } from 'calypso/blocks/site-icon';
 import { decodeEntities } from 'calypso/lib/formatting';
-import { isFeaturedImageInContent } from 'calypso/lib/post-normalizer/utils';
 import resizeImageUrl from 'calypso/lib/resize-image-url';
 import { READER_COMPACT_POST_NO_EXCERPT_FEATURED_MAX_IMAGE_WIDTH } from 'calypso/reader/data/post/sizes';
 import { useAuthorAvatar } from 'calypso/reader/data/user-profile/use-author-avatar';
+import { hasContentMissingFromCard, isCardImageInContent, type CardPost } from './card-content';
 import { FreshlyPressedBadge } from './freshly-pressed-badge';
 import type { UserAvatarInfo } from 'calypso/blocks/user-avatar';
-import type { Post } from 'calypso/reader/data/post';
 
-import 'calypso/blocks/reader-full-post/style.scss';
 import './stream-post.scss';
 
 export function StreamPostIcon( {
@@ -27,18 +35,22 @@ export function StreamPostIcon( {
 	return <SiteIcon { ...props } iconUrl={ avatar } alt={ author?.name } />;
 }
 
+// How long the end of a post stays on screen before the post counts as read, so that scrolling past
+// posts doesn't mark them all as read.
+const READ_DELAY = 2000;
+
 interface StreamPostProps {
-	post: Post & {
-		content?: string;
+	post: CardPost & {
 		content_no_html?: string;
 		short_excerpt?: string;
 		use_excerpt?: boolean;
-		content_images?: unknown[];
-		featured_image?: string;
-		post_thumbnail?: { URL?: string };
+		is_reddit_post?: boolean;
 	};
 	children: ReactNode;
 	freshlyPressedOn?: string;
+	onExpand?: () => void;
+	showFullPost?: boolean;
+	onReadToEnd?: () => void;
 	onPlay?: () => void;
 	isPlaying?: boolean;
 }
@@ -47,11 +59,16 @@ export function StreamPost( {
 	post,
 	children,
 	freshlyPressedOn,
+	onExpand,
+	showFullPost = false,
+	onReadToEnd,
 	onPlay,
 	isPlaying = false,
 }: StreamPostProps ) {
 	const translate = useTranslate();
-	const [ expanded, setExpanded ] = useState( false );
+	const [ isToggledOpen, setIsToggledOpen ] = useState( false );
+	// Once per card, so a post that's marked as unread again stays that way.
+	const [ hasReadToEnd, setHasReadToEnd ] = useState( false );
 	const [ failedImage, setFailedImage ] = useState< string >();
 	const contentRef = useRef< HTMLDivElement >( null );
 	const buttonRef = useRef< HTMLButtonElement >( null );
@@ -61,17 +78,33 @@ export function StreamPost( {
 		.replace( /\s*\[(?:…|\.\.\.)\]$/, '…' )
 		.trim();
 	const excerpt = truncate( summary, { length: 175, separator: /\s/, omission: '…' } );
-	const hasMore =
+	const isTextCut =
 		summary !== excerpt ||
 		excerpt.endsWith( '…' ) ||
-		( post.content_no_html?.length ?? 0 ) > excerpt.length ||
-		( post.content_images?.length ?? 0 ) > 1;
-	const canExpand = ! post.use_excerpt && !! post.content && post._state !== 'minimal' && hasMore;
-	const showImage = ! expanded || ( post.featured_image && ! isFeaturedImageInContent( post ) );
-	const image =
+		( post.content_no_html?.length ?? 0 ) > excerpt.length;
+	const hasFullContent = ! post.use_excerpt && !! post.content && post._state !== 'minimal';
+	const canExpand = useMemo(
+		() => hasFullContent && ( isTextCut || hasContentMissingFromCard( post ) ),
+		[ hasFullContent, isTextCut, post ]
+	);
+	const isFullPost = showFullPost && hasFullContent;
+	const expanded = isFullPost || isToggledOpen;
+	const { ref: endRef, inView: isEndInView } = useInView( { skip: ! isFullPost || hasReadToEnd } );
+	const showImage = ! expanded || ! isCardImageInContent( post );
+	const imageUrl =
 		showImage && media?.mediaType === 'image' && media.src && media.src !== failedImage
 			? resizeImageUrl( media.src, READER_COMPACT_POST_NO_EXCERPT_FEATURED_MAX_IMAGE_WIDTH, null )
 			: null;
+	const image = imageUrl && (
+		<img
+			src={ imageUrl }
+			loading="lazy"
+			width={ typeof media?.width === 'number' ? media.width : undefined }
+			height={ typeof media?.height === 'number' ? media.height : undefined }
+			alt={ ( typeof media?.alt === 'string' && media.alt ) || translate( 'Featured image' ) }
+			onError={ () => setFailedImage( media?.src ) }
+		/>
+	);
 
 	useLayoutEffect( () => {
 		const content = contentRef.current;
@@ -93,9 +126,37 @@ export function StreamPost( {
 	function toggleContent() {
 		if ( ! expanded ) {
 			initialTop.current = contentRef.current?.getBoundingClientRect().top;
+			onExpand?.();
 		}
-		setExpanded( ! expanded );
+		setIsToggledOpen( ! expanded );
 	}
+
+	useEffect( () => {
+		if ( ! isFullPost || ! isEndInView || hasReadToEnd ) {
+			return;
+		}
+		const timer = setTimeout( () => {
+			setHasReadToEnd( true );
+			onReadToEnd?.();
+		}, READ_DELAY );
+		return () => clearTimeout( timer );
+	}, [ isFullPost, isEndInView, hasReadToEnd, onReadToEnd ] );
+
+	const featuredImage =
+		image &&
+		( post.URL ? (
+			<a
+				className="stream-post__image"
+				href={ post.URL }
+				target="_blank"
+				rel="external noopener noreferrer"
+			>
+				{ image }
+			</a>
+		) : (
+			<div className="stream-post__image">{ image }</div>
+		) );
+	const hasToggle = canExpand && ! showFullPost;
 
 	return (
 		<div className="stream-post">
@@ -116,13 +177,21 @@ export function StreamPost( {
 					) }
 				</Heading>
 			) }
+			{ isFullPost && featuredImage }
 			<div ref={ contentRef } tabIndex={ expanded ? -1 : undefined } dir="auto">
 				{ expanded && (
-					<div className="stream-post__content ignore-click">
-						<ContentProcessor content={ post.content } />
+					<div
+						className={ clsx(
+							'stream-post__content ignore-click',
+							post.site_ID && `blog-${ post.site_ID }`,
+							post.feed_ID && `feed-${ post.feed_ID }`,
+							{ 'is-reddit-post': post.is_reddit_post }
+						) }
+					>
+						<StoryContent content={ post.content } />
 					</div>
 				) }
-				{ ( excerpt || canExpand || post.use_excerpt ) && (
+				{ ( ( ! expanded && excerpt ) || hasToggle || post.use_excerpt ) && (
 					<p className="stream-post__excerpt">
 						{ ! expanded && excerpt && <>{ excerpt } </> }
 						{ post.use_excerpt && post.URL ? (
@@ -135,7 +204,7 @@ export function StreamPost( {
 								{ translate( 'Read on site' ) } <Icon icon={ external } size={ 14 } />
 							</a>
 						) : (
-							canExpand && (
+							hasToggle && (
 								<Button
 									__next40pxDefaultSize
 									ref={ buttonRef }
@@ -151,23 +220,7 @@ export function StreamPost( {
 					</p>
 				) }
 			</div>
-			{ image && (
-				<a
-					className="stream-post__image"
-					href={ post.URL }
-					target="_blank"
-					rel="noopener noreferrer"
-				>
-					<img
-						src={ image }
-						loading="lazy"
-						width={ typeof media?.width === 'number' ? media.width : undefined }
-						height={ typeof media?.height === 'number' ? media.height : undefined }
-						alt={ ( typeof media?.alt === 'string' && media.alt ) || translate( 'Featured image' ) }
-						onError={ () => setFailedImage( media?.src ) }
-					/>
-				</a>
-			) }
+			{ ! isFullPost && featuredImage }
 			{ ! expanded && media?.mediaType === 'video' && (
 				<ReaderFeaturedVideo
 					{ ...media }
@@ -177,6 +230,7 @@ export function StreamPost( {
 					isExpanded={ isPlaying }
 				/>
 			) }
+			{ isFullPost && <div ref={ endRef } /> }
 			{ children }
 		</div>
 	);

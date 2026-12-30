@@ -1,5 +1,4 @@
 import clsx from 'clsx';
-import PropTypes from 'prop-types';
 import { createElement } from 'react';
 
 import './style.scss';
@@ -28,13 +27,5 @@ function CardHeading( { tagName = 'h1', size = 20, isBold = false, className, id
 	);
 	return createElement( tagName, { className: classes, id }, children );
 }
-
-CardHeading.propTypes = {
-	tagName: PropTypes.string,
-	size: PropTypes.number,
-	isBold: PropTypes.bool,
-	className: PropTypes.string,
-	id: PropTypes.string,
-};
 
 export default CardHeading;

@@ -1,19 +1,10 @@
 import isEqual from 'fast-deep-equal/es6';
-import PropTypes from 'prop-types';
 import { Component } from 'react';
 import { connect } from 'react-redux';
 import { fetchPlugins } from 'calypso/state/plugins/installed/actions';
 import { isRequestingForSites } from 'calypso/state/plugins/installed/selectors';
 
 class QueryJetpackPlugins extends Component {
-	static propTypes = {
-		siteIds: PropTypes.arrayOf(
-			PropTypes.oneOfType( [ PropTypes.string, PropTypes.number ] ).isRequired
-		).isRequired,
-		isRequestingForSites: PropTypes.bool,
-		fetchPlugins: PropTypes.func,
-	};
-
 	componentDidMount() {
 		if ( this.props.siteIds && ! this.props.isRequestingForSites ) {
 			this.props.fetchPlugins( this.props.siteIds );

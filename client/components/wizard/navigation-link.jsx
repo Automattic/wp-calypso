@@ -1,6 +1,5 @@
 import { Button, Gridicon } from '@automattic/components';
 import { useTranslate } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 
 import './navigation-link.scss';
 
@@ -23,12 +22,5 @@ function NavigationLink( { direction, text, href, onClick } ) {
 		</Button>
 	);
 }
-
-NavigationLink.propTypes = {
-	direction: PropTypes.oneOf( [ 'back', 'forward' ] ).isRequired,
-	text: PropTypes.string,
-	href: PropTypes.string,
-	onClick: PropTypes.func,
-};
 
 export default NavigationLink;

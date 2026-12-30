@@ -1,7 +1,7 @@
 import { smsCountryCodesQuery } from '@automattic/api-queries';
 import { useHasEnTranslation } from '@automattic/i18n-utils';
 import { useSuspenseQuery } from '@tanstack/react-query';
-import { CheckboxControl, __experimentalText as Text } from '@wordpress/components';
+import { CheckboxControl } from '@wordpress/components';
 import { type Field, type DataFormControlProps } from '@wordpress/dataviews';
 import { createInterpolateElement } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
@@ -10,6 +10,7 @@ import { useEffect, useState } from 'react';
 import InlineSupportLink from '../inline-support-link';
 import Notice from '../notice';
 import PhoneNumberInput from '../phone-number-input';
+import { Text } from '../text';
 import {
 	createFieldAsyncValidator,
 	type AsyncValidator,
@@ -147,17 +148,18 @@ function EmailNotice() {
 			ICANN
 		</Link>
 	);
+	const learnMoreLink = <InlineSupportLink supportContext="update-contact-information-verify" />;
 
 	return (
 		<Notice variant="warning">
 			{ hasEnTranslation(
-				'<icannLink>ICANN</icannLink> sends a verification to this email address. If it bounces or goes unanswered, the domain is suspended until it is confirmed.'
+				'We’ll send a verification email to this address. If you don’t confirm it, the domain name may be suspended until the address is verified. <learnMoreLink>Learn more</learnMoreLink>'
 			)
 				? createInterpolateElement(
 						__(
-							'<icannLink>ICANN</icannLink> sends a verification to this email address. If it bounces or goes unanswered, the domain is suspended until it is confirmed.'
+							'We’ll send a verification email to this address. If you don’t confirm it, the domain name may be suspended until the address is verified. <learnMoreLink>Learn more</learnMoreLink>'
 						),
-						{ icannLink }
+						{ learnMoreLink }
 					)
 				: createInterpolateElement(
 						sprintf(

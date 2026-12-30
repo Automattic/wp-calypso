@@ -1,5 +1,5 @@
 import { DomainSubtype } from '@automattic/api-core';
-import { domainsQuery, sitesQuery } from '@automattic/api-queries';
+import { domainsQuery } from '@automattic/api-queries';
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { useViewportMatch } from '@wordpress/compose';
 import { __ } from '@wordpress/i18n';
@@ -52,7 +52,6 @@ const defaultView = {
 export default function DomainsScreen() {
 	const { recordTracksEvent } = useAnalytics();
 	const fields = useFields( { showPrimaryDomainBadge: false } );
-	const { data: sites } = useSuspenseQuery( sitesQuery() );
 	const searchParams = domainsIndexRoute.useSearch();
 	const { data: domains } = useSuspenseQuery( {
 		...domainsQuery(),
@@ -80,7 +79,7 @@ export default function DomainsScreen() {
 	const isNarrow = useViewportMatch( 'xlarge', '<' );
 	const shownView = isNarrow ? ( { ...view, type: 'grid' } as View ) : view;
 
-	const actions = useActions( { sites, layout: shownView.type } );
+	const actions = useActions( { layout: shownView.type } );
 	const tableActions = useMemo( () => getTableActions( actions ), [ actions ] );
 
 	const { data: filteredData, paginationInfo } = filterSortAndPaginateDomains(

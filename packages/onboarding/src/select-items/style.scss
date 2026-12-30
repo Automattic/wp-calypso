@@ -95,3 +95,10 @@
 		border-top: 1px solid rgba(220, 220, 222, 0.64);
 	}
 }
+
+.select-items__item.is-disabled {
+	.select-items__item-icon,
+	.select-items__item-title {
+		opacity: 0.5;
+	}
+}

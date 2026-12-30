@@ -3,6 +3,10 @@ import { domForHtml } from './utils';
 
 const EXCERPT_ATTRIBUTES = [ 'dir', 'lang' ];
 
+// Content whose text is left out of excerpts and `content_no_html`.
+export const EXCERPT_OMITTED_SELECTOR =
+	'.wp-caption, blockquote[class^="instagram-"], figure, .tiled-gallery';
+
 /**
  * Removes an HTML element from the DOM
  * @param {Node} element DOM element to remove
@@ -45,9 +49,9 @@ function buildStrippedDom( content ) {
 	const dom = domForHtml( content );
 
 	// Ditch any photo captions, styles, scripts
-	const stripSelectors =
-		'.wp-caption, style, script, blockquote[class^="instagram-"], figure, .tiled-gallery';
-	Array.from( dom.querySelectorAll( stripSelectors ) ).forEach( removeElement );
+	Array.from( dom.querySelectorAll( `${ EXCERPT_OMITTED_SELECTOR }, style, script` ) ).forEach(
+		removeElement
+	);
 	return dom.innerHTML;
 }
 

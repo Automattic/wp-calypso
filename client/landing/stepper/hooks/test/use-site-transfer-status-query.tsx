@@ -134,4 +134,15 @@ describe( 'useSiteTransferStatusQuery', () => {
 		await elapse( 10_000 );
 		expect( mockGetStatus ).toHaveBeenCalledTimes( 1 );
 	} );
+
+	it.each( [
+		[ 'missing', {}, false ],
+		[ 'false', { is_stuck: false }, false ],
+		[ 'true', { is_stuck: true }, true ],
+	] )( 'reads the stuck flag when it is %s', async ( _, flag, expected ) => {
+		mockGetStatus.mockResolvedValue( { status: transferStates.ACTIVE, ...flag } );
+		const { result } = renderQuery();
+
+		await waitFor( () => expect( result.current.data?.isStuck ).toBe( expected ) );
+	} );
 } );

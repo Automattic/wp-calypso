@@ -1,6 +1,5 @@
 import { CompactCard } from '@automattic/components';
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { PureComponent } from 'react';
 import { connect } from 'react-redux';
 import QuerySitePlans from 'calypso/components/data/query-site-plans';
@@ -75,15 +74,6 @@ class DisconnectSurvey extends PureComponent {
 		);
 	}
 }
-
-DisconnectSurvey.propTypes = {
-	confirmHref: PropTypes.string,
-	// Provided by HOCs
-	isPaidPlan: PropTypes.bool,
-	siteId: PropTypes.number,
-	siteSlug: PropTypes.string,
-	translate: PropTypes.func,
-};
 
 export default connect( ( state ) => {
 	const siteId = getSelectedSiteId( state );

@@ -1,6 +1,5 @@
 import { omit } from '@automattic/js-utils';
 import debugFactory from 'debug';
-import PropTypes from 'prop-types';
 import { Component, createRef } from 'react';
 
 /**
@@ -11,15 +10,6 @@ const noop = () => {};
 
 export default class extends Component {
 	static displayName = 'ResizableIframe';
-
-	static propTypes = {
-		src: PropTypes.string,
-		width: PropTypes.oneOfType( [ PropTypes.string, PropTypes.number ] ),
-		height: PropTypes.oneOfType( [ PropTypes.string, PropTypes.number ] ),
-		onLoad: PropTypes.func,
-		onResize: PropTypes.func,
-		role: PropTypes.string,
-	};
 
 	static defaultProps = {
 		onLoad: noop,

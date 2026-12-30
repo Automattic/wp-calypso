@@ -1,6 +1,11 @@
-@import "@wordpress/base-styles/breakpoints";
-@import "@wordpress/base-styles/mixins";
-@import "@wordpress/base-styles/variables";
+@import '@wordpress/base-styles/breakpoints';
+@import '@wordpress/base-styles/mixins';
+@import '@wordpress/base-styles/variables';
+
+// The menu has its own padding, and fills the popover on phones.
+.shopping-cart__popover.components-dropdown__content .components-popover__content {
+	padding: 0;
+}
 
 .shopping-cart__menu {
 	padding: 24px 16px 16px;
@@ -35,7 +40,6 @@
 	border-radius: 4px;
 	max-width: 24px;
 	max-height: 24px;
-
 }
 
 .shopping-cart__menu-list {
@@ -69,7 +73,7 @@
 }
 
 .components-button.is-link.shopping-cart__menu-item-remove-button {
-	color: var(--color-neutral-50);
+	color: var( --color-neutral-50 );
 	background-color: inherit;
 }
 
@@ -77,7 +81,7 @@
 	display: flex;
 	flex-direction: column;
 	gap: 4px;
-	border-block-start: 1px solid var(--color-neutral-10);
+	border-block-start: 1px solid var( --color-neutral-10 );
 	padding-block-start: 16px;
 	align-items: stretch;
 }
@@ -115,6 +119,6 @@
 }
 
 .shopping-cart__menu-list-item-unit-price {
-	color: var(--color-neutral-50);
+	color: var( --color-neutral-50 );
 	@include body-small;
 }

@@ -1,7 +1,6 @@
 import config from '@automattic/calypso-config';
 import clsx from 'clsx';
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { Fragment, PureComponent } from 'react';
 import LanguagePickerModal from './modal';
 import { getLanguageCodeLabels } from './utils';
@@ -11,18 +10,6 @@ import './style.scss';
 const noop = () => {};
 
 export class LanguagePicker extends PureComponent {
-	static propTypes = {
-		isLoading: PropTypes.bool,
-		languages: PropTypes.array.isRequired,
-		valueKey: PropTypes.string,
-		value: PropTypes.any,
-		onChange: PropTypes.func,
-		onClick: PropTypes.func,
-		showEmpathyModeControl: PropTypes.bool,
-		empathyMode: PropTypes.bool,
-		getIncompleteLocaleNoticeMessage: PropTypes.func,
-	};
-
 	static defaultProps = {
 		isLoading: false,
 		languages: [],

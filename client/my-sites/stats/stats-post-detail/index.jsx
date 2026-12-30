@@ -6,7 +6,6 @@ import { Stack, Text } from '@wordpress/ui';
 import clsx from 'clsx';
 import isEqual from 'fast-deep-equal/es6';
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { Component } from 'react';
 import { connect } from 'react-redux';
 import { compose } from 'redux';
@@ -48,27 +47,6 @@ import PostSummary from '../stats-post-summary';
 import './style.scss';
 
 class StatsPostDetail extends Component {
-	static propTypes = {
-		path: PropTypes.string,
-		siteId: PropTypes.number,
-		postId: PropTypes.number,
-		translate: PropTypes.func,
-		context: PropTypes.object,
-		isRequestingStats: PropTypes.bool,
-		countViews: PropTypes.number,
-		post: PropTypes.object,
-		siteSlug: PropTypes.string,
-		showViewLink: PropTypes.bool,
-		previewUrl: PropTypes.string,
-		lastScreen: PropTypes.shape( {
-			text: PropTypes.string,
-			url: PropTypes.string,
-		} ),
-		editUrl: PropTypes.string,
-		openSupportDoc: PropTypes.func,
-		isEmailTabsAvailable: PropTypes.bool,
-	};
-
 	state = {
 		showPreview: false,
 	};

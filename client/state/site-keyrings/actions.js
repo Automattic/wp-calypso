@@ -3,9 +3,7 @@ import {
 	SITE_KEYRINGS_REQUEST,
 	SITE_KEYRINGS_REQUEST_FAILURE,
 	SITE_KEYRINGS_REQUEST_SUCCESS,
-	SITE_KEYRINGS_SAVE_SUCCESS,
 	SITE_KEYRINGS_DELETE_SUCCESS,
-	SITE_KEYRINGS_UPDATE_SUCCESS,
 } from 'calypso/state/action-types';
 
 import 'calypso/state/site-keyrings/init';
@@ -41,45 +39,6 @@ export function requestSiteKeyrings( siteId ) {
 					error,
 				} );
 
-				return Promise.reject( error );
-			} );
-	};
-}
-
-export function createSiteKeyring( siteId, keyring ) {
-	return ( dispatch ) =>
-		wpcom.req.post( `/sites/${ siteId }/keyrings`, {}, keyring ).then( ( body ) => {
-			dispatch( {
-				type: SITE_KEYRINGS_SAVE_SUCCESS,
-				siteId,
-				keyring,
-			} );
-
-			return body;
-		} );
-}
-
-export function updateSiteKeyring( siteId, keyringId, externalUserId ) {
-	return ( dispatch ) => {
-		return wpcom.req
-			.post(
-				`/sites/${ siteId }/keyrings/${ keyringId }`,
-				{},
-				{
-					external_user_id: externalUserId,
-				}
-			)
-			.then( ( body ) => {
-				dispatch( {
-					type: SITE_KEYRINGS_UPDATE_SUCCESS,
-					siteId,
-					keyringId,
-					externalUserId,
-				} );
-
-				return body;
-			} )
-			.catch( ( error ) => {
 				return Promise.reject( error );
 			} );
 	};

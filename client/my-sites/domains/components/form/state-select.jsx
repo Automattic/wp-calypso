@@ -2,7 +2,6 @@ import { FormInputValidation, FormLabel } from '@automattic/components';
 import { isEmpty } from '@automattic/js-utils';
 import clsx from 'clsx';
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { PureComponent } from 'react';
 import FormSelect from 'calypso/components/forms/form-select';
 import { gaRecordEvent } from 'calypso/lib/analytics/ga';
@@ -102,22 +101,6 @@ class StateSelect extends PureComponent {
 		);
 	}
 }
-
-StateSelect.propTypes = {
-	additionalClasses: PropTypes.string,
-	countryCode: PropTypes.string,
-	countryStates: PropTypes.array,
-	disabled: PropTypes.bool,
-	errorMessage: PropTypes.string,
-	eventFormName: PropTypes.string,
-	isError: PropTypes.bool,
-	label: PropTypes.string,
-	name: PropTypes.string,
-	onChange: PropTypes.func,
-	value: PropTypes.string,
-	selectText: PropTypes.string,
-	inputRef: PropTypes.func,
-};
 
 const LocalizedStateSelect = localize( StateSelect );
 

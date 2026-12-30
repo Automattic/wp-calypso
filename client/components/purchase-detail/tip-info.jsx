@@ -1,6 +1,5 @@
 import { Gridicon } from '@automattic/components';
 import clsx from 'clsx';
-import PropTypes from 'prop-types';
 
 import './tip-info.scss';
 
@@ -12,11 +11,6 @@ const TipInfo = ( { info = '', className } ) => {
 			{ info }
 		</div>
 	);
-};
-
-TipInfo.propTypes = {
-	info: PropTypes.string,
-	className: PropTypes.string,
 };
 
 export default TipInfo;

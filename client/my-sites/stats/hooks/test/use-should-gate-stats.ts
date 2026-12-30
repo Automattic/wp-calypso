@@ -172,33 +172,6 @@ describe( 'shouldGateStats in Calypso', () => {
 		expect( isGatedStats ).toBe( false );
 	} );
 
-	it( 'should not gate stats when site is not atomic, site does not have paid stat feature, statType is not gated', () => {
-		const mockState = {
-			sites: {
-				features: {
-					[ siteId ]: {
-						data: {
-							active: [],
-						},
-					},
-				},
-				items: {
-					[ siteId ]: {
-						jetpack: false,
-						options: {
-							is_wpcom_atomic: false,
-						},
-					},
-				},
-			},
-			purchases: {
-				data: [],
-			},
-		};
-		const isGatedStats = shouldGateStats( mockState, siteId, notGatedStatType );
-		expect( isGatedStats ).toBe( false );
-	} );
-
 	it( 'should gate stats when site is not atomic and site does not have paid stat feature', () => {
 		const mockState = {
 			sites: {

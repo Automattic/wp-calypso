@@ -17,7 +17,6 @@ import {
 	TYPE_ALL,
 	TYPE_JETPACK_PRO,
 	TERM_MONTHLY,
-	getPlans,
 	TYPE_PRO,
 	WPCOM_FEATURES_WORDADS,
 	TYPE_WOOEXPRESS_MEDIUM,
@@ -29,7 +28,6 @@ import {
 	TYPE_STUDENT,
 	FEATURE_LEGACY_STORAGE_200GB,
 } from '@automattic/calypso-products';
-import PropTypes from 'prop-types';
 import { Component, Fragment } from 'react';
 import { connect } from 'react-redux';
 import { withLocalizedMoment } from 'calypso/components/localized-moment';
@@ -47,7 +45,6 @@ import CustomDomain from './custom-domain';
 import CustomizeTheme from './customize-theme';
 import FindNewTheme from './find-new-theme';
 import GoogleAnalyticsStats from './google-analytics-stats';
-import GoogleMyBusiness from './google-my-business';
 import HappinessSupportCard from './happiness-support-card';
 import JetpackPublicize from './jetpack-publicize';
 import MobileApps from './mobile-apps';
@@ -59,14 +56,7 @@ import VideoAudioPosts from './video-audio-posts';
 
 import './style.scss';
 
-const PLANS_LIST = getPlans();
-
 export class ProductPurchaseFeaturesList extends Component {
-	static propTypes = {
-		plan: PropTypes.oneOf( Object.keys( PLANS_LIST ) ).isRequired,
-		isPlaceholder: PropTypes.bool,
-	};
-
 	static defaultProps = {
 		isPlaceholder: false,
 	};
@@ -91,7 +81,6 @@ export class ProductPurchaseFeaturesList extends Component {
 					<CustomDomain selectedSite={ selectedSite } hasDomainCredit={ planHasDomainCredit } />
 				) }
 				<GoogleAnalyticsStats selectedSite={ selectedSite } />
-				<GoogleMyBusiness selectedSite={ selectedSite } />
 				<AdvertisingRemoved isEligiblePlan selectedSite={ selectedSite } />
 				<CustomizeTheme selectedSite={ selectedSite } />
 				<VideoAudioPosts
@@ -156,7 +145,6 @@ export class ProductPurchaseFeaturesList extends Component {
 				) }
 				{ canActivateWordadsInstant && <MonetizeSite selectedSite={ selectedSite } /> }
 				<GoogleAnalyticsStats selectedSite={ selectedSite } />
-				<GoogleMyBusiness selectedSite={ selectedSite } />
 				<AdvertisingRemoved isEligiblePlan selectedSite={ selectedSite } />
 				<CustomizeTheme selectedSite={ selectedSite } />
 				<CustomCSS selectedSite={ selectedSite } />
@@ -265,7 +253,6 @@ export class ProductPurchaseFeaturesList extends Component {
 				<CustomDomain selectedSite={ selectedSite } hasDomainCredit={ planHasDomainCredit } />
 				{ canActivateWordadsInstant && <MonetizeSite selectedSite={ selectedSite } /> }
 				<GoogleAnalyticsStats selectedSite={ selectedSite } />
-				<GoogleMyBusiness selectedSite={ selectedSite } />
 				<AdvertisingRemoved isEligiblePlan selectedSite={ selectedSite } />
 				<CustomizeTheme selectedSite={ selectedSite } />
 				<CustomCSS selectedSite={ selectedSite } />
@@ -342,7 +329,6 @@ export class ProductPurchaseFeaturesList extends Component {
 				<JetpackPublicize selectedSite={ selectedSite } />
 				<SellOnlinePaypal isJetpack />
 				<GoogleAnalyticsStats selectedSite={ selectedSite } />
-				<GoogleMyBusiness selectedSite={ selectedSite } />
 
 				{ isEnabled( 'jetpack/concierge-sessions' ) && (
 					<BusinessOnboarding

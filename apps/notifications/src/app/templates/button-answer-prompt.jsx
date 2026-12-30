@@ -1,6 +1,5 @@
 import { __ } from '@wordpress/i18n';
 import { pin } from '@wordpress/icons';
-import PropTypes from 'prop-types';
 import { connect } from 'react-redux';
 import { getNewPostLink } from '../../panel/helpers/notes';
 import { answerPrompt } from '../../panel/state/ui/actions';
@@ -23,11 +22,6 @@ const AnswerPromptButton = ( { answerPrompt, note } ) => {
 			title={ __( 'Post Answer' ) }
 		/>
 	);
-};
-
-AnswerPromptButton.propTypes = {
-	answerPrompt: PropTypes.func.isRequired,
-	note: PropTypes.object.isRequired,
 };
 
 export default connect( null, { answerPrompt } )( AnswerPromptButton );

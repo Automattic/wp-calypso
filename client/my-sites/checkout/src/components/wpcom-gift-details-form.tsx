@@ -9,6 +9,7 @@ import {
 	updateWpcomGiftDetails,
 	useWpcomGiftDetails,
 	wpcomGiftDetailsStore,
+	type WpcomGiftDetails,
 } from '../lib/checkout-stores';
 import {
 	WPCOM_GIFT_MESSAGE_MAX_LENGTH,
@@ -47,17 +48,19 @@ const GiftDetailsRow = styled.div`
 	@media ( ${ ( props ) => props.theme.breakpoints.bigPhoneUp } ) {
 		grid-template-columns: 1fr 1fr;
 	}
+
+	& + & {
+		margin-block-start: 16px;
+	}
 `;
 
 const GiftMessageSection = styled.div`
 	margin-bottom: 16px;
 `;
 
-const GiftMessageHeader = styled.div`
-	display: flex;
-	align-items: baseline;
-	justify-content: space-between;
-	gap: 16px;
+const GiftMessageOptional = styled.span`
+	color: ${ ( props ) => props.theme.colors.textColorLight };
+	font-weight: ${ ( props ) => props.theme.weights.normal };
 `;
 
 const GiftMessageTextarea = styled.textarea< { isError: boolean } >`
@@ -87,7 +90,9 @@ const GiftMessageDescription = styled.p< { isError: boolean } >`
 `;
 
 const GiftMessageCounter = styled.span`
-	flex-shrink: 0;
+	display: block;
+	margin-block-start: 4px;
+	text-align: end;
 	color: ${ ( props ) => props.theme.colors.textColorLight };
 	font-size: 12px;
 `;
@@ -113,13 +118,13 @@ export function WpcomGiftDetailsForm( { shouldShowErrors }: { shouldShowErrors: 
 	}, [ user ] );
 
 	const renderField = (
-		name: 'buyerName' | 'buyerEmail' | 'recipientName' | 'recipientEmail',
+		name: Exclude< keyof WpcomGiftDetails, 'message' >,
 		label: string,
 		autoComplete = 'off'
 	) => (
 		<Field
 			id={ `gift-${ name }` }
-			type={ name.endsWith( 'Email' ) ? 'email' : 'text' }
+			type={ name.includes( 'Email' ) ? 'email' : 'text' }
 			label={ label }
 			value={ details[ name ] }
 			onChange={ ( value ) => updateWpcomGiftDetails( { [ name ]: value } ) }
@@ -146,25 +151,23 @@ export function WpcomGiftDetailsForm( { shouldShowErrors }: { shouldShowErrors: 
 				<GiftDetailsSectionTitle>{ translate( 'To them' ) }</GiftDetailsSectionTitle>
 				<GiftDetailsRow>
 					{ renderField( 'recipientName', String( translate( 'Their name' ) ) ) }
+				</GiftDetailsRow>
+				<GiftDetailsRow>
 					{ renderField( 'recipientEmail', String( translate( 'Their email' ) ) ) }
+					{ renderField(
+						'recipientEmailConfirmation',
+						String( translate( 'Confirm their email' ) )
+					) }
 				</GiftDetailsRow>
 			</GiftDetailsSection>
 			<GiftMessageSection>
-				<GiftMessageHeader>
-					<Label htmlFor="gift-message">
-						<LabelText>{ translate( 'Personal message' ) }</LabelText>
-					</Label>
-					<GiftMessageCounter>
-						{ translate(
-							'%(charactersLeft)s character left',
-							'%(charactersLeft)s characters left',
-							{
-								count: charactersLeft,
-								args: { charactersLeft: formatNumber( charactersLeft ) },
-							}
-						) }
-					</GiftMessageCounter>
-				</GiftMessageHeader>
+				<Label htmlFor="gift-message">
+					<LabelText>
+						{ translate( 'Personal message {{optional}}(optional){{/optional}}', {
+							components: { optional: <GiftMessageOptional /> },
+						} ) }
+					</LabelText>
+				</Label>
 				<GiftMessageTextarea
 					id="gift-message"
 					value={ details.message }
@@ -174,6 +177,12 @@ export function WpcomGiftDetailsForm( { shouldShowErrors }: { shouldShowErrors: 
 					aria-describedby="gift-message-description"
 					onChange={ ( event ) => updateWpcomGiftDetails( { message: event.target.value } ) }
 				/>
+				<GiftMessageCounter>
+					{ translate( '%(charactersLeft)s character left', '%(charactersLeft)s characters left', {
+						count: charactersLeft,
+						args: { charactersLeft: formatNumber( charactersLeft ) },
+					} ) }
+				</GiftMessageCounter>
 				<GiftMessageDescription id="gift-message-description" isError={ Boolean( errors.message ) }>
 					{ errors.message ??
 						translate( 'Your message opens the gift email. They see it before anything else.' ) }

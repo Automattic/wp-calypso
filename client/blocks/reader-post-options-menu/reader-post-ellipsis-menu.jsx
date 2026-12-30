@@ -1,13 +1,15 @@
 import page from '@automattic/calypso-router';
 import { pencil as edit, external, Icon, seen, published, unseen } from '@wordpress/icons';
 import { fixMe, localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { Component } from 'react';
 import { connect } from 'react-redux';
 import ConversationFollowButton from 'calypso/blocks/conversation-follow-button';
+import { SaveMenuItem } from 'calypso/blocks/reader-save-button/save-menu-item';
+import { useToggleSaved } from 'calypso/blocks/reader-save-button/use-toggle-saved';
 import EllipsisMenu from 'calypso/components/ellipsis-menu';
 import PopoverMenuItem from 'calypso/components/popover-menu/item';
 import ReaderFollowConversationIcon from 'calypso/reader/components/icons/follow-conversation-icon';
+import { useCanSavePost } from 'calypso/reader/data/saved-posts';
 import { useCanMarkSeen, withSeenPostsMutations } from 'calypso/reader/data/seen-posts';
 import { READER_POST_OPTIONS_MENU } from 'calypso/reader/follow-sources';
 import { isAutomatticTeamMember } from 'calypso/reader/lib/teams';
@@ -23,21 +25,6 @@ import FollowButtonWithUndo from './follow-button-with-undo';
 const noop = () => {};
 
 class ReaderPostEllipsisMenu extends Component {
-	static propTypes = {
-		post: PropTypes.object,
-		feed: PropTypes.object,
-		followSource: PropTypes.string,
-		openSuggestedFollows: PropTypes.func,
-		showFollow: PropTypes.bool,
-		showVisitPost: PropTypes.bool,
-		showEditPost: PropTypes.bool,
-		showConversationFollow: PropTypes.bool,
-		showReportPost: PropTypes.bool,
-		showReportSite: PropTypes.bool,
-		teams: PropTypes.array,
-		canMarkSeen: PropTypes.bool,
-	};
-
 	static defaultProps = {
 		followSource: READER_POST_OPTIONS_MENU,
 		openSuggestedFollows: noop,
@@ -248,6 +235,8 @@ class ReaderPostEllipsisMenu extends Component {
 				position="top left"
 				onClick={ this.stopPropagation }
 			>
+				{ this.props.saveItem && <SaveMenuItem { ...this.props.saveItem } /> }
+
 				{ this.props.showFollow && (
 					<FollowButtonWithUndo
 						tagName={ PopoverMenuItem }
@@ -350,10 +339,23 @@ const ConnectedPostEllipsisMenu = connect(
 	}
 )( localize( withSeenPostsMutations( ReaderPostEllipsisMenu ) ) );
 
-export default function PostEllipsisMenuContainer( props ) {
+function SavablePostEllipsisMenu( props ) {
+	const canSave = useCanSavePost( props.post );
+	const { saved, isDisabled, toggle } = useToggleSaved( props.post, { enabled: canSave } );
+
+	return (
+		<ConnectedPostEllipsisMenu
+			{ ...props }
+			saveItem={ canSave && { saved, disabled: isDisabled, onClick: toggle } }
+		/>
+	);
+}
+
+export default function PostEllipsisMenuContainer( { showSave, ...props } ) {
 	const { feed_ID: feedId, is_external: isExternal, site_ID: siteId } = props.post ?? {};
 	const blogId = isExternal ? null : siteId;
 	const canMarkSeen = useCanMarkSeen( { feedId, blogId, post: props.post } );
+	const Menu = showSave ? SavablePostEllipsisMenu : ConnectedPostEllipsisMenu;
 
-	return <ConnectedPostEllipsisMenu { ...props } canMarkSeen={ canMarkSeen } />;
+	return <Menu { ...props } canMarkSeen={ canMarkSeen } />;
 }

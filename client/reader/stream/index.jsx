@@ -4,7 +4,6 @@ import { isDefaultLocale } from '@automattic/i18n-utils';
 import { times } from '@automattic/js-utils';
 import clsx from 'clsx';
 import { localize, useTranslate } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { createRef, Component, Fragment } from 'react';
 import * as React from 'react';
 import { connect, useDispatch } from 'react-redux';
@@ -18,6 +17,7 @@ import NavTabs from 'calypso/components/section-nav/tabs';
 import scrollTo from 'calypso/lib/scroll-to';
 import withDimensions from 'calypso/lib/with-dimensions';
 import ReaderMain from 'calypso/reader/components/reader-main';
+import { useReaderView } from 'calypso/reader/components/view-menu/use-reader-view';
 import { useCachedPost } from 'calypso/reader/data/post/cache';
 import { withPostLikeActions } from 'calypso/reader/data/post/likes';
 import { useSiteSubscriptions } from 'calypso/reader/data/site-subscriptions';
@@ -28,6 +28,8 @@ import {
 	PER_FETCH,
 	useInfiniteStream,
 } from 'calypso/reader/data/stream';
+import { isOrderedByPublishDate } from 'calypso/reader/data/stream/build-query-params';
+import { combineXPosts } from 'calypso/reader/data/stream/utils';
 import { isLikeable } from 'calypso/reader/post/capabilities';
 import { keysAreEqual, keyToString } from 'calypso/reader/post-key';
 import { MAX_POSTS_FOR_LOGGED_OUT_USERS } from 'calypso/reader/reader.const';
@@ -58,11 +60,15 @@ import {
 	injectCustomBlock,
 	injectPrompts,
 	injectRecommendations,
+	isCrossPostedComment,
+	removeCrossPostedComments,
+	startsNewDay,
 } from './utils';
 // minimal size for the two-column layout to show without cut off
 // 64 is padding, 8 is margin
 export const WIDE_DISPLAY_CUTOFF = 950 + 64 * 2 + 8 * 2;
 const GUESSED_POST_HEIGHT = 360;
+const GUESSED_HEADLINE_HEIGHT = 48;
 const noop = () => {};
 const pagesByKey = new Map();
 const inputTags = [ 'INPUT', 'SELECT', 'TEXTAREA' ];
@@ -124,42 +130,6 @@ const useStreamErrorReporting = ( error, streamKey ) => {
 };
 
 class ReaderStream extends Component {
-	static propTypes = {
-		className: PropTypes.string,
-		emptyContent: PropTypes.func,
-		followSource: PropTypes.string,
-		forcePlaceholders: PropTypes.bool,
-		intro: PropTypes.func,
-		isDiscoverStream: PropTypes.bool,
-		isMain: PropTypes.bool,
-		onUpdatesShown: PropTypes.func,
-		recsStreamKey: PropTypes.string,
-		restoreScroll: PropTypes.bool,
-		hideDefaultEmptyContentIfMissing: PropTypes.bool,
-		showFollowButton: PropTypes.bool,
-		// A caller-rendered block inserted once into the list, after `inStreamBlockPosition` posts (default 0).
-		inStreamBlock: PropTypes.node,
-		inStreamBlockPosition: PropTypes.number,
-		showFollowInHeader: PropTypes.bool,
-		sidebarTabTitle: PropTypes.string,
-		streamHeader: PropTypes.func,
-		streamSidebar: PropTypes.func,
-		suppressSiteNameLink: PropTypes.bool,
-		trackScrollPage: PropTypes.func.isRequired,
-		translate: PropTypes.func,
-		useCompactCards: PropTypes.bool,
-		fixedHeaderHeight: PropTypes.number,
-		isLoggedIn: PropTypes.bool,
-		wideLayout: PropTypes.bool,
-		showBylineSecondarySiteLink: PropTypes.bool,
-		followsCount: PropTypes.number,
-		refetch: PropTypes.func,
-		fetchNextPage: PropTypes.func,
-		pendingCount: PropTypes.number,
-		consumePending: PropTypes.func,
-		isRefetching: PropTypes.bool,
-	};
-
 	static defaultProps = {
 		className: '',
 		forcePlaceholders: false,
@@ -212,7 +182,7 @@ class ReaderStream extends Component {
 			this.scrollFeedListToTop();
 		} else if ( streamKey !== this.props.streamKey ) {
 			this.props.resetCardExpansions();
-			this.props.viewStream( streamKey, window.location.pathname );
+			this.props.viewStream( this.props.streamKey, window.location.pathname );
 		}
 
 		if ( ! keysAreEqual( selectedPostKey, this.props.selectedPostKey ) ) {
@@ -241,13 +211,14 @@ class ReaderStream extends Component {
 		const node = listNode?.querySelector( '.card.is-selected' );
 
 		if ( node ) {
-			// Skip anchors inside .user-avatar to avoid triggering hovercard.
-			const firstLink =
-				node.querySelector( '.stream-post__title a' ) ??
-				node.querySelector( 'a:not(.user-avatar a)' );
-
-			if ( firstLink ) {
-				firstLink.focus();
+			const titleLink = node.querySelector( '.reader-post-card__title-link' );
+			if ( ! titleLink && node.matches( '.is-stream-post, .reader-post-card.is-headline' ) ) {
+				node.tabIndex = -1;
+				node.focus();
+			} else {
+				// Skip anchors inside .user-avatar to avoid triggering hovercard.
+				const firstLink = titleLink ?? node.querySelector( 'a:not(.user-avatar a)' );
+				firstLink?.focus();
 			}
 		}
 	};
@@ -606,6 +577,21 @@ class ReaderStream extends Component {
 		);
 	};
 
+	renderDayHeading = ( index ) => {
+		const { items, locale, streamKey } = this.props;
+		if ( ! isOrderedByPublishDate( streamKey ) || ! startsNewDay( items, index ) ) {
+			return null;
+		}
+
+		return (
+			<h2 className="reader-stream__day">
+				{ new Intl.DateTimeFormat( locale, { dateStyle: 'long' } ).format(
+					new Date( items[ index ].date )
+				) }
+			</h2>
+		);
+	};
+
 	getPostRef = ( postKey ) => {
 		return keyToString( postKey );
 	};
@@ -632,11 +618,11 @@ class ReaderStream extends Component {
 			} );
 		};
 
-		return (
-			<Fragment key={ itemKey }>
-				{ this.renderAppPromo( index ) }
+		const isCompactView = this.props.view === 'compact';
+		const post = (
+			<>
 				<PostLifecycle
-					itemRef={ registerItemRef }
+					itemRef={ isCompactView ? undefined : registerItemRef }
 					isSelected={ isSelected }
 					handleClick={ showPost }
 					postKey={ postKey }
@@ -652,12 +638,30 @@ class ReaderStream extends Component {
 					showBylineSecondarySiteLink={ this.props.showBylineSecondarySiteLink }
 					index={ index }
 					compact={ this.props.useCompactCards }
+					view={ this.props.view }
 					siteId={ primarySiteId }
 					showFollowButton={ this.props.showFollowButton }
 					fixedHeaderHeight={ this.props.fixedHeaderHeight }
 					inStreamBlock={ postKey.isCustomBlock ? this.props.inStreamBlock : undefined }
 				/>
 				{ index === 0 && <ReaderPerformanceTrackerStop /> }
+			</>
+		);
+
+		if ( isCompactView ) {
+			// The list measures one element per item, so the day's heading has to be inside it.
+			return (
+				<div key={ itemKey } ref={ registerItemRef }>
+					{ this.renderDayHeading( index ) }
+					{ post }
+				</div>
+			);
+		}
+
+		return (
+			<Fragment key={ itemKey }>
+				{ this.renderAppPromo( index ) }
+				{ post }
 			</Fragment>
 		);
 	};
@@ -704,7 +708,13 @@ class ReaderStream extends Component {
 			isRequesting = true;
 		}
 
-		const hasNoPosts = this.isMounted && items.length === 0 && ! isRequesting && ! this.props.error;
+		const hasNoPosts =
+			this.isMounted &&
+			items.length === 0 &&
+			! isRequesting &&
+			! this.props.error &&
+			// Compact hides some items, so an empty list may still have posts on its next page.
+			( lastPage || this.props.view !== 'compact' );
 
 		const streamType = getStreamType( streamKey );
 
@@ -712,6 +722,7 @@ class ReaderStream extends Component {
 		// to be updated before we can remove it.
 		let baseClassnames = clsx( 'following', this.props.className, {
 			'reader-stream': ! this.props.useCompactCards,
+			'is-view-compact': this.props.view === 'compact',
 		} );
 		const SidebarContent =
 			typeof this.props.streamSidebar === 'function'
@@ -745,11 +756,14 @@ class ReaderStream extends Component {
 					<InfiniteList
 						key={ this.props.streamKey }
 						ref={ this.setListContext }
+						layoutKey={ this.props.view }
 						items={ items }
 						// Avoid re-requests if the last page was already reached or if there was an error.
 						lastPage={ lastPage || !! this.props.error }
 						fetchingNextPage={ isRequesting }
-						guessedItemHeight={ GUESSED_POST_HEIGHT }
+						guessedItemHeight={
+							this.props.view === 'compact' ? GUESSED_HEADLINE_HEIGHT : GUESSED_POST_HEIGHT
+						}
 						fetchNextPage={ this.fetchNextPage }
 						getItemRef={ this.getPostRef }
 						renderItem={ this.renderPost }
@@ -872,6 +886,9 @@ function getStreamKey( state, streamKey ) {
 
 const withStreamPosts = ( WrappedComponent ) =>
 	function StreamPostsContainer( props ) {
+		const { view: selectedView } = useReaderView();
+		// Previews of a feed keep their own small cards.
+		const view = props.useCompactCards ? 'summary' : selectedView;
 		const { count: followsCount } = useSiteSubscriptions();
 		const streamPostsQuery = useInfiniteStream( {
 			streamKey: props.streamKey,
@@ -895,6 +912,18 @@ const withStreamPosts = ( WrappedComponent ) =>
 		useStreamRenderAnalytics( recsStreamPostsQuery.pages, props.recsStreamKey );
 		useStreamErrorReporting( streamPostsQuery.error, props.streamKey );
 
+		// Compact rows are too brief to tell a comment from a post.
+		const hideComments = view === 'compact';
+		const { items: combinedItems, uncombinedItems } = streamPostsQuery;
+		// Remove comments before combining, or a post combined into a comment would go with it.
+		const streamItems = React.useMemo(
+			() =>
+				hideComments
+					? combineXPosts( removeCrossPostedComments( uncombinedItems ) )
+					: combinedItems,
+			[ hideComments, combinedItems, uncombinedItems ]
+		);
+
 		// Depend on presence, not identity: the block is a JSX element and would
 		// otherwise rebuild the item list on every parent render.
 		const hasInStreamBlock = !! props.inStreamBlock;
@@ -902,11 +931,11 @@ const withStreamPosts = ( WrappedComponent ) =>
 			const withRecommendations =
 				props.recsStreamKey && recsStreamPostsQuery.items.length > 0
 					? injectRecommendations(
-							streamPostsQuery.items,
+							streamItems,
 							recsStreamPostsQuery.items,
 							getDistanceBetweenRecs( followsCount )
 						)
-					: streamPostsQuery.items;
+					: streamItems;
 
 			const withPrompts = injectPrompts(
 				withRecommendations,
@@ -922,7 +951,7 @@ const withStreamPosts = ( WrappedComponent ) =>
 			props.inStreamBlockPosition,
 			props.recsStreamKey,
 			recsStreamPostsQuery.items,
-			streamPostsQuery.items,
+			streamItems,
 		] );
 
 		const streamType = getStreamType( props.streamKey ?? '' );
@@ -942,6 +971,7 @@ const withStreamPosts = ( WrappedComponent ) =>
 			localeSlug: props.localeSlug,
 			startDate: props.startDate,
 			shouldPoll,
+			hideComments,
 			items: streamPostsQuery.items,
 		} );
 
@@ -979,8 +1009,17 @@ const withStreamPosts = ( WrappedComponent ) =>
 			localeSlug: props.localeSlug,
 			feedId: props.selectedFeedId,
 			startDate: props.startDate,
-			items: streamPostsQuery.items,
+			items: streamItems,
 		} );
+
+		// Otherwise the keyboard shortcuts would still act on a comment that isn't shown.
+		// Cleared rather than ignored, so that changing the view back doesn't scroll to it.
+		const isSelectionHidden = hideComments && isCrossPostedComment( selectedPostKey );
+		React.useEffect( () => {
+			if ( isSelectionHidden ) {
+				selectPostKey( null );
+			}
+		}, [ isSelectionHidden, selectPostKey ] );
 
 		// `<Stream>` reads the selected post body for keyboard actions from the
 		// canonical Reader post cache, then uses the post likes query as the
@@ -993,6 +1032,7 @@ const withStreamPosts = ( WrappedComponent ) =>
 		return (
 			<WrappedComponent
 				{ ...props }
+				view={ view }
 				items={ items }
 				lastPage={ streamPostsQuery.lastPage }
 				followsCount={ followsCount }

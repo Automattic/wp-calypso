@@ -150,7 +150,6 @@ describe( 'SiteStartersDirectory', () => {
 			...item,
 			categories: [],
 			content: '',
-			user_prompt: '',
 			preview_url: '',
 			questions: [],
 			link: '',
@@ -168,164 +167,91 @@ describe( 'SiteStartersDirectory', () => {
 		return { card, image };
 	}
 
-	it( 'opens the deck after decoding, ignores pointer position and restores the cover on exit', async () => {
+	const pages = ( card: HTMLElement ) =>
+		Array.from( card.querySelectorAll< HTMLImageElement >( '.site-starters-card__page' ) );
+	const thumbs = ( card: HTMLElement ) =>
+		Array.from( card.querySelectorAll< HTMLElement >( '.site-starter-thumbs__thumb' ) );
+	// Moves the mouse within the card. user-event leaves the link on the way, which browsers don't.
+	const moveTo = ( from: Element, to: Element ) => {
+		fireEvent.pointerOut( from, { pointerType: 'mouse', relatedTarget: to } );
+		fireEvent.pointerOver( to, { pointerType: 'mouse', relatedTarget: from } );
+	};
+	const loadThumbs = ( card: HTMLElement ) =>
+		thumbs( card ).forEach( ( thumb ) => fireEvent.load( thumb.querySelector( 'img' )! ) );
+	const isOpen = ( image: HTMLElement ) => image.parentElement!.classList.contains( 'is-open' );
+
+	it( 'shows a strip of every screenshot on hover, and hovering a thumb shows its screenshot', async () => {
 		const { card, image } = renderWithScreenshots();
-		const frame = image.parentElement!;
 		const user = userEvent.setup();
 		await user.hover( image );
-		await waitFor( () => expect( card.querySelectorAll( 'img' ) ).toHaveLength( 2 ) );
-		const menu = card.querySelectorAll( 'img' )[ 1 ];
+		await waitFor( () => expect( thumbs( card ) ).toHaveLength( 3 ) );
+		// The strip waits for its thumbs, so they slide in with their pictures.
+		expect( isOpen( image ) ).toBe( false );
+		loadThumbs( card );
+		await waitFor( () => expect( isOpen( image ) ).toBe( true ) );
+		expect( thumbs( card )[ 0 ] ).toHaveClass( 'is-current' );
+		expect( image ).toBeVisible();
+		const [ menu, visit ] = pages( card );
 		expect( menu.src ).toContain( '/Menu.jpg' );
-		expect( frame ).not.toHaveClass( 'is-deck' );
 		fireEvent.load( menu );
-		await waitFor( () => expect( frame ).toHaveClass( 'is-deck' ) );
-		await user.pointer( { target: image, coords: { clientX: 342, clientY: 30 } } );
-		await user.pointer( { target: image, coords: { clientX: 10, clientY: 30 } } );
-		// Crossing into the caption is still inside the same link.
-		const caption = within( card ).getByRole( 'heading' );
-		fireEvent.pointerOut( image, { pointerType: 'mouse', relatedTarget: caption } );
-		fireEvent.pointerOver( caption, { pointerType: 'mouse', relatedTarget: image } );
-		expect( frame ).toHaveClass( 'is-deck' );
-		expect( frame ).toHaveAttribute( 'data-deck-size', '2' );
-		expect( card.querySelectorAll( 'img:not([aria-hidden])' ) ).toHaveLength( 3 );
-		expect( card.querySelectorAll( 'img' )[ 1 ] ).toBe( menu );
+		fireEvent.load( visit );
+
+		moveTo( image, thumbs( card )[ 1 ] );
+		expect( thumbs( card )[ 1 ] ).toHaveClass( 'is-current' );
+		await waitFor( () => expect( menu ).toBeVisible() );
+		expect( visit ).not.toBeVisible();
+		// The starter's page opens on the screenshot showing.
+		expect( card ).toHaveAttribute( 'href', '/starters/neighbourhood-bakery?screenshot=2' );
+
+		// Moving over the rest of the image leaves the pick alone.
+		moveTo( thumbs( card )[ 1 ], image );
+		expect( thumbs( card )[ 1 ] ).toHaveClass( 'is-current' );
+
+		moveTo( image, thumbs( card )[ 2 ] );
+		expect( thumbs( card )[ 2 ] ).toHaveClass( 'is-current' );
+		await waitFor( () => expect( visit ).toBeVisible() );
+		// Once the thumbs have settled, its tooltip names what the screenshot shows.
+		await waitFor( () => {
+			fireEvent.mouseLeave( thumbs( card )[ 2 ] );
+			fireEvent.mouseEnter( thumbs( card )[ 2 ] );
+			expect( screen.getByText( 'Visit' ) ).toBeInTheDocument();
+		} );
 		expect( screen.queryByText( /Screenshot .* of/ ) ).not.toBeInTheDocument();
-		await user.unhover( image );
-		expect( frame ).not.toHaveClass( 'is-deck' );
+
+		await user.unhover( card );
+		expect( isOpen( image ) ).toBe( false );
+		expect( visit ).not.toBeVisible();
 		expect( image ).toBeVisible();
 	} );
 
-	it( 'skips a quick pass over the card and ignores a decode after leaving', async () => {
+	it( 'keeps the last good screenshot while the next one loads', async () => {
 		const { card, image } = renderWithScreenshots();
-		const user = userEvent.setup();
-		await user.hover( card );
-		await user.unhover( card );
-		expect( card.querySelectorAll( 'img' ) ).toHaveLength( 1 );
-		await user.hover( card );
-		await waitFor( () => expect( card.querySelectorAll( 'img' ) ).toHaveLength( 2 ) );
-		const menu = card.querySelectorAll( 'img' )[ 1 ];
-		let finishDecode: () => void;
-		const decoding = new Promise< void >( ( resolve ) => {
-			finishDecode = resolve;
-		} );
-		menu.decode = () => decoding;
-		fireEvent.load( menu );
-		await user.unhover( card );
-		await act( async () => {
-			finishDecode();
-			await decoding;
-		} );
-		expect( image.parentElement ).not.toHaveClass( 'is-deck' );
-	} );
-
-	it( 'keeps every dealt screenshot on the card and adds the phone last', async () => {
-		const { card, image } = renderWithScreenshots( [
-			'Home',
-			'Menu',
-			'Visit',
-			'Order',
-			'05-phone-home',
-		] );
-		const frame = image.parentElement!;
 		const user = userEvent.setup();
 		await user.hover( image );
-		await waitFor( () => expect( card.querySelectorAll( 'img' ) ).toHaveLength( 2 ) );
-		vi.useFakeTimers();
-		try {
-			for ( let size = 2; size <= 5; size++ ) {
-				const next = card.querySelectorAll( 'img' )[ size - 1 ];
-				expect( next ).not.toHaveAttribute( 'data-slot' );
-				// Until the new page decodes, the previous layout stays still.
-				expect( frame.dataset.deckSize ).toBe( size === 2 ? undefined : String( size - 1 ) );
-				await act( async () => {
-					fireEvent.load( next );
-				} );
-				expect( frame ).toHaveAttribute( 'data-deck-size', String( size ) );
-				expect( next.closest( '[data-slot]' ) ).toHaveAttribute( 'data-slot', String( size ) );
-				expect( card.querySelectorAll( 'img' )[ 0 ] ).toBe( image );
-				expect(
-					Array.from( frame.querySelectorAll( '[data-slot]' ), ( page ) =>
-						page.getAttribute( 'data-slot' )
-					)
-				).toEqual( [ '2', '3', '4', '5' ].slice( 0, size - 1 ) );
-				act( () => vi.advanceTimersByTime( 600 ) );
-			}
-			const phone = card.querySelectorAll( 'img' )[ 4 ];
-			expect( phone.parentElement ).toHaveClass( 'site-starter-deck__phone' );
-			expect( phone.src ).toContain( 'w=1440' );
-			act( () => vi.advanceTimersByTime( 8000 ) );
-			expect( frame ).toHaveAttribute( 'data-deck-size', '5' );
-		} finally {
-			vi.useRealTimers();
-		}
-		await user.unhover( image );
-		expect( frame ).not.toHaveAttribute( 'data-deck-size' );
-		expect( card.querySelectorAll( '[data-slot]' ) ).toHaveLength( 0 );
-	} );
-
-	it( 'loads the remaining pages together and reveals each after 600ms, skipping failed preloads', async () => {
-		const { card, image } = renderWithScreenshots( [
-			'Home',
-			'Menu',
-			'Visit',
-			'Order',
-			'05-phone-home',
-		] );
-		const frame = image.parentElement!;
-		await userEvent.hover( image );
-		await waitFor( () => expect( card.querySelectorAll( 'img' ) ).toHaveLength( 2 ) );
-		vi.useFakeTimers();
-		try {
-			await act( async () => {
-				fireEvent.load( card.querySelectorAll( 'img' )[ 1 ] );
-			} );
-			const [ , , visit, order, phone ] = card.querySelectorAll( 'img' );
-			await act( async () => {
-				fireEvent.load( phone );
-				fireEvent.error( order );
-				fireEvent.load( visit );
-			} );
-
-			act( () => vi.advanceTimersByTime( 599 ) );
-			expect( frame.dataset.deckSize ).toBe( '2' );
-			act( () => vi.advanceTimersByTime( 1 ) );
-			expect( visit ).toHaveAttribute( 'data-slot', '3' );
-			act( () => vi.advanceTimersByTime( 600 ) );
-			expect( phone.parentElement ).toHaveAttribute( 'data-slot', '4' );
-			expect( frame.dataset.deckSize ).toBe( '4' );
-		} finally {
-			vi.useRealTimers();
-		}
-	} );
-
-	it( 'deals the next available page into a failed screenshot’s slot', async () => {
-		const { card, image } = renderWithScreenshots();
-		await userEvent.hover( image );
-		await waitFor( () => expect( card.querySelectorAll( 'img' ) ).toHaveLength( 2 ) );
-		fireEvent.error( card.querySelectorAll( 'img' )[ 1 ] );
-		const visit = card.querySelectorAll( 'img' )[ 1 ];
-		expect( visit.src ).toContain( '/Visit.jpg' );
+		await waitFor( () => expect( pages( card ) ).toHaveLength( 2 ) );
+		loadThumbs( card );
+		await waitFor( () => expect( isOpen( image ) ).toBe( true ) );
+		moveTo( image, thumbs( card )[ 1 ] );
+		const [ menu, visit ] = pages( card );
+		fireEvent.load( menu );
+		await waitFor( () => expect( menu ).toBeVisible() );
+		moveTo( thumbs( card )[ 1 ], thumbs( card )[ 2 ] );
+		expect( thumbs( card )[ 2 ] ).toHaveClass( 'is-current' );
+		expect( menu ).toBeVisible();
 		fireEvent.load( visit );
-		await waitFor( () => expect( visit ).toHaveAttribute( 'data-slot', '2' ) );
-		expect( image.parentElement ).toHaveAttribute( 'data-deck-size', '2' );
+		await waitFor( () => expect( visit ).toBeVisible() );
+		expect( menu ).not.toBeVisible();
 	} );
 
-	it( 'keeps the initial pair still for reduced motion', async () => {
-		vi.mocked( useReducedMotion ).mockReturnValue( true );
+	it( 'starts loading on arrival but skips a quick pass over the card', async () => {
 		const { card, image } = renderWithScreenshots();
-		await userEvent.hover( image );
-		await waitFor( () => expect( card.querySelectorAll( 'img' ) ).toHaveLength( 2 ) );
-		vi.useFakeTimers();
-		try {
-			await act( async () => {
-				fireEvent.load( card.querySelectorAll( 'img' )[ 1 ] );
-			} );
-			act( () => vi.advanceTimersByTime( 5000 ) );
-			expect( image.parentElement ).toHaveClass( 'is-deck' );
-			expect( card.querySelectorAll( 'img:not([aria-hidden])' ) ).toHaveLength( 2 );
-		} finally {
-			vi.useRealTimers();
-		}
+		const user = userEvent.setup();
+		await user.hover( card );
+		await user.unhover( card );
+		await waitFor( () => expect( thumbs( card ) ).toHaveLength( 3 ) );
+		loadThumbs( card );
+		expect( isOpen( image ) ).toBe( false );
+		expect( card ).toHaveAttribute( 'href', '/starters/neighbourhood-bakery' );
 	} );
 
 	it( 'ignores late decodes until the visitor returns to that screenshot', async () => {
@@ -383,6 +309,23 @@ describe( 'SiteStartersDirectory', () => {
 		);
 	} );
 
+	it( 'clears the search with its own button', async () => {
+		renderDirectory();
+
+		const searchField = screen.getByRole( 'searchbox', { name: 'Search starter projects' } );
+		expect( screen.queryByRole( 'button', { name: 'Clear search' } ) ).not.toBeInTheDocument();
+
+		await userEvent.type( searchField, 'bookings' );
+		expect( screen.getByText( '1 result' ) ).toBeVisible();
+
+		await userEvent.click( screen.getByRole( 'button', { name: 'Clear search' } ) );
+
+		expect( searchField ).toHaveValue( '' );
+		expect( searchField ).toHaveFocus();
+		expect( screen.getByText( '2 results' ) ).toBeVisible();
+		expect( screen.queryByRole( 'button', { name: 'Clear search' } ) ).not.toBeInTheDocument();
+	} );
+
 	it( 'starts with a search from the header, and keeps the address in step with the box', async () => {
 		window.history.replaceState( null, '', '/starters?q=bookings' );
 		renderDirectory( { search: 'bookings' } );
@@ -417,7 +360,7 @@ describe( 'SiteStartersDirectory', () => {
 		expect( image.getAttribute( 'srcset' ) ).toContain( 'bakery.png?w=1200 1200w' );
 	} );
 
-	it( 'shows a chip for each top-level category, without counts or subcategories', () => {
+	it( 'shows a chip for every category, subcategories included, the biggest first', () => {
 		renderDirectory();
 
 		const nav = screen.getByRole( 'navigation', { name: 'Starter categories' } );
@@ -430,75 +373,81 @@ describe( 'SiteStartersDirectory', () => {
 			'href',
 			'/starters'
 		);
-		expect( within( nav ).getByRole( 'link', { name: 'Local business' } ) ).toHaveAttribute(
+		expect( within( nav ).getByRole( 'link', { name: 'Food and drink' } ) ).toHaveAttribute(
 			'href',
-			'/starters/category/local-business'
+			'/starters/category/food-drink'
 		);
-		expect( within( nav ).queryByRole( 'heading' ) ).not.toBeInTheDocument();
 		expect(
-			within( nav ).queryByRole( 'link', { name: 'Food and drink' } )
-		).not.toBeInTheDocument();
+			within( nav )
+				.getAllByRole( 'link' )
+				.map( ( link ) => link.textContent )
+		).toEqual( [ 'All', 'Local business', 'Food and drink', 'Portfolio' ] );
+		expect( within( nav ).queryByRole( 'heading' ) ).not.toBeInTheDocument();
 	} );
 
-	it( 'highlights the parent chip on a subcategory page', () => {
-		renderDirectory( {
-			category: 'food-drink',
-			data: {
-				...response,
-				categories: [
-					...response.categories,
-					{ slug: 'photography', name: 'Photography', parent: 'portfolio', count: 0 },
-				],
-			},
-		} );
+	it( 'highlights the chip of the current subcategory', () => {
+		renderDirectory( { category: 'food-drink' } );
 
 		expect(
 			screen.getByRole( 'heading', { level: 2, name: 'Food and drink' } )
 		).toBeInTheDocument();
-		expect( screen.getByRole( 'link', { name: 'Local business' } ) ).toHaveAttribute(
+		expect( screen.getByRole( 'link', { name: 'Food and drink' } ) ).toHaveAttribute(
 			'aria-current',
 			'page'
 		);
-		expect( screen.getByRole( 'link', { name: 'All' } ) ).not.toHaveAttribute( 'aria-current' );
-		expect( screen.queryByRole( 'link', { name: /Photography/ } ) ).not.toBeInTheDocument();
-	} );
-
-	it( 'highlights a category whose parent is missing', () => {
-		renderDirectory( {
-			category: 'orphan',
-			data: {
-				...response,
-				categories: [
-					...response.categories,
-					{ slug: 'orphan', name: 'Orphan', parent: 'gone', count: 1 },
-				],
-			},
-		} );
-
-		expect( screen.getByRole( 'link', { name: 'Orphan' } ) ).toHaveAttribute(
-			'aria-current',
-			'page'
+		expect( screen.getByRole( 'link', { name: 'Local business' } ) ).not.toHaveAttribute(
+			'aria-current'
 		);
 		expect( screen.getByRole( 'link', { name: 'All' } ) ).not.toHaveAttribute( 'aria-current' );
 	} );
 
-	it( 'highlights the top-level chip of a nested category', () => {
-		renderDirectory( {
-			category: 'vegan',
-			data: {
-				...response,
-				categories: [
-					...response.categories,
-					{ slug: 'vegan', name: 'Vegan', parent: 'food-drink', count: 1 },
-				],
-			},
+	function renderCategoryWithEveryStarter() {
+		const bakery = response.starters[ 0 ];
+		const { queryClient } = renderDirectory( {
+			category: 'food-drink',
+			data: { ...response, starters: [ bakery ], total: 1 },
 		} );
+		queryClient.setQueryData( siteStartersQuery( 'en' ).queryKey, response );
+	}
 
-		expect( screen.getByRole( 'link', { name: 'Local business' } ) ).toHaveAttribute(
-			'aria-current',
-			'page'
+	it( 'searches every category from a category page, its own starters first', async () => {
+		renderCategoryWithEveryStarter();
+
+		const searchField = screen.getByRole( 'searchbox', { name: 'Search starter projects' } );
+		await userEvent.type( searchField, 'o' );
+
+		const links = screen.getAllByRole( 'link', { name: /Neighbourhood bakery|Yoga studio/ } );
+		expect( links.map( ( link ) => link.getAttribute( 'href' ) ) ).toEqual( [
+			'/starters/neighbourhood-bakery',
+			'/starters/yoga-studio',
+		] );
+		expect(
+			screen.getByRole( 'heading', { level: 2, name: 'More from other categories' } )
+		).toBeVisible();
+		expect( screen.getByText( '2 results' ) ).toBeVisible();
+	} );
+
+	it( 'shows starters from other categories when none in the category match', async () => {
+		renderCategoryWithEveryStarter();
+
+		await userEvent.type(
+			screen.getByRole( 'searchbox', { name: 'Search starter projects' } ),
+			'bookings'
 		);
-		expect( screen.getByRole( 'link', { name: 'All' } ) ).not.toHaveAttribute( 'aria-current' );
+
+		expect( screen.getByRole( 'link', { name: /Yoga studio/ } ) ).toBeVisible();
+		const notice = screen.getByText( 'Food and drink', { selector: 'strong' } );
+		expect( notice ).toBeVisible();
+		expect( notice.parentElement ).toHaveTextContent(
+			'No starters match in Food and drink. Showing results from all categories.'
+		);
+		expect(
+			screen.queryByRole( 'heading', { name: 'More from other categories' } )
+		).not.toBeInTheDocument();
+		expect(
+			screen.queryByText( 'No starters match your search. Try other words.' )
+		).not.toBeInTheDocument();
+		expect( screen.getByText( '1 result' ) ).toBeVisible();
 	} );
 
 	it( 'adds the locale to the links', () => {
@@ -578,8 +527,193 @@ describe( 'SiteStartersDirectory', () => {
 			slug: 'yoga-studio',
 			category: 'local-business',
 			locale: 'en',
+			source: 'category',
+			position: 2,
 		} );
 
 		document.removeEventListener( 'click', preventNavigation );
+	} );
+
+	describe( 'starter click sources', () => {
+		const preventNavigation = ( event: MouseEvent ) => event.preventDefault();
+
+		beforeEach( () => document.addEventListener( 'click', preventNavigation ) );
+		afterEach( () => document.removeEventListener( 'click', preventNavigation ) );
+
+		it( 'records a click in the full directory', async () => {
+			renderDirectory();
+
+			await userEvent.click( screen.getByRole( 'link', { name: /Neighbourhood bakery/ } ) );
+
+			expect( recordTracksEvent ).toHaveBeenCalledWith(
+				'calypso_site_starters_starter_click',
+				expect.objectContaining( {
+					slug: 'neighbourhood-bakery',
+					source: 'directory',
+					position: 1,
+				} )
+			);
+		} );
+
+		it( 'records a click in search results, counting from the first match', async () => {
+			renderDirectory();
+
+			await userEvent.type(
+				screen.getByRole( 'searchbox', { name: 'Search starter projects' } ),
+				'bookings'
+			);
+			await userEvent.click( screen.getByRole( 'link', { name: /Yoga studio/ } ) );
+
+			expect( recordTracksEvent ).toHaveBeenCalledWith(
+				'calypso_site_starters_starter_click',
+				expect.objectContaining( { slug: 'yoga-studio', source: 'search', position: 1 } )
+			);
+		} );
+
+		it( 'records a click on a starter from another category', async () => {
+			renderCategoryWithEveryStarter();
+
+			await userEvent.type(
+				screen.getByRole( 'searchbox', { name: 'Search starter projects' } ),
+				'o'
+			);
+			await userEvent.click( screen.getByRole( 'link', { name: /Yoga studio/ } ) );
+
+			expect( recordTracksEvent ).toHaveBeenCalledWith(
+				'calypso_site_starters_starter_click',
+				expect.objectContaining( { slug: 'yoga-studio', source: 'other_categories', position: 1 } )
+			);
+		} );
+	} );
+
+	describe( 'search event', () => {
+		beforeEach( () => {
+			vi.useFakeTimers( { shouldAdvanceTime: true } );
+		} );
+
+		afterEach( () => {
+			vi.useRealTimers();
+		} );
+
+		const getSearchCalls = () =>
+			vi
+				.mocked( recordTracksEvent )
+				.mock.calls.filter( ( [ name ] ) => name === 'calypso_site_starters_search' );
+
+		const setup = () => userEvent.setup( { advanceTimers: vi.advanceTimersByTime } );
+
+		it( 'records a search once typing pauses, once per term, and never for an empty box', async () => {
+			const user = setup();
+			renderDirectory();
+			const searchField = screen.getByRole( 'searchbox', { name: 'Search starter projects' } );
+
+			await user.type( searchField, ' Bookings ' );
+			act( () => vi.advanceTimersByTime( 999 ) );
+			expect( getSearchCalls() ).toHaveLength( 0 );
+
+			act( () => vi.advanceTimersByTime( 1 ) );
+			expect( getSearchCalls() ).toEqual( [
+				[
+					'calypso_site_starters_search',
+					{
+						slug: undefined,
+						category: undefined,
+						locale: 'en',
+						search_term: 'bookings',
+						result_count: 1,
+						scope: 'all',
+					},
+				],
+			] );
+
+			await user.type( searchField, ' ' );
+			act( () => vi.advanceTimersByTime( 1000 ) );
+			expect( getSearchCalls() ).toHaveLength( 1 );
+
+			await user.clear( searchField );
+			act( () => vi.advanceTimersByTime( 1000 ) );
+			expect( getSearchCalls() ).toHaveLength( 1 );
+
+			await user.type( searchField, 'bookings' );
+			act( () => vi.advanceTimersByTime( 1000 ) );
+			expect( getSearchCalls() ).toHaveLength( 2 );
+		} );
+
+		it( 'records only the term the visitor stopped at', async () => {
+			const user = setup();
+			renderDirectory();
+			const searchField = screen.getByRole( 'searchbox', { name: 'Search starter projects' } );
+
+			await user.type( searchField, 'yo' );
+			act( () => vi.advanceTimersByTime( 500 ) );
+			await user.type( searchField, 'ga' );
+			act( () => vi.advanceTimersByTime( 1000 ) );
+
+			expect( getSearchCalls() ).toEqual( [
+				[
+					'calypso_site_starters_search',
+					expect.objectContaining( { search_term: 'yoga', result_count: 1 } ),
+				],
+			] );
+		} );
+
+		it( 'counts the results from every category on a category page', async () => {
+			const user = setup();
+			renderCategoryWithEveryStarter();
+
+			await user.type( screen.getByRole( 'searchbox', { name: 'Search starter projects' } ), 'o' );
+			act( () => vi.advanceTimersByTime( 1000 ) );
+
+			expect( getSearchCalls() ).toEqual( [
+				[
+					'calypso_site_starters_search',
+					expect.objectContaining( {
+						category: 'food-drink',
+						search_term: 'o',
+						result_count: 2,
+						scope: 'category',
+					} ),
+				],
+			] );
+		} );
+
+		it( 'waits for the results from every category before recording', async () => {
+			const user = setup();
+			const { queryClient } = renderDirectory( {
+				category: 'food-drink',
+				data: { ...response, starters: [ response.starters[ 0 ] ], total: 1 },
+			} );
+
+			await user.type( screen.getByRole( 'searchbox', { name: 'Search starter projects' } ), 'o' );
+			act( () => vi.advanceTimersByTime( 1000 ) );
+			expect( getSearchCalls() ).toHaveLength( 0 );
+
+			act( () => queryClient.setQueryData( siteStartersQuery( 'en' ).queryKey, response ) );
+
+			await waitFor( () =>
+				expect( getSearchCalls() ).toEqual( [
+					[
+						'calypso_site_starters_search',
+						expect.objectContaining( { search_term: 'o', result_count: 2, scope: 'category' } ),
+					],
+				] )
+			);
+		} );
+
+		it( 'counts a search from the address only once the visitor changes it', async () => {
+			const user = setup();
+			renderDirectory( { search: 'Bookings' } );
+			act( () => vi.advanceTimersByTime( 2000 ) );
+			expect( getSearchCalls() ).toHaveLength( 0 );
+
+			const searchField = screen.getByRole( 'searchbox', { name: 'Search starter projects' } );
+			await user.clear( searchField );
+			await user.type( searchField, 'yoga' );
+			act( () => vi.advanceTimersByTime( 1000 ) );
+
+			expect( getSearchCalls() ).toEqual( [
+				[ 'calypso_site_starters_search', expect.objectContaining( { search_term: 'yoga' } ) ],
+			] );
+		} );
 	} );
 } );

@@ -1,7 +1,7 @@
 import { localizeUrl } from '@automattic/i18n-utils';
-import { capitalize } from '@automattic/js-utils';
 import { type LocalizeProps } from 'i18n-calypso';
 import { getTwoFactorHelpText } from 'calypso/blocks/login/two-factor-authentication/get-two-factor-help-text';
+import { getSocialServiceLabel } from 'calypso/blocks/login/utils/focused-social-linking';
 import { getLoginCopy } from 'calypso/jetpack-connect/connection-content';
 import type { PartnerConfig } from 'calypso/lib/partner-branding';
 
@@ -59,7 +59,7 @@ const getHeadingSubText = ( {
 				{
 					args: {
 						email: focusedLinkingEmail,
-						service: capitalize( focusedLinkingService ),
+						service: getSocialServiceLabel( focusedLinkingService ),
 					},
 					components: {
 						strong: <strong />,

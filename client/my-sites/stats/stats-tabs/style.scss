@@ -70,7 +70,6 @@ $stats-tab-outer-padding: 10px;
 				display: block;
 				line-height: 24px;
 				text-align: center;
-				transition: font-size 0.3s 0 ease-out;
 
 				clear: none;
 				float: right;
@@ -137,7 +136,6 @@ $stats-tab-outer-padding: 10px;
 			float: none;
 			line-height: 24px;
 			text-align: center;
-			transition: font-size 0.3s 0 ease-out;
 
 			@include breakpoint-deprecated( "<480px" ) {
 				clear: none;

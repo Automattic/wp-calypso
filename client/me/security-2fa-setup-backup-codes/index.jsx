@@ -1,6 +1,5 @@
 import { CALYPSO_CONTACT } from '@automattic/urls';
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { Component } from 'react';
 import { connect } from 'react-redux';
 import Notice from 'calypso/components/notice';
@@ -13,10 +12,6 @@ class Security2faSetupBackupCodes extends Component {
 	state = {
 		backupCodes: [],
 		lastError: false,
-	};
-
-	static propTypes = {
-		onFinished: PropTypes.func.isRequired,
 	};
 
 	componentDidMount() {

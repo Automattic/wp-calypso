@@ -1,6 +1,5 @@
 import { Gridicon, FormLabel } from '@automattic/components';
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import FormCheckbox from 'calypso/components/forms/form-checkbox';
 import InlineSupportLink from 'calypso/components/inline-support-link';
 
@@ -25,10 +24,5 @@ const TransferLockOptOutForm = ( props ) => (
 		</FormLabel>
 	</div>
 );
-
-TransferLockOptOutForm.propTypes = {
-	disabled: PropTypes.bool,
-	onChange: PropTypes.func,
-};
 
 export default localize( TransferLockOptOutForm );

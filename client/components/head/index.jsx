@@ -1,5 +1,4 @@
 import config from '@automattic/calypso-config';
-import PropTypes from 'prop-types';
 import Favicons from './favicons';
 
 const Head = ( {
@@ -57,16 +56,6 @@ const Head = ( {
 			{ children }
 		</head>
 	);
-};
-
-Head.propTypes = {
-	title: PropTypes.string,
-	children: PropTypes.node,
-	branchName: PropTypes.string,
-	faviconUrl: PropTypes.string,
-	faviconBrand: PropTypes.oneOf( [ 'a4a', 'jetpack', 'wordpress' ] ),
-	shouldPrefetchRestProxy: PropTypes.bool,
-	allowZoom: PropTypes.bool,
 };
 
 export default Head;

@@ -1,4 +1,3 @@
-import PropTypes from 'prop-types';
 import { useState } from 'react';
 import PostCommentForm from './form';
 
@@ -38,13 +37,5 @@ function PostCommentWithError( {
 		</li>
 	);
 }
-
-PostCommentWithError.propTypes = {
-	commentId: PropTypes.oneOfType( [ PropTypes.string, PropTypes.number ] ).isRequired,
-	commentsTree: PropTypes.object.isRequired,
-	onUpdateCommentText: PropTypes.func.isRequired,
-	post: PropTypes.object.isRequired,
-	repliesList: PropTypes.object,
-};
 
 export default PostCommentWithError;

@@ -77,6 +77,7 @@ const SearchMoreOptions = ( { title, subtitle, searchTerm }: SearchMoreOptionsPr
 						className="search-more-options__button"
 						variant="secondary"
 						href="https://wordpress.com/website-design-service/?ref=no-themes"
+						rel="external"
 						onClick={ trackDIFMClick }
 					>
 						{ translate( 'Hire an expert' ) }

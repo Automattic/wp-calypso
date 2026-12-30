@@ -1,6 +1,5 @@
 import { CompactCard } from '@automattic/components';
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { Component } from 'react';
 import Main from 'calypso/components/main';
 import Notice from 'calypso/components/notice';
@@ -13,11 +12,6 @@ import DomainConnectAuthorizeRecords from './domain-connect-authorize-records';
 import './domain-connect-authorize.scss';
 
 class DomainConnectAuthorize extends Component {
-	static propTypes = {
-		providerId: PropTypes.string.isRequired,
-		serviceId: PropTypes.string.isRequired,
-	};
-
 	state = {
 		action: null,
 		dnsTemplateRecordsRetrieved: false,

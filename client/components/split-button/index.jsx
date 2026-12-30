@@ -1,7 +1,6 @@
 import { Button, Gridicon } from '@automattic/components';
 import clsx from 'clsx';
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { createRef, PureComponent } from 'react';
 import PopoverMenu from 'calypso/components/popover-menu';
 
@@ -10,28 +9,6 @@ import './style.scss';
 const noop = () => {};
 
 class SplitButton extends PureComponent {
-	static propTypes = {
-		translate: PropTypes.func,
-		label: PropTypes.string,
-		icon: PropTypes.node,
-		toggleTitle: PropTypes.string,
-		position: PropTypes.string,
-		disabled: PropTypes.bool,
-		disableMain: PropTypes.bool,
-		/** The id of the element that describes the main button, e.g. why it's disabled. */
-		mainDescribedBy: PropTypes.string,
-		disableMenu: PropTypes.bool,
-		compact: PropTypes.bool,
-		primary: PropTypes.bool,
-		scary: PropTypes.bool,
-		onClick: PropTypes.func,
-		onToggle: PropTypes.func,
-		popoverClassName: PropTypes.string,
-		href: PropTypes.string,
-		whiteSeparator: PropTypes.bool,
-		allowEventBubbling: PropTypes.bool,
-	};
-
 	static defaultProps = {
 		onClick: noop,
 		onToggle: noop,

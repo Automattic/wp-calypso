@@ -1,4 +1,3 @@
-import PropTypes from 'prop-types';
 import { Component } from 'react';
 import { connect } from 'react-redux';
 import {
@@ -12,16 +11,6 @@ import EmailUnverifiedNotice from './email-unverified-notice.jsx';
 import './style.scss';
 
 export class EmailVerificationGate extends Component {
-	static propTypes = {
-		allowUnlaunched: PropTypes.bool,
-		noticeText: PropTypes.node,
-		noticeStatus: PropTypes.string,
-		children: PropTypes.node,
-		//connected
-		userEmail: PropTypes.string,
-		needsVerification: PropTypes.bool,
-	};
-
 	handleFocus = ( e ) => {
 		e.target.blur();
 	};

@@ -4,7 +4,6 @@ import { Card, Button, CompactCard, FormLabel, Gridicon } from '@automattic/comp
 import { localizeUrl } from '@automattic/i18n-utils';
 import { createHigherOrderComponent } from '@wordpress/compose';
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { Component } from 'react';
 import { connect } from 'react-redux';
 import AuthorSelector from 'calypso/blocks/author-selector';
@@ -29,15 +28,6 @@ import './style.scss';
 
 class DeleteUser extends Component {
 	static displayName = 'DeleteUser';
-
-	static propTypes = {
-		isMultisite: PropTypes.bool,
-		isAtomic: PropTypes.bool,
-		isJetpack: PropTypes.bool,
-		siteId: PropTypes.number,
-		user: PropTypes.object,
-		currentUser: PropTypes.object,
-	};
 
 	state = {
 		radioOption: false,

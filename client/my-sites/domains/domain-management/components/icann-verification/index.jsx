@@ -1,7 +1,6 @@
 import { localizeUrl } from '@automattic/i18n-utils';
 import { EMAIL_VALIDATION_AND_VERIFICATION } from '@automattic/urls';
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { Component } from 'react';
 import { connect } from 'react-redux';
 import QueryWhois from 'calypso/components/data/query-whois';
@@ -12,15 +11,6 @@ import getCurrentRoute from 'calypso/state/selectors/get-current-route';
 import getRegistrantWhois from 'calypso/state/selectors/get-registrant-whois';
 
 class IcannVerificationCard extends Component {
-	static propTypes = {
-		contactDetails: PropTypes.object,
-		explanationContext: PropTypes.string,
-		selectedDomainName: PropTypes.string.isRequired,
-		selectedSiteSlug: PropTypes.string.isRequired,
-		whoisData: PropTypes.array,
-		compact: PropTypes.bool,
-	};
-
 	getExplanation() {
 		const { translate, explanationContext, contactDetails } = this.props;
 

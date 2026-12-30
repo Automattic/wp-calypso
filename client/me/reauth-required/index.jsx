@@ -2,7 +2,6 @@ import { Button, Card, Dialog, FormInputValidation, FormLabel } from '@automatti
 import { supported } from '@github/webauthn-json';
 import debugFactory from 'debug';
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { Component } from 'react';
 import { connect } from 'react-redux';
 import CardHeading from 'calypso/components/card-heading';
@@ -335,10 +334,6 @@ class ReauthRequired extends Component {
 		this.setState( { [ name ]: checked } );
 	};
 }
-
-ReauthRequired.propTypes = {
-	twoStepAuthorization: PropTypes.object.isRequired,
-};
 
 /* eslint-enable jsx-a11y/no-autofocus, jsx-a11y/click-events-have-key-events, jsx-a11y/no-static-element-interactions, jsx-a11y/anchor-is-valid */
 

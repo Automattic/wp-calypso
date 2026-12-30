@@ -1,7 +1,7 @@
 import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
-import { RestAPIClient } from './rest-api-client';
+import { ATOMIC_TRANSFER_WAIT_MS, RestAPIClient } from './rest-api-client';
 import type { AccountClosureResponse, AccountDetails } from './types';
 
 const MAX_ERROR_LENGTH = 300;
@@ -20,8 +20,9 @@ const TOKEN_PROPAGATION_POLL_MS = 5 * 1000;
 // The reap runs in `globalTeardown`, which no Playwright timeout bounds, and
 // `sendRequest` issues bare `fetch` calls that can stall far longer than a poll
 // interval. Cap the whole thing so it cannot consume the build's remaining time
-// and starve the leak-check step that reports the outcome.
-const REAP_TOTAL_TIMEOUT_MS = ATOMIC_DEPROVISION_TIMEOUT_MS + 60 * 1000;
+// and starve the leak-check step that reports the outcome. It covers the re-cancel's
+// transfer wait too, so a reap that uses both waits can still write its marker.
+const REAP_TOTAL_TIMEOUT_MS = ATOMIC_TRANSFER_WAIT_MS + ATOMIC_DEPROVISION_TIMEOUT_MS + 60 * 1000;
 
 export interface PendingClose {
 	userID: number;
@@ -47,6 +48,8 @@ export interface AccountLeak {
 	blogs?: string[];
 	/** The error that caused the leak; reduced to its message in the marker. */
 	error?: unknown;
+	/** Set when cancelling the Atomic plan failed, so the site is not being removed. */
+	cancelError?: unknown;
 }
 
 /**
@@ -118,7 +121,7 @@ function isActiveAtomicSiteError( error: unknown ): boolean {
 
 /**
  * Matches only raw close responses. A thrown `invalid_token` came from the
- * preliminary `/me` request and is handled by the closed-account probe.
+ * preliminary `/me` request; see `isTransientInvalidTokenCloseError`.
  */
 function isTransientInvalidTokenCloseResponse( error: unknown ): boolean {
 	return (
@@ -127,6 +130,35 @@ function isTransientInvalidTokenCloseResponse( error: unknown ): boolean {
 		! ( error instanceof Error ) &&
 		( error as { error?: unknown } ).error === 'invalid_token'
 	);
+}
+
+/**
+ * Whether a thrown `invalid_token` from the close's `/me` precheck was transient.
+ * A fresh signup token can be rejected by one request and accepted by the next,
+ * so it only means the account is gone if `/me` keeps rejecting it.
+ *
+ * @param {RestAPIClient} client REST API client authenticated as the account.
+ * @param {unknown} error The close error.
+ * @param {boolean} wasAccepted Whether the token was already accepted since the first rejection.
+ * @returns {Promise<boolean>} True when the token was, or now is, accepted.
+ */
+async function isTransientInvalidTokenCloseError(
+	client: RestAPIClient,
+	error: unknown,
+	wasAccepted: boolean
+): Promise< boolean > {
+	if ( ! ( error instanceof Error ) || ! /invalid_token/.test( error.message ) ) {
+		return false;
+	}
+	if ( wasAccepted ) {
+		return true;
+	}
+	try {
+		await client.getMyAccountInformation();
+		return true;
+	} catch {
+		return false;
+	}
 }
 
 /**
@@ -180,6 +212,7 @@ export function recordAccountLeak( leakDir: string, leak: AccountLeak ): boolean
 			email: leak.email,
 			...( leak.blogs && leak.blogs.length ? { blogs: leak.blogs } : {} ),
 			error: errorMessage( leak.error ),
+			...( leak.cancelError ? { cancelError: errorMessage( leak.cancelError ) } : {} ),
 		};
 		writeFileSync( markerPath( leakDir, key ), JSON.stringify( payload ) + '\n' );
 		return true;
@@ -401,16 +434,23 @@ export async function reapPendingCloses( pendingDir: string, leakDir: string ): 
 
 		// The spec's cancel is best-effort (it warns and continues), so a run where
 		// it failed leaves a deprovision that never started and a close that can
-		// never succeed. Re-issuing it is a no-op once the plan is already gone.
+		// never succeed. Re-issuing it is a no-op once the plan is already gone. A
+		// failure here is recorded, so the CI check still fails the build for it.
+		let cancelError: unknown;
 		try {
 			await client.cancelAtomicPlan();
 		} catch ( error ) {
+			cancelError = error;
 			console.warn( `Error re-cancelling Atomic plan for user ${ record.userID }: ${ error }` );
 		}
 
 		// No `pendingDir`: the reaper is the last stop, so it waits inline for the
 		// full deprovision window rather than deferring again.
-		const accountedFor = await closeAccountAndRecordLeak( client, accountDetails, leakDir );
+		const accountedFor = await closeAccountAndRecordLeak(
+			client,
+			{ ...accountDetails, cancelError },
+			leakDir
+		);
 
 		if ( accountedFor ) {
 			clearPendingClose( pendingDir, record.userID );
@@ -447,7 +487,7 @@ export async function reapPendingCloses( pendingDir: string, leakDir: string ): 
  * fall back to waiting inline.
  *
  * @param {RestAPIClient} client REST API client authenticated as the account.
- * @param {AccountDetails} accountDetails Identity of the account to close.
+ * @param {AccountDetails} accountDetails Identity of the account to close, plus any plan cancellation error to record.
  * @param {string} leakDir Directory where leak markers are written.
  * @param {string} [pendingDir] Directory where deferred closes are recorded.
  * @returns {Promise<boolean>} Whether the account ended up accounted for: closed,
@@ -456,7 +496,7 @@ export async function reapPendingCloses( pendingDir: string, leakDir: string ): 
  */
 export async function closeAccountAndRecordLeak(
 	client: RestAPIClient,
-	accountDetails: AccountDetails,
+	accountDetails: AccountDetails & Pick< AccountLeak, 'cancelError' >,
 	leakDir: string,
 	pendingDir?: string
 ): Promise< boolean > {
@@ -534,12 +574,17 @@ export async function closeAccountAndRecordLeak(
 				break;
 			}
 			pollMs = ATOMIC_DEPROVISION_POLL_MS;
-		} else if ( isTransientInvalidTokenCloseResponse( closeError ) ) {
+		} else if (
+			isTransientInvalidTokenCloseResponse( closeError ) ||
+			( await isTransientInvalidTokenCloseError( client, closeError, tokenDeadline !== undefined ) )
+		) {
 			if ( tokenDeadline === undefined ) {
 				tokenDeadline = Date.now() + TOKEN_PROPAGATION_TIMEOUT_MS;
 			}
 			if ( Date.now() >= tokenDeadline ) {
-				break;
+				// The token was accepted, so the account is open: another rejection from
+				// the probe below must not clear the leak.
+				return recordAccountLeak( leakDir, { ...accountDetails, error: closeError } );
 			}
 			pollMs = TOKEN_PROPAGATION_POLL_MS;
 		} else {

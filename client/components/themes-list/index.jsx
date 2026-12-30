@@ -3,7 +3,6 @@ import { Button } from '@automattic/components';
 import { times, isEmpty } from '@automattic/js-utils';
 import { Icon, brush, cloudUpload } from '@wordpress/icons';
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { connect, useSelector } from 'react-redux';
 import InfiniteScroll from 'calypso/components/infinite-scroll';
@@ -234,35 +233,6 @@ export const ThemesList = ( {
 			<InfiniteScroll nextPageMethod={ fetchNextPage } />
 		</div>
 	);
-};
-
-ThemesList.propTypes = {
-	themes: PropTypes.array.isRequired,
-	loading: PropTypes.bool.isRequired,
-	recordTracksEvent: PropTypes.func.isRequired,
-	fetchNextPage: PropTypes.func.isRequired,
-	getButtonOptions: PropTypes.func,
-	getScreenshotUrl: PropTypes.func,
-	onScreenshotClick: PropTypes.func.isRequired,
-	onMoreButtonClick: PropTypes.func,
-	onMoreButtonItemClick: PropTypes.func,
-	getActionLabel: PropTypes.func,
-	isActive: PropTypes.func,
-	getPrice: PropTypes.func,
-	isInstalling: PropTypes.func,
-	isLivePreviewStarted: PropTypes.func,
-	// i18n function provided by localize()
-	translate: PropTypes.func,
-	placeholderCount: PropTypes.number,
-	bookmarkRef: PropTypes.oneOfType( [
-		PropTypes.func,
-		PropTypes.shape( { current: PropTypes.any } ),
-	] ),
-	siteId: PropTypes.number,
-	searchTerm: PropTypes.string,
-	tier: PropTypes.string,
-	upsellCardDisplayed: PropTypes.func,
-	children: PropTypes.node,
 };
 
 export function ThemeBlock( props ) {

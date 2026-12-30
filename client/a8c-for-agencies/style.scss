@@ -245,8 +245,10 @@
 	}
 
 	.components-form-toggle.is-checked {
+		/* stylelint-disable plugin-wpds/no-setting-wpds-custom-properties -- TODO: Migrate away from overriding design system tokens. */
 		--wpds-color-background-interactive-brand-strong: var(--color-primary-50);
 		--wpds-color-stroke-interactive-brand: var(--color-primary-50);
+		/* stylelint-enable plugin-wpds/no-setting-wpds-custom-properties */
 	}
 
 	.components-checkbox-control__input {
@@ -589,7 +591,9 @@ html {
 
 		// DataViews insets rows with a leading cell sized by this token, which also sets its scroll fade's ramp.
 		&::before {
+			/* stylelint-disable plugin-wpds/no-setting-wpds-custom-properties -- TODO: Migrate away from overriding design system tokens. */
 			--wpds-dimension-padding-2xl: 16px;
+			/* stylelint-enable plugin-wpds/no-setting-wpds-custom-properties */
 		}
 	}
 
@@ -666,12 +670,16 @@ html {
 	.redesigned-a8c-table .dataviews-view-table:not(.has-actions) tr::after {
 		width: 16px;
 		min-width: 16px;
+		/* stylelint-disable plugin-wpds/no-setting-wpds-custom-properties -- TODO: Migrate away from overriding design system tokens. */
 		--wpds-dimension-padding-2xl: 16px;
+		/* stylelint-enable plugin-wpds/no-setting-wpds-custom-properties */
 
 		@include breakpoint-deprecated(">660px") {
 			width: 64px;
 			min-width: 64px;
+			/* stylelint-disable plugin-wpds/no-setting-wpds-custom-properties -- TODO: Migrate away from overriding design system tokens. */
 			--wpds-dimension-padding-2xl: 24px;
+			/* stylelint-enable plugin-wpds/no-setting-wpds-custom-properties */
 		}
 	}
 

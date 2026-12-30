@@ -1,11 +1,12 @@
 import { localizeUrl } from '@automattic/i18n-utils';
-import { Button, Modal, __experimentalText as Text } from '@wordpress/components';
+import { Button, Modal } from '@wordpress/components';
 import { __, isRTL } from '@wordpress/i18n';
 import { chevronLeft, chevronRight, help } from '@wordpress/icons';
 import { Stack } from '@wordpress/ui';
 import ActionList from '../../../../components/action-list';
 import { ButtonStack } from '../../../../components/button-stack';
 import RouterLinkButton from '../../../../components/router-link-button';
+import { Text } from '../../../../components/text';
 import { wpcomLink } from '../../../../utils/link';
 
 interface AlternativeOption {

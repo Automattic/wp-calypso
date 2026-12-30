@@ -27,6 +27,7 @@ const UserPosts = ( { user }: UserPostsProps ): JSX.Element => {
 				/>
 			) }
 			<Stream
+				isMain={ false }
 				streamKey={ `user:${ user.ID }` }
 				className="user-profile-posts no-padding"
 				listName={ translate( 'User Posts' ) }

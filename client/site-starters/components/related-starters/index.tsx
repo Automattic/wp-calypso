@@ -39,9 +39,9 @@ export function RelatedStarters( { category, excludeSlug }: RelatedStartersProps
 				</div>
 
 				<ul className="site-starters-related__grid">
-					{ starters.map( ( starter ) => (
+					{ starters.map( ( starter, index ) => (
 						<li key={ starter.slug }>
-							<StarterCard starter={ starter } />
+							<StarterCard starter={ starter } source="related" position={ index + 1 } />
 						</li>
 					) ) }
 				</ul>

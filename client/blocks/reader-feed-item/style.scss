@@ -4,7 +4,7 @@
 @import "calypso/landing/subscriptions/components/site-subscriptions-list/styles/placeholders";
 
 .reader-feed-item {
-	border-block-end: 1px solid $studio-gray-5;
+	border-block-end: 1px solid var( --color-border-subtle );
 	padding-top: 20px;
 	padding-bottom: 20px;
 	list-style-type: none;
@@ -15,7 +15,7 @@
 	}
 
 	&:first-child {
-		border-block-start: 1px solid $studio-gray-5;
+		border-block-start: 1px solid var( --color-border-subtle );
 	}
 
 	@include breakpoint-deprecated( "<660px" ) {

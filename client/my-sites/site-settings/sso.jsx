@@ -2,7 +2,6 @@ import { Card } from '@automattic/components';
 import { localizeUrl, useLocale } from '@automattic/i18n-utils';
 import { ToggleControl } from '@wordpress/components';
 import { useTranslate } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { useState } from 'react';
 import ReactDOM from 'react-dom';
 import { connect } from 'react-redux';
@@ -106,14 +105,6 @@ const Sso = ( {
 				) }
 		</div>
 	);
-};
-
-Sso.propTypes = {
-	isAtomic: PropTypes.bool,
-	handleAutosavingToggle: PropTypes.func.isRequired,
-	isSavingSettings: PropTypes.bool,
-	isRequestingSettings: PropTypes.bool,
-	fields: PropTypes.object,
 };
 
 export default connect( ( state ) => {

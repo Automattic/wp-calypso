@@ -4,7 +4,6 @@ import { ComponentSwapper } from '@automattic/components';
 import { TabPanel } from '@wordpress/components';
 import clsx from 'clsx';
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { Component } from 'react';
 import { connect } from 'react-redux';
 import QueryJetpackModules from 'calypso/components/data/query-jetpack-modules';
@@ -20,7 +19,7 @@ import siteHasFeature from 'calypso/state/selectors/site-has-feature';
 import { getSiteOption, isSimpleSite } from 'calypso/state/sites/selectors';
 import getSiteAdminUrl from 'calypso/state/sites/selectors/get-site-admin-url';
 import { requestModuleToggles } from 'calypso/state/stats/module-toggles/actions';
-import { navItems as allNavItems, intervals as intervalConstants } from './constants';
+import { navItems as allNavItems } from './constants';
 import Intervals from './intervals';
 
 import './style.scss';
@@ -123,23 +122,6 @@ const TabNav = ( { tabs, selectedTabName } ) => {
 };
 
 class StatsNavigation extends Component {
-	static propTypes = {
-		interval: PropTypes.oneOf( intervalConstants.map( ( i ) => i.value ) ),
-		isGoogleMyBusinessLocationConnected: PropTypes.bool.isRequired,
-		isStore: PropTypes.bool,
-		isWordAds: PropTypes.bool,
-		isSubscriptionsModuleActive: PropTypes.bool,
-		isSimple: PropTypes.bool,
-		isSiteJetpackNotAtomic: PropTypes.bool,
-		hasVideoPress: PropTypes.bool,
-		selectedItem: PropTypes.oneOf( Object.keys( allNavItems ) ).isRequired,
-		siteId: PropTypes.number,
-		slug: PropTypes.string,
-		isLegacy: PropTypes.bool,
-		adminUrl: PropTypes.string,
-		showLock: PropTypes.bool,
-	};
-
 	isValidItem = ( item ) => {
 		const {
 			isGoogleMyBusinessLocationConnected,

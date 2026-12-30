@@ -3,7 +3,6 @@ import {
 	WPCOM_FEATURES_SCAN_SELF_SERVE,
 } from '@automattic/calypso-products';
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { connect } from 'react-redux';
 import DocumentHead from 'calypso/components/data/document-head';
 import QueryRewindState from 'calypso/components/data/query-rewind-state';
@@ -60,15 +59,6 @@ export const SiteSettingsSecurity = ( {
 			<FormSecurity />
 		</Main>
 	);
-};
-
-SiteSettingsSecurity.propTypes = {
-	site: PropTypes.object,
-	siteId: PropTypes.number,
-	hasScan: PropTypes.bool,
-	hasActiveRewind: PropTypes.bool,
-	shouldDisplayBanner: PropTypes.bool,
-	hasSecuritySettings: PropTypes.bool,
 };
 
 export default connect( ( state ) => {

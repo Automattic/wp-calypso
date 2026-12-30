@@ -2,24 +2,12 @@ import { Card } from '@automattic/components';
 import { times } from '@automattic/js-utils';
 import clsx from 'clsx';
 import { useTranslate } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { Children, PureComponent, cloneElement } from 'react';
 import { useSelector } from 'react-redux';
 import { getSelectedSiteId } from 'calypso/state/ui/selectors';
 import TaskPlaceholder from './task-placeholder';
 
 class Checklist extends PureComponent {
-	static propTypes = {
-		className: PropTypes.string,
-		isPlaceholder: PropTypes.bool,
-		onExpandTask: PropTypes.func,
-		showChecklistHeader: PropTypes.bool,
-		checklistFooter: PropTypes.node,
-		updateCompletion: PropTypes.func,
-		siteId: PropTypes.number,
-		translate: PropTypes.func,
-	};
-
 	state = {
 		expandedTaskIndex: undefined,
 	};

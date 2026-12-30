@@ -1,15 +1,10 @@
 import { deploymentRunLogsQuery } from '@automattic/api-queries';
 import { useQuery } from '@tanstack/react-query';
-import {
-	Button,
-	__experimentalHeading as Heading,
-	__experimentalText as Text,
-	__experimentalHStack as HStack,
-	Spinner,
-} from '@wordpress/components';
+import { Button, __experimentalHeading as Heading, Spinner } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
 import { Badge, Link, Stack } from '@wordpress/ui';
 import { useLocale } from '../../../../app/locale';
+import { Text } from '../../../../components/text';
 import { formatDate } from '../../../../utils/datetime';
 import { BranchDisplay } from '../branch-display';
 import { DeploymentLogsEntry } from './deployment-logs-entry';
@@ -59,7 +54,7 @@ export function DeploymentLogsModalContent( {
 					{ repositoryName }
 				</Heading>
 
-				<Text size={ 15 } truncate numberOfLines={ 1 } weight={ 500 }>
+				<Text variant="heading-lg" truncate>
 					{ commit_message }
 				</Text>
 
@@ -75,7 +70,7 @@ export function DeploymentLogsModalContent( {
 						style={ { flexShrink: 0 } }
 						href={ `https://github.com/${ deployment.repository_name }/commit/${ commit_sha }` }
 					>
-						<Text as="code" size="small" style={ { color: 'inherit' } }>
+						<Text variant="body-sm" render={ <code /> } style={ { color: 'inherit' } }>
 							{ shortSha }
 						</Text>
 					</Link>
@@ -84,7 +79,7 @@ export function DeploymentLogsModalContent( {
 						<BranchDisplay branchName={ deployment.branch_name } />
 					</div>
 
-					<HStack spacing={ 1.5 } alignment="left" expanded={ false } style={ { flexShrink: 0 } }>
+					<Stack gap="xs" align="center" justify="flex-start" style={ { flexShrink: 0 } }>
 						<img
 							src={ author.avatar_url }
 							alt={ author.name }
@@ -92,10 +87,10 @@ export function DeploymentLogsModalContent( {
 							height={ 16 }
 							style={ { borderRadius: '50%' } }
 						/>
-						<Text size="small" style={ { color: 'var(--dashboard__text-muted-color)' } }>
+						<Text variant="body-sm" style={ { color: 'var(--dashboard__text-muted-color)' } }>
 							{ author.name }
 						</Text>
-					</HStack>
+					</Stack>
 
 					<DeploymentLogsStatus
 						status={ deployment.status }
@@ -146,7 +141,7 @@ export function DeploymentLogsModalContent( {
 									) ) }
 								</Stack>
 							</div>
-							<Text align="right">
+							<Text className="deployment-logs-modal__created-on">
 								{ formatDate( new Date( deployment.created_on ), locale, {
 									dateStyle: 'medium',
 									timeStyle: 'long',
@@ -155,7 +150,7 @@ export function DeploymentLogsModalContent( {
 						</Stack>
 					) }
 
-				<HStack alignment="right" spacing={ 5 }>
+				<Stack gap="lg" align="center" justify="flex-end">
 					{ deployment.metadata.workflow_run_id && (
 						<Link
 							openInNewTab
@@ -167,7 +162,7 @@ export function DeploymentLogsModalContent( {
 					<Button variant="primary" onClick={ onRequestClose }>
 						{ __( 'Close' ) }
 					</Button>
-				</HStack>
+				</Stack>
 			</Stack>
 		</Stack>
 	);

@@ -9,7 +9,6 @@ import { Notice } from '@wordpress/components';
 import clsx from 'clsx';
 import isEqual from 'fast-deep-equal/es6';
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { Component, createElement } from 'react';
 import { connect } from 'react-redux';
 import QueryDomainCountries from 'calypso/components/data/query-countries/domains';
@@ -40,42 +39,6 @@ import './style.scss';
 const noop = () => {};
 
 export class ContactDetailsFormFields extends Component {
-	static propTypes = {
-		eventFormName: PropTypes.string,
-		contactDetails: PropTypes.shape(
-			Object.assign(
-				{},
-				...CONTACT_DETAILS_FORM_FIELDS.map( ( field ) => ( { [ field ]: PropTypes.string } ) )
-			)
-		).isRequired,
-		contactDetailsErrors: PropTypes.shape(
-			Object.assign(
-				{},
-				...CONTACT_DETAILS_FORM_FIELDS.map( ( field ) => ( { [ field ]: PropTypes.string } ) )
-			)
-		),
-		countriesList: PropTypes.array.isRequired,
-		needsFax: PropTypes.bool,
-		getIsFieldDisabled: PropTypes.func,
-		onContactDetailsChange: PropTypes.func,
-		onSubmit: PropTypes.func,
-		onValidate: PropTypes.func,
-		onSanitize: PropTypes.func,
-		labelTexts: PropTypes.object,
-		onCancel: PropTypes.func,
-		disableSubmitButton: PropTypes.bool,
-		className: PropTypes.string,
-		userCountryCode: PropTypes.string,
-		needsOnlyGoogleAppsDetails: PropTypes.bool,
-		needsAlternateEmailForGSuite: PropTypes.bool,
-		hasCountryStates: PropTypes.bool,
-		shouldForceRenderOnPropChange: PropTypes.bool,
-		updateWpcomEmailCheckboxDisabled: PropTypes.bool,
-		onUpdateWpcomEmailCheckboxChange: PropTypes.func,
-		updateWpcomEmailCheckboxHidden: PropTypes.bool,
-		ignoreCountryOnDisableSubmit: PropTypes.bool,
-	};
-
 	static defaultProps = {
 		eventFormName: 'Domain contact details form',
 		contactDetails: Object.assign(

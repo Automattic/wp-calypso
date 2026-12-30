@@ -12,7 +12,7 @@ The plugin slug arrives in the URL as part of the `plugins` query parameter (com
 
 1. **Composite logo** — the header logo shown on the authorize, login, and signup pages
 2. **Subtitle scenario** — one of the pre-composed subtitle strings per surface (auth, login, signup)
-3. **Feature cards** — up to 3 brand-keyed cards in the "what you'll get" section, plus the migration hero when applicable
+3. **Feature cards** — up to 3 brand-keyed cards in the "what you'll get" list, plus migration's card when applicable
 4. **Secondary connection copy** — simplified content for users connecting after the site owner
 
 ```
@@ -27,7 +27,7 @@ families.ts ── getFamilyFromSlug() ──► Family ('migration' | 'a4a' | '
     │   └── copy.ts ──► subtitle strings for auth / login / signup / secondary
     │
     ├── selectors.ts ──► getFeatureSelection() ──► card keys
-    │   └── family-features.ts ──► card title + bullets (first connection & secondary)
+    │   └── family-features.ts ──► card title + description (first connection & secondary)
     │       └── feature-cards.tsx ──► assembled cards with logos
     │
     └── plugin-registry.ts ──► getLogoForFamilies() ──► composite header logo
@@ -44,9 +44,8 @@ login. Pass `connectorPlugins`, never the raw `plugins`, to the helpers here, so
 other entry points never show migration content even when the plugin is active.
 
 Migration alone uses a WordPress header; mixed-plugin connections use the existing
-dynamic connector logo. Its hero card is followed by one bullet per supporting
-family and does not consume one of the three supporting-card
-slots, so A4A, Woo, and Jetpack can all remain visible. The plugin list sent to
+dynamic connector logo. Its card comes first and doesn't take one of the three
+supporting-card slots, so A4A, Woo, and Jetpack can all remain visible. The plugin list sent to
 authorization and the return URL are unchanged. Legacy hyphenated migration
 entries retain their existing routing.
 
@@ -112,31 +111,25 @@ Add a `case` to `getFeatureCardData()`:
 case 'your-plugin-slug':
     return {
         title: __( 'Your Plugin Name' ),
-        bullets: [
-            __( 'First key benefit, written so it reads in isolation and in audience-neutral voice.' ),
-            __( 'Second key benefit.' ),
-            __( 'Third key benefit.' ),
-        ],
+        description: __( 'First feature, second feature and third feature.' ),
     };
 ```
 
-**`bullets[0]` invariant:** the first bullet must be audience-neutral (no second-person `your`, prefer `the site` / `the store`) and must read sensibly on its own. When A4A is among the active plugins, `getConnectorFeatureCards()` in [`../feature-cards.tsx`](../feature-cards.tsx) slices every supporting card down to just `bullets[0]` so the agency context isn't drowned out by end-user-focused benefits. Bullets 1 and 2 only render when A4A is absent, so they can keep a warmer personal voice if that suits the direct-owner audience.
+**One line, audience-neutral voice.** The description lists the plugin's features in a single line, with no second-person `your` (prefer `the site` / `the store`): the same line is shown to site owners and to agencies connecting through A4A. [`test/family-features.test.ts`](./test/family-features.test.ts) fails on a description that says `your`.
 
 #### c. Add secondary-connection card data (`family-features.ts`)
 
-Add a `case` to `getSecondaryFeatureCardData()`. Secondary bullets describe what an additional admin user gets (narrower than the owner connection):
+Add a `case` to `getSecondaryFeatureCardData()`. The secondary description says what an additional admin user gets (narrower than the owner connection):
 
 ```typescript
 case 'your-plugin-slug':
     return {
         title: __( 'Your Plugin Name' ),
-        bullets: [
-            __( 'What a secondary admin can do with this plugin, in audience-neutral voice.' ),
-        ],
+        description: __( 'What a secondary admin can do with this plugin, in audience-neutral voice.' ),
     };
 ```
 
-**Exactly one bullet, audience-neutral voice, no SSO.** The secondary card row scans uniformly because every card is a single management-voice line — `getSecondaryFeatureCardData` returning more or fewer bullets fails the invariant test in [`test/family-features.test.ts`](./test/family-features.test.ts). Phrasing should read for an agency teammate (`the client's site`) and a site co-owner (`my site`) alike — prefer `this site` / `this store`. Do not list SSO: it is bundled with the full Jetpack plugin only — A4A, Woo, and the individual jetpack-* plugins do not ship it — so mentioning it on any other card would be incorrect, and singling out the generic Jetpack card with an SSO bullet would break the uniform shape.
+**One management-voice line, audience-neutral voice, no SSO.** Phrasing should read for an agency teammate (`the client's site`) and a site co-owner (`my site`) alike — prefer `this site` / `this store`. Do not list SSO: it is bundled with the full Jetpack plugin only — A4A, Woo, and the individual jetpack-* plugins do not ship it — so mentioning it on any other card would be incorrect, and singling out the generic Jetpack card with SSO would break the uniform shape.
 
 #### d. Register the card key in the selector (`selectors.ts`)
 
@@ -149,11 +142,11 @@ case 'your-plugin-slug':
 
 #### e. Add a logo mapping (`feature-cards.tsx`)
 
-Add a `case` to `getLogoForCardKey()`. All Jetpack-family cards share the Jetpack logo; Woo and A4A use their own:
+Add a `case` to `getLogoForCardKey()`. Each card shows its brand's round mark, the same one the header logo uses. All Jetpack-family cards share the Jetpack mark; migration, A4A and Woo use their own:
 
 ```typescript
 case 'your-plugin-slug':
-    return <JetpackLogo full size={ 32 } />;
+    return jetpackMark;
 ```
 
 ### 4. Decide if the plugin needs a dedicated subtitle scenario

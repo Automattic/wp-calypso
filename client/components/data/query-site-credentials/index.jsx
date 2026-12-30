@@ -1,4 +1,3 @@
-import PropTypes from 'prop-types';
 import { useEffect } from 'react';
 import { useDispatch } from 'react-redux';
 import { getCredentials } from 'calypso/state/jetpack/credentials/actions';
@@ -19,5 +18,3 @@ export default function QuerySiteCredentials( { siteId } ) {
 
 	return null;
 }
-
-QuerySiteCredentials.propTypes = { siteId: PropTypes.number };

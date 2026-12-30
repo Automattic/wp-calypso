@@ -1,4 +1,3 @@
-import PropTypes from 'prop-types';
 import { useEffect, useRef } from 'react';
 import { useDispatch, useSelector } from 'react-redux';
 import { useInterval } from 'calypso/lib/interval';
@@ -34,9 +33,5 @@ function QueryDotorgPlugins( { pluginSlugList } ) {
 
 	return null;
 }
-
-QueryDotorgPlugins.propTypes = {
-	pluginSlugList: PropTypes.array.isRequired,
-};
 
 export default QueryDotorgPlugins;

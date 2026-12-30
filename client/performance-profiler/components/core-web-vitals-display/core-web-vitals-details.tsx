@@ -207,7 +207,6 @@ export const CoreWebVitalsDetails: React.FC< CoreWebVitalsDetailsProps > = ( {
 						formatUnit( metricsThresholds[ activeTab ].needsImprovement ),
 					] }
 					height={ 300 }
-					d3Format="%b %d"
 					isMobile={ isMobile }
 				/>
 			</div>

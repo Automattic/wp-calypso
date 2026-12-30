@@ -1,6 +1,5 @@
 import colorStudio from '@automattic/color-studio';
 import clsx from 'clsx';
-import PropTypes from 'prop-types';
 
 /**
  * Module constants
@@ -34,11 +33,6 @@ const JetpackPlusWpComLogo = ( { size = 32, className } ) => {
 			/>
 		</svg>
 	);
-};
-
-JetpackPlusWpComLogo.propTypes = {
-	className: PropTypes.string,
-	size: PropTypes.number,
 };
 
 export default JetpackPlusWpComLogo;

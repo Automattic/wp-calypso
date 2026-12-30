@@ -49,6 +49,8 @@ export class DonationsFormFlow implements BlockFlow {
 		const block = editorCanvas.getByRole( 'document', { name: 'Block: Donations Form' } );
 
 		if ( this.configurationData.currency ) {
+			// Closing the block inserter can push the block and its toolbar out of view.
+			await block.scrollIntoViewIfNeeded();
 			await context.editorPage.clickBlockToolbarButton( { name: 'Change currency' } );
 			await context.editorPage.selectFromToolbarPopover(
 				this.configurationData.currency.toUpperCase()

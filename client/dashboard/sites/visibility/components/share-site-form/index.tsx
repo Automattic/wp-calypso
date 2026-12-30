@@ -5,7 +5,7 @@ import { Stack } from '@wordpress/ui';
 import { Card, CardBody } from '../../../../components/card';
 import ClipboardInputControl from '../../../../components/clipboard-input-control';
 import { SectionHeader } from '../../../../components/section-header';
-import { useSiteIsPreview } from '../../../hooks/use-site-is-preview';
+import { useSiteIsPreview } from '../../../../hooks/use-site-is-preview';
 import SitePreviewLinks from '../site-preview-links';
 import type { Site } from '@automattic/api-core';
 

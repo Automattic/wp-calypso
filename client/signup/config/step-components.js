@@ -13,8 +13,6 @@ const stepNameToModuleName = {
 	'plans-site-selected': 'plans',
 	'plans-site-selected-legacy': 'plans',
 	'plans-affiliate': 'plans',
-	'rewind-were-backing': 'rewind-were-backing',
-	'rewind-form-creds': 'rewind-form-creds',
 	'site-or-domain': 'site-or-domain',
 	'site-picker': 'site-picker',
 	user: 'user',
@@ -77,16 +75,6 @@ const stepModuleLoaders = {
 		import(
 			/* webpackChunkName: "async-load-signup-steps-plans-theme-preselected" */
 			'calypso/signup/steps/plans-theme-preselected'
-		),
-	'rewind-form-creds': () =>
-		import(
-			/* webpackChunkName: "async-load-signup-steps-rewind-form-creds" */
-			'calypso/signup/steps/rewind-form-creds'
-		),
-	'rewind-were-backing': () =>
-		import(
-			/* webpackChunkName: "async-load-signup-steps-rewind-were-backing" */
-			'calypso/signup/steps/rewind-were-backing'
 		),
 	'site-options': () =>
 		import(

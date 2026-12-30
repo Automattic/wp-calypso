@@ -4,7 +4,6 @@
 
 import { Button, FormInputValidation, FormLabel } from '@automattic/components';
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { useEffect } from 'react';
 import FormFieldset from 'calypso/components/forms/form-fieldset';
 import FormPasswordInput from 'calypso/components/forms/form-password-input';
@@ -173,24 +172,6 @@ const ServerCredentialsForm = ( {
 			</FormFieldset>
 		</div>
 	);
-};
-ServerCredentialsForm.propTypes = {
-	allowCancel: PropTypes.bool,
-	allowDelete: PropTypes.bool,
-	onCancel: PropTypes.func,
-	onComplete: PropTypes.func,
-	labels: PropTypes.object,
-	showAdvancedSettings: PropTypes.bool,
-	toggleAdvancedSettings: PropTypes.func,
-	// The following props are provided by the withServerCredentials HOC
-	requirePath: PropTypes.bool,
-	form: PropTypes.object,
-	formErrors: PropTypes.object,
-	formIsSubmitting: PropTypes.bool,
-	formSubmissionStatus: PropTypes.string,
-	handleFieldChange: PropTypes.func,
-	handleSubmit: PropTypes.func,
-	handleDelete: PropTypes.func,
 };
 
 export default withServerCredentialsForm( localize( ServerCredentialsForm ) );

@@ -1,7 +1,7 @@
-import { __experimentalText as Text } from '@wordpress/components';
 import { __, sprintf } from '@wordpress/i18n';
 import { Stack } from '@wordpress/ui';
 import { useIntlLocale } from '../../../../app/locale';
+import { Text } from '../../../../components/text';
 import { formatStorage } from '../../utils';
 import './storage-capacity-stat.scss';
 
@@ -62,8 +62,8 @@ export function StorageCapacityStat( {
 			</div>
 			<Stack gap="sm" align="center" justify="flex-start">
 				<Text
-					variant="muted"
-					size={ 12 }
+					variant="body-sm"
+					tone="muted"
 					className="dashboard-storage-capacity-stat__legend-item dashboard-storage-capacity-stat__legend-item--current"
 				>
 					{ sprintf(
@@ -73,8 +73,8 @@ export function StorageCapacityStat( {
 					) }
 				</Text>
 				<Text
-					variant="muted"
-					size={ 12 }
+					variant="body-sm"
+					tone="muted"
 					className="dashboard-storage-capacity-stat__legend-item dashboard-storage-capacity-stat__legend-item--addon"
 				>
 					{ sprintf(

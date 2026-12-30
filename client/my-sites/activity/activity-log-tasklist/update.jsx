@@ -1,6 +1,5 @@
 import { Card } from '@automattic/components';
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { Component } from 'react';
 import PopoverMenuItem from 'calypso/components/popover-menu/item';
 import SplitButton from 'calypso/components/split-button';
@@ -8,27 +7,6 @@ import { decodeEntities } from 'calypso/lib/formatting';
 import ActivityIcon from '../activity-log-item/activity-icon';
 
 class ActivityLogTaskUpdate extends Component {
-	static propTypes = {
-		toUpdate: PropTypes.object.isRequired,
-		disable: PropTypes.bool,
-		name: PropTypes.string,
-		slug: PropTypes.string,
-		version: PropTypes.string,
-		type: PropTypes.string,
-
-		linked: PropTypes.bool,
-		goToPage: PropTypes.func,
-		enqueueTheme: PropTypes.func,
-		dismissTheme: PropTypes.func,
-
-		// Plugin specific
-		enqueue: PropTypes.func,
-		dismiss: PropTypes.func,
-
-		// Localize
-		translate: PropTypes.func.isRequired,
-	};
-
 	handleEnqueue = () => this.props.enqueue( this.props.toUpdate );
 	handleDismiss = () => this.props.dismiss( this.props.toUpdate );
 	handleNameClick = () => this.props.goToPage( this.props.slug, this.props.type );

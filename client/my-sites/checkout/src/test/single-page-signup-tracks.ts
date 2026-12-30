@@ -21,6 +21,7 @@ vi.mock( '@automattic/calypso-analytics', () => ( {
 vi.mock( '@automattic/viewport', () => ( { resolveDeviceTypeByViewPort: () => 'desktop' } ) );
 
 const receipt = {
+	id: 987,
 	checkout_type: 'unified',
 	items: [
 		{ is_plan: true, site_id: 123, wpcom_product_slug: 'value_bundle-3y' },
@@ -31,6 +32,45 @@ const receipt = {
 beforeEach( () => {
 	vi.clearAllMocks();
 	window.sessionStorage.clear();
+} );
+
+it.each( [ true, false ] )( 'records domain signup for a new account: %s', ( isNewUser ) => {
+	const domainReceipt = {
+		...receipt,
+		checkout_type: 'domain-only',
+		items: receipt.items.slice( 1 ),
+	};
+	rememberSignupPurchase( { isNewUser, isDomainSignup: true } );
+	recordSignupComplete( domainReceipt );
+	recordSignupComplete( domainReceipt );
+	expect( recordTracksEvent ).toHaveBeenCalledTimes( 1 );
+	expect( recordTracksEvent ).toHaveBeenCalledWith(
+		'calypso_signup_complete',
+		expect.objectContaining( {
+			flow: 'single-page-signup-domains',
+			checkout_variant: 'single_page_signup_domains',
+			receipt_id: 987,
+			is_new_user: isNewUser,
+			is_new_site: false,
+			domain_count: 1,
+		} )
+	);
+} );
+
+it( 'identifies a domain signup account once across retries', () => {
+	const account = {
+		userId: 43,
+		username: 'domainbuyer',
+		email: 'b@example.com',
+		isDomainSignup: true,
+	};
+	recordSignupRegistration( account );
+	recordSignupRegistration( account );
+	expect( identifyUser ).toHaveBeenCalledTimes( 1 );
+	expect( recordTracksEvent ).toHaveBeenCalledWith(
+		'calypso_user_registration_complete',
+		expect.objectContaining( { flow: 'single-page-signup-domains' } )
+	);
 } );
 
 it( 'identifies the new user and records the registration once', () => {
@@ -62,6 +102,8 @@ it( 'records a new account’s completed signup once, with the plan, domain and 
 			'calypso_signup_complete',
 			expect.objectContaining( {
 				flow: 'single-page-signup',
+				checkout_variant: 'single_page_signup',
+				receipt_id: 987,
 				blog_id: 123,
 				is_new_user: true,
 				plan_product_slug: 'value_bundle-3y',

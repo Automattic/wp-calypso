@@ -1,6 +1,5 @@
 import clsx from 'clsx';
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { Component } from 'react';
 import AutoDirection from 'calypso/components/auto-direction';
 import { sanitizeCommentHtml } from './sanitize-comment-html';
@@ -8,12 +7,6 @@ import { sanitizeCommentHtml } from './sanitize-comment-html';
 import './post-comment-content.scss';
 
 class PostCommentContent extends Component {
-	static propTypes = {
-		content: PropTypes.string.isRequired,
-		isPlaceholder: PropTypes.bool,
-		className: PropTypes.string,
-	};
-
 	// Cached so markup is only sanitized again when it changes, and embeds don't reload on every render.
 	getInnerHtml( content ) {
 		if ( this.innerHtmlContent !== content ) {

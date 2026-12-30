@@ -2,13 +2,14 @@ import { Card, FormInputValidation, FormLabel } from '@automattic/components';
 import { localizeUrl } from '@automattic/i18n-utils';
 import { Button } from '@wordpress/components';
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { Component } from 'react';
 import { connect } from 'react-redux';
 import ActionPanelLink from 'calypso/components/action-panel/link';
 import FormFieldset from 'calypso/components/forms/form-fieldset';
 import FormVerificationCodeInput from 'calypso/components/forms/form-verification-code-input';
+import { recordMcpOAuthStep } from 'calypso/lib/login/mcp-oauth-step';
 import { isWebAuthnSupported } from 'calypso/lib/webauthn';
+import { getMcpOAuthLoginAttempt } from 'calypso/login/mcp-oauth-context';
 import { recordTracksEventWithClientId as recordTracksEvent } from 'calypso/state/analytics/actions';
 import {
 	formUpdate,
@@ -20,6 +21,7 @@ import {
 	getTwoFactorAuthRequestError,
 	isTwoFactorEnhancedSecurityEnabled,
 } from 'calypso/state/login/selectors';
+import getCurrentQueryArguments from 'calypso/state/selectors/get-current-query-arguments';
 import { getTwoFactorHelpText } from './get-two-factor-help-text';
 import { getVerificationCodeErrorMessage } from './get-verification-code-error-message';
 import TwoFactorActions from './two-factor-actions';
@@ -27,27 +29,15 @@ import TwoFactorActions from './two-factor-actions';
 import './verification-code-form.scss';
 
 class VerificationCodeForm extends Component {
-	static propTypes = {
-		formUpdate: PropTypes.func.isRequired,
-		isEnhancedSecurityEnabled: PropTypes.bool,
-		isGravPoweredClient: PropTypes.bool,
-		loginUserWithTwoFactorVerificationCode: PropTypes.func.isRequired,
-		onSuccess: PropTypes.func.isRequired,
-		recordTracksEvent: PropTypes.func.isRequired,
-		sendSmsCode: PropTypes.func.isRequired,
-		switchTwoFactorAuthType: PropTypes.func.isRequired,
-		translate: PropTypes.func.isRequired,
-		twoFactorAuthRequestError: PropTypes.object,
-		twoFactorAuthType: PropTypes.string.isRequired,
-		verificationCodeInputPlaceholder: PropTypes.string,
-	};
-
 	state = {
 		twoStepCode: '',
 		isDisabled: true,
 	};
 
+	isActive = false;
+
 	componentDidMount() {
+		this.isActive = true;
 		// eslint-disable-next-line react/no-did-mount-set-state
 		this.setState( { isDisabled: false }, () => {
 			this.input.focus();
@@ -65,6 +55,10 @@ class VerificationCodeForm extends Component {
 		}
 	}
 
+	componentWillUnmount() {
+		this.isActive = false;
+	}
+
 	onChangeField = ( event ) => {
 		const { name, value = '' } = event.target;
 
@@ -72,6 +66,16 @@ class VerificationCodeForm extends Component {
 
 		this.setState( { [ name ]: value } );
 	};
+
+	// Keep the login and path that this check started with. A late answer must not label a newer one.
+	captureStep( attempt ) {
+		const { currentQuery, mcpOAuthPath: path } = this.props;
+		return ( event ) => {
+			if ( this.isActive && currentQuery === this.props.currentQuery ) {
+				recordMcpOAuthStep( attempt, { step: 'two_factor', method: 'other', path, ...event } );
+			}
+		};
+	}
 
 	onSubmitForm = ( event ) => {
 		event.preventDefault();
@@ -81,6 +85,9 @@ class VerificationCodeForm extends Component {
 		const twoFactorAuthType = twoFactorEmailNonce ? 'email' : _twoFactorAuthType;
 
 		this.props.recordTracksEvent( 'calypso_login_two_factor_verification_code_submit' );
+		const attempt = getMcpOAuthLoginAttempt( this.props.currentQuery );
+		const recordStep = this.captureStep( attempt );
+		recordStep( { result: 'started', entry: 'manual' } );
 
 		this.setState( { isDisabled: true } );
 
@@ -89,7 +96,7 @@ class VerificationCodeForm extends Component {
 			.then( () => {
 				this.props.recordTracksEvent( 'calypso_login_two_factor_verification_code_success' );
 
-				onSuccess();
+				onSuccess( attempt );
 			} )
 			.catch( ( error ) => {
 				// The two-step endpoint sends no fresh nonce with this error, so another
@@ -102,6 +109,13 @@ class VerificationCodeForm extends Component {
 				this.props.recordTracksEvent( 'calypso_login_two_factor_verification_code_failure', {
 					error_code: error.code,
 					error_message: error.message,
+				} );
+				// Without an answer or a live session, the server did not judge the code.
+				const isRejected =
+					error.code && ! [ 'network_error', 'invalid_two_step_nonce' ].includes( error.code );
+				recordStep( {
+					result: 'failure',
+					reason: isRejected ? 'verification_failed' : 'other',
 				} );
 			} );
 	};
@@ -225,6 +239,7 @@ class VerificationCodeForm extends Component {
 
 export default connect(
 	( state ) => ( {
+		currentQuery: getCurrentQueryArguments( state ),
 		isEnhancedSecurityEnabled: isTwoFactorEnhancedSecurityEnabled( state ),
 		twoFactorAuthRequestError: getTwoFactorAuthRequestError( state ),
 		twoFactorEmailNonce: getTwoFactorAuthNonce( state, 'email' ),

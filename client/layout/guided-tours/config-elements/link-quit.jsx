@@ -1,19 +1,11 @@
 import { Button } from '@automattic/components';
 import clsx from 'clsx';
 import { translate } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { Component } from 'react';
 import { TourContext } from '../context';
 
 export default class LinkQuit extends Component {
 	static displayName = 'LinkQuit';
-
-	static propTypes = {
-		primary: PropTypes.bool,
-		subtle: PropTypes.bool,
-		href: PropTypes.string,
-		target: PropTypes.string,
-	};
 
 	static contextType = TourContext;
 

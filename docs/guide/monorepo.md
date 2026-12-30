@@ -111,19 +111,19 @@ failing to do so, will make your package work correctly in the dev build but tre
 	"bugs": {
 		"url": "https://github.com/Automattic/wp-calypso/issues"
 	},
-	"files": [ "dist", "src" ],
+	"files": [ "dist", "src", "!**/*.tsbuildinfo" ],
 	"scripts": {
 		"clean": "npx rimraf dist",
 		"prepublish": "yarn run clean",
-		"prepare": "transpile"
+		"prepare": "tsc --build ./tsconfig.json ./tsconfig-cjs.json"
 	}
 }
 ```
 
 If your package requires compilation, the `package.json` `build` script should compile the package:
 
-- If it contains code that needs to be transpiled, use `transpile` (from `@automattic/calypso-build`) which will automatically compile code in `src/` to `dist/cjs` (CommonJS) and `dist/esm` (ECMAScript Modules) by running `babel` over any source files it finds. Also, make sure to add `@automattic/calypso-build` in `devDependencies`.
-- If it contains [assets](https://github.com/Automattic/wp-calypso/blob/d709f0e79ba29f2feb35690d275087179b18f632/packages/calypso-build/bin/copy-assets.js#L17-L25) (eg `.scss`) then after `transpile` append `&& copy-assets` ie `"build": "transpile && copy-assets"`.
+- If it contains code that needs to be compiled, use `tsc --build ./tsconfig.json ./tsconfig-cjs.json`, which compiles `src/` to `dist/esm` (ECMAScript Modules) and `dist/cjs` (CommonJS). Copy both config files from a similar package: `packages/viewport` for TypeScript, `packages/popup-monitor` for JavaScript. Also, add `@automattic/calypso-typescript-config`, `@typescript/native` and `typescript` to `devDependencies`. TypeScript packages also need `tslib` in `dependencies` if their compiled files import it.
+- If it contains [assets](https://github.com/Automattic/wp-calypso/blob/d709f0e79ba29f2feb35690d275087179b18f632/packages/calypso-build/bin/copy-assets.js#L17-L25) (eg `.scss`) then append `&& copy-assets` to the `build` script and add `@automattic/calypso-build` to `devDependencies`.
 
 `package.json` is linted using ESLint. Run `yarn eslint packages/*/package.json apps/*/package.json` to validate them.
 

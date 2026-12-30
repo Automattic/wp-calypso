@@ -10,6 +10,7 @@ import { useEffect, useState } from 'react';
 import { convertPlatformName } from 'calypso/blocks/import/util';
 import DocumentHead from 'calypso/components/data/document-head';
 import { useAnalyzeUrlQuery } from 'calypso/data/site-profiler/use-analyze-url-query';
+import { getMoveKind } from 'calypso/landing/stepper/declarative-flow/migration/move-kind';
 import {
 	canUseStaticSiteImport,
 	STATIC_IMPORT_ISSUES,
@@ -18,15 +19,26 @@ import { useQuery } from 'calypso/landing/stepper/hooks/use-query';
 import { isSiteAddress } from 'calypso/landing/stepper/utils/site-address';
 import { getImporterByKey } from 'calypso/lib/importer/importer-config';
 import { addSchemeIfMissing } from 'calypso/lib/url';
-import { isSourceUnreachable } from '../site-migration-identify/is-source-unreachable';
+import { getSourceProblem } from '../site-migration-identify/get-source-problem';
 import { SiteMigrationConfirm, type MigrationSource, type PlatformInfo } from './confirm';
 import { formatSourceAddress } from './format-source-address';
+import { PLATFORM_NAMES } from './platform-names';
 import type { Step as StepType } from '../../types';
 import type { ImporterPlatform } from 'calypso/lib/importer/types';
 
 import './style.scss';
 
 export type CopySiteEligibility = 'eligible' | 'ineligible' | 'loading';
+
+type SourceAction =
+	| 'continue'
+	| 'select-existing-site'
+	| 'migrate-wordpress'
+	| 'rebuild'
+	| 'copy-site'
+	| 'transfer-domain'
+	| 'get-access'
+	| 'use-as-destination';
 
 /**
  * A platform's name and importer icon. No name when we'd only have "Unknown" to show.
@@ -36,7 +48,7 @@ const describePlatform = ( platform?: ImporterPlatform | null ): PlatformInfo =>
 		return {};
 	}
 	const importer = getImporterByKey( `importer-type-${ platform }` );
-	const name = importer?.title ?? convertPlatformName( platform );
+	const name = importer?.title ?? PLATFORM_NAMES[ platform ] ?? convertPlatformName( platform );
 	return { name: name !== 'Unknown' ? name : undefined, icon: importer?.icon };
 };
 
@@ -54,20 +66,13 @@ const SiteMigrationCheck: StepType< {
 		copySiteEligibility?: CopySiteEligibility;
 		canUseAsDestination?: boolean;
 		canPickDestination?: boolean;
-		isWPcomSource?: boolean;
 	};
 	submits:
 		| { action: 'back' }
 		/** Arriving with only an address, the address step looks the source up. */
 		| { action: 'identify'; from: string }
 		| {
-				action:
-					| 'continue'
-					| 'select-existing-site'
-					| 'copy-site'
-					| 'transfer-domain'
-					| 'get-access'
-					| 'use-as-destination';
+				action: SourceAction;
 				from: string;
 				platform: ImporterPlatform;
 				host?: string;
@@ -84,58 +89,76 @@ const SiteMigrationCheck: StepType< {
 	copySiteEligibility = 'ineligible',
 	canUseAsDestination = false,
 	canPickDestination = true,
-	isWPcomSource: showChoices = false,
 } ) => {
 	const translate = useTranslate();
 	const { setShowHelpCenter } = useDispatch( HELP_CENTER_STORE );
 	const [ isSubmitting, setIsSubmitting ] = useState( false );
 	const query = useQuery();
+	const kind = getMoveKind( query );
+	const isImport = kind === 'import';
+	const showChoices = kind === 'wpcom';
 	// Links can carry a bare domain (`from=example.com`), which the address step and SSI accept too.
 	const rawFrom = query.get( 'from' )?.trim();
-	const from = rawFrom ? addSchemeIfMissing( rawFrom, 'https' ) : '';
+	// An importer takes an export file, or asks for the address itself.
+	const from = rawFrom && ! isImport ? addSchemeIfMissing( rawFrom, 'https' ) : '';
 	const host = query.get( 'host' ) || undefined;
 	const platform = query.get( 'platform' ) as ImporterPlatform | null;
 	const { protocol, hostname } = getUrlParts( from );
 	const hasAddress = !! hostname && ( protocol === 'http:' || protocol === 'https:' );
-	const isStaticSource = hasAddress && canUseStaticSiteImport( platform, from );
+	const manualPlatform = query.get( 'manualPlatform' );
+	const isStaticSource = kind === 'static';
 	const needsLookup = hasAddress && ! platform;
-	const hasSource = hasAddress && ( platform === 'wordpress' || isStaticSource );
-	const hasDestination = ! showChoices && ( !! destinationSiteSlug || !! destinationFailed );
+	const hasSource = isImport || ( hasAddress && !! kind );
+	const hasDestination = !! destinationSiteSlug || !! destinationFailed;
 	const isSameSite = hasDestination && isSiteAddress( from, destinationSiteUrls );
-	// The address step lets a source picked as WordPress through whatever the analyzer found, so
-	// say so here. Detected WordPress sources have already passed these checks.
-	const isManualWordPress = query.get( 'manualPlatform' ) === 'wordpress';
+	// The address step lets a source through whatever the analyzer found when the customer chose how
+	// to move it, so say so here. Detected sources have already passed these checks.
+	const isManual = !! kind && manualPlatform === kind;
+	const isManualWordPress = isManual && kind === 'wordpress';
+	const isManualStatic = isManual && isStaticSource;
 	const {
 		data: sourceInfo,
 		error: sourceError,
 		isLoading: isCheckingSource,
 	} = useAnalyzeUrlQuery(
 		from,
-		hasSource && ! showChoices && isManualWordPress,
+		hasSource && isManual,
 		// Seeded by the address step, and only read on arrival, so it doesn't go stale on a remount.
 		Infinity
 	);
-	const source: MigrationSource = isStaticSource
-		? { kind: 'static', platform: describePlatform( platform ) }
-		: { kind: 'wordpress', platform: describePlatform( 'wordpress' ) };
+	const source: MigrationSource = {
+		kind: kind ?? 'wordpress',
+		platform: describePlatform( platform ),
+	};
 	// The flow sends a static source back here when its import couldn't start.
 	const importIssue = STATIC_IMPORT_ISSUES.find(
 		( issue ) => issue === query.get( 'importIssue' )
 	);
 	if ( isStaticSource && importIssue ) {
 		source.issue = { type: importIssue };
+	} else if ( isManualStatic && sourceInfo?.platform === 'wordpress' ) {
+		source.issue = { type: 'is-wordpress' };
 	}
 	if ( isManualWordPress && ( sourceInfo || sourceError ) ) {
-		if ( isSourceUnreachable( sourceInfo, sourceError ) ) {
-			source.issue = { type: 'unreachable' };
+		if ( getSourceProblem( sourceInfo, sourceError ) === 'blocked' ) {
+			source.issue = { type: 'blocked' };
 		} else if ( sourceInfo?.platform !== 'wordpress' ) {
 			source.issue = { type: 'unconfirmed', detected: describePlatform( sourceInfo?.platform ) };
 		}
 	}
-	// A paid destination is set up on Continue, then the flow leaves for the dashboard.
-	const configuresOnContinue = ! isStaticSource && hasDestination && ! needsUpgrade && ! isSameSite;
+	// What a source picked as WordPress would be copied as instead, when it can be.
+	const detectedPlatform = sourceInfo?.platform ?? 'unknown';
+	const canRebuild =
+		source.issue?.type === 'unconfirmed' &&
+		!! sourceInfo?.static_site_importable &&
+		canUseStaticSiteImport( detectedPlatform, from, 'static' );
+	// A destination that needs no plan goes straight to setting up, so it's submitted once.
+	const configuresOnContinue =
+		kind === 'wordpress' && hasDestination && ! needsUpgrade && ! isSameSite;
 
 	const returnToAddress = () => navigation.submit?.( { action: 'back' } );
+	const submitSource = ( action: SourceAction, sourcePlatform = platform ?? 'wordpress' ) =>
+		navigation.submit?.( { action, from, platform: sourcePlatform, host } );
 
 	useEffect( () => {
 		if ( needsLookup ) {
@@ -169,30 +192,20 @@ const SiteMigrationCheck: StepType< {
 				destinationSiteUrl={ destinationSiteUrl }
 				destinationFailed={ destinationFailed }
 				isSameSite={ isSameSite }
-				// Back is enough, unless there's a problem with the source to fix.
-				onChangeSource={ source.issue || isSameSite ? returnToAddress : undefined }
+				onChangeSource={ returnToAddress }
 				onChangeDestination={
 					canPickDestination && ! isStaticSource
-						? () =>
-								navigation.submit?.( {
-									action: 'select-existing-site',
-									from,
-									platform: 'wordpress',
-									host,
-								} )
+						? () => submitSource( 'select-existing-site' )
 						: undefined
 				}
 				onContinue={ () => {
 					if ( configuresOnContinue ) {
 						setIsSubmitting( true );
 					}
-					navigation.submit?.( {
-						action: 'continue',
-						from,
-						platform: isStaticSource && platform ? platform : 'wordpress',
-						host,
-					} );
+					submitSource( 'continue' );
 				} }
+				onMigrateWordPress={ () => submitSource( 'migrate-wordpress', 'wordpress' ) }
+				onRebuild={ canRebuild ? () => submitSource( 'rebuild', detectedPlatform ) : undefined }
 				onRetryDestination={ onRetryDestination }
 				onContactSupport={ () => setShowHelpCenter( true ) }
 			/>
@@ -201,7 +214,7 @@ const SiteMigrationCheck: StepType< {
 
 	const title = translate( 'This site is already on WordPress.com' );
 	const choices: {
-		action: 'copy-site' | 'transfer-domain' | 'get-access' | 'use-as-destination';
+		action: SourceAction;
 		title: TranslateResult;
 		description: TranslateResult;
 		disabled?: boolean;
@@ -259,7 +272,7 @@ const SiteMigrationCheck: StepType< {
 		<>
 			<DocumentHead title={ title } />
 			<Step.CenteredColumnLayout
-				className="site-migration-check site-migration-check--choices"
+				className="site-migration-check"
 				columnWidth={ 6 }
 				topBar={ topBar }
 				heading={
@@ -285,11 +298,7 @@ const SiteMigrationCheck: StepType< {
 							disabled={ disabled }
 							href={ href }
 							target={ href ? '_blank' : undefined }
-							onClick={
-								href
-									? undefined
-									: () => navigation.submit?.( { action, from, platform: 'wordpress', host } )
-							}
+							onClick={ href ? undefined : () => submitSource( action ) }
 						>
 							<span className="site-migration-check__choice-content">
 								<span className="site-migration-check__choice-title">{ title }</span>

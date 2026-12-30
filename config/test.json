@@ -23,6 +23,7 @@
 	"features": {
 		"100-year-plan/vip": true,
 		"ad-tracking": false,
+		"agent-discovery/force-treatment": false,
 		"akismet/checkout-quantity-dropdown": true,
 		"blackbox": true,
 		"blackbox-login": true,
@@ -36,6 +37,7 @@
 		"checkout/redesign-2026": false,
 		"checkout/redesign-2026-qa": false,
 		"checkout/single-page-signup": false,
+		"checkout/single-page-signup-domains": false,
 		"checkout/stripe-upi": true,
 		"cookie-banner": false,
 		"current-site/domain-warning": false,
@@ -97,6 +99,7 @@
 		"reader/four-for-four": true,
 		"reader/msd-enabled": true,
 		"reader/saved-posts": true,
+		"reader/views": true,
 		"redirect-fallback-browsers": true,
 		"rum-tracking/logstash": false,
 		"security/security-checkup": true,

@@ -1,6 +1,5 @@
 import { Card } from '@automattic/components';
 import clsx from 'clsx';
-import PropTypes from 'prop-types';
 import { connect } from 'react-redux';
 import ErrorPanel from 'calypso/my-sites/stats/stats-error';
 import StatsModulePlaceholder from 'calypso/my-sites/stats/stats-module/placeholder';
@@ -30,16 +29,6 @@ function StoreStatsModule( { header, children, data, emptyMessage, className, re
 		</div>
 	);
 }
-
-StoreStatsModule.propTypes = {
-	data: PropTypes.array,
-	emptyMessage: PropTypes.string,
-	header: PropTypes.node,
-	siteId: PropTypes.number,
-	statType: PropTypes.string,
-	query: PropTypes.object,
-	className: PropTypes.string,
-};
 
 export default connect( ( state, { siteId, statType, query } ) => {
 	const statsData = getSiteStatsNormalizedData( state, siteId, statType, query );

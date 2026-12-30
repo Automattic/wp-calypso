@@ -19,7 +19,6 @@ const site = {
 const search = {
 	importSessionId: 'abc123',
 	from: 'busybearscleaning.com',
-	platform: 'wix',
 };
 
 function setSearch( values: StaticSiteImportSearch ) {

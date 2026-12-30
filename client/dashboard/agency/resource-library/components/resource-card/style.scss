@@ -92,6 +92,13 @@
 	}
 }
 
+.dashboard-resources-learn__card-description {
+	display: -webkit-box;
+	overflow: hidden;
+	-webkit-box-orient: vertical;
+	-webkit-line-clamp: 2;
+}
+
 .dashboard-resources-learn__card .dashboard-resources-learn__link::after {
 	// Matches Card's corners, so the focus ring isn't clipped.
 	border-radius: $radius-large;

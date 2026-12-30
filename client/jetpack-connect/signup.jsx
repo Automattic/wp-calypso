@@ -11,7 +11,6 @@ import { Modal } from '@wordpress/components';
 import clsx from 'clsx';
 import debugFactory from 'debug';
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { Component } from 'react';
 import { connect } from 'react-redux';
 import { compose } from 'redux';
@@ -38,13 +37,13 @@ import {
 	warningNotice as warningNoticeAction,
 } from 'calypso/state/notices/actions';
 import isWooJPCFlow from 'calypso/state/selectors/is-woo-jpc-flow';
+import { getAccountEmailCheck } from './account-email-check';
 import AuthFormHeader from './auth-form-header';
 import { getSignupCopy } from './connection-content';
 import { getConnectorBranding } from './connector-branding-config';
 import { isUnifiedFlow } from './entry-points';
 import MainWrapper from './main-wrapper';
 import { persistAuthApproval } from './persistence-utils';
-import { authQueryPropTypes } from './utils';
 import wooDnaConfig from './woo-dna-config';
 import WooInstallExtSuccessNotice from './woo-install-ext-success-notice';
 import { WooLoader } from './woo-loader';
@@ -54,18 +53,6 @@ const debug = debugFactory( 'calypso:jetpack-connect:authorize-form' );
 const noop = () => {};
 
 export class JetpackSignup extends Component {
-	static propTypes = {
-		authQuery: authQueryPropTypes.isRequired,
-		locale: PropTypes.string,
-		path: PropTypes.string,
-
-		// Connected props
-		createAccount: PropTypes.func.isRequired,
-		recordTracksEvent: PropTypes.func.isRequired,
-		translate: PropTypes.func.isRequired,
-		isWooJPC: PropTypes.bool,
-	};
-
 	state = {
 		isCreatingAccount: false,
 		newUsername: null,
@@ -215,14 +202,27 @@ export class JetpackSignup extends Component {
 	 * @param {Object} _             …
 	 * @param {string} _.username    Username
 	 * @param {string} _.bearerToken Bearer token
+	 * @param {boolean} _.createdAccount False when a social signup logged in to an existing account
+	 * @param {string} _.email       The account's email
 	 */
-	handleUserCreationSuccess = ( { username, bearerToken } ) => {
+	handleUserCreationSuccess = ( { username, bearerToken, createdAccount, email } ) => {
 		if ( this.isWooJPC() ) {
 			this.props.recordTracksEvent( 'calypso_jpc_wc_coreprofiler_create_account_success' );
 		}
 		// The user created the account to connect this site, so the authorize page
-		// can continue without asking again.
-		persistAuthApproval( this.props.authQuery.clientId, this.props.authQuery.state, username );
+		// can continue without asking again. The approval also carries the account
+		// confirmation, but only for a new account with the site user's email: no warning
+		// about a different email was shown here.
+		const { emailsMatch } = getAccountEmailCheck( {
+			siteUserEmail: this.props.authQuery.userEmail,
+			accountEmail: email,
+		} );
+		persistAuthApproval(
+			this.props.authQuery.clientId,
+			this.props.authQuery.state,
+			username,
+			createdAccount && emailsMatch === true
+		);
 		this.setState( {
 			newUsername: username,
 			bearerToken,

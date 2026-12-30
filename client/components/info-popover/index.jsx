@@ -1,41 +1,12 @@
 import { Popover, Gridicon } from '@automattic/components';
 import clsx from 'clsx';
 import { translate } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { createRef, Component, Fragment } from 'react';
 import { gaRecordEvent } from 'calypso/lib/analytics/ga';
 
 import './style.scss';
 
 export default class InfoPopover extends Component {
-	static propTypes = {
-		autoRtl: PropTypes.bool,
-		className: PropTypes.string,
-		gaEventCategory: PropTypes.string,
-		icon: PropTypes.oneOfType( [ PropTypes.string, PropTypes.element ] ),
-		iconSize: PropTypes.number,
-		id: PropTypes.string,
-		ignoreContext: PropTypes.shape( {
-			getDOMNode: PropTypes.func,
-		} ),
-		onOpen: PropTypes.func,
-		onClose: PropTypes.func,
-		popoverName: PropTypes.string,
-		position: PropTypes.oneOf( [
-			'top',
-			'top right',
-			'right',
-			'bottom right',
-			'bottom',
-			'bottom left',
-			'left',
-			'top left',
-		] ),
-		showOnHover: PropTypes.bool,
-		children: PropTypes.node,
-		'aria-label': PropTypes.string,
-	};
-
 	static defaultProps = {
 		autoRtl: true,
 		icon: 'info-outline',

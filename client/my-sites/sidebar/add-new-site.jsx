@@ -1,6 +1,5 @@
 import { Button } from '@automattic/components';
 import { useSelector, useDispatch } from 'react-redux';
-import TranslatableString from 'calypso/components/translatable/proptype';
 import { useAddNewSiteUrl } from 'calypso/lib/paths/use-add-new-site-url';
 import { recordTracksEvent } from 'calypso/state/analytics/actions';
 import { getCurrentUserVisibleSiteCount } from 'calypso/state/current-user/selectors';
@@ -32,10 +31,6 @@ export const AddNewSite = ( { title } ) => {
 			</Button>
 		</li>
 	);
-};
-
-AddNewSite.propTypes = {
-	title: TranslatableString.isRequired,
 };
 
 export default AddNewSite;

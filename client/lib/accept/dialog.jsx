@@ -2,28 +2,12 @@ import { Dialog } from '@automattic/components';
 import { Button, Modal } from '@wordpress/components';
 import clsx from 'clsx';
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { Component } from 'react';
 
 import './dialog.scss';
 
 class AcceptDialog extends Component {
 	static displayName = 'AcceptDialog';
-
-	static propTypes = {
-		translate: PropTypes.func,
-		message: PropTypes.node,
-		title: PropTypes.node,
-		onClose: PropTypes.func.isRequired,
-		confirmButtonText: PropTypes.node,
-		cancelButtonText: PropTypes.node,
-		options: PropTypes.shape( {
-			isScary: PropTypes.bool,
-			additionalClassNames: PropTypes.string,
-			useModal: PropTypes.bool,
-			modalOptions: PropTypes.object,
-		} ),
-	};
 
 	state = { isVisible: true };
 

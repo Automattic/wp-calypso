@@ -2,7 +2,6 @@ import config from '@automattic/calypso-config';
 import { MaterialIcon } from '@automattic/components';
 import languages from '@automattic/languages';
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { Component } from 'react';
 import { connect } from 'react-redux';
 import QueryLanguageNames from 'calypso/components/data/query-language-names';
@@ -14,12 +13,6 @@ import getLocalizedLanguageNames from 'calypso/state/selectors/get-localized-lan
 import './style.scss';
 
 export class TranslatorInvite extends Component {
-	static propTypes = {
-		locale: PropTypes.string,
-		localizedLanguageNames: PropTypes.object,
-		path: PropTypes.string.isRequired,
-	};
-
 	static defaultProps = {
 		locale: '',
 		localizedLanguageNames: {},

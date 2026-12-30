@@ -13,6 +13,6 @@ export function isDomainRenewable( domain: ResponseDomain ) {
 		domain.pendingRegistration ||
 		! domain.currentUserCanManage ||
 		( ! domain.isRenewable && ! domain.isRedeemable ) ||
-		domain.aftermarketAuction;
+		( domain.aftermarketAuction && ! domain.isRenewable );
 	return ! shouldNotAllowManualRenew;
 }

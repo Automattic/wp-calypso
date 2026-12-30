@@ -1,7 +1,6 @@
 import { Gridicon } from '@automattic/components';
 import clsx from 'clsx';
 import { useTranslate } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 
 import './style.scss';
 
@@ -42,16 +41,5 @@ function CommentButton( {
 		</TagName>
 	);
 }
-
-CommentButton.propTypes = {
-	commentCount: PropTypes.number,
-	href: PropTypes.string,
-	onClick: PropTypes.func,
-	tagName: PropTypes.string,
-	target: PropTypes.string,
-	icon: PropTypes.object,
-	defaultLabel: PropTypes.string,
-	alwaysShowTooltip: PropTypes.bool,
-};
 
 export default CommentButton;

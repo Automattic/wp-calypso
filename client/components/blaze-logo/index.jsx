@@ -1,5 +1,3 @@
-import PropTypes from 'prop-types';
-
 import './style.scss';
 
 function BlazeLogo( {
@@ -30,10 +28,5 @@ function BlazeLogo( {
 		</svg>
 	);
 }
-
-BlazeLogo.propTypes = {
-	className: PropTypes.string,
-	size: PropTypes.number,
-};
 
 export default BlazeLogo;

@@ -1,6 +1,5 @@
 import { Suggestions, Gridicon, Spinner } from '@automattic/components';
 import clsx from 'clsx';
-import PropTypes from 'prop-types';
 import { Component } from 'react';
 import FormTextInput from 'calypso/components/forms/form-text-input';
 import { recordTracksEvent } from 'calypso/lib/analytics/tracks';
@@ -10,25 +9,6 @@ import './style.scss';
 const noop = () => {};
 
 class SuggestionSearch extends Component {
-	static propTypes = {
-		id: PropTypes.string,
-		placeholder: PropTypes.string,
-		onChange: PropTypes.func,
-		onSelect: PropTypes.func,
-		suggestions: PropTypes.arrayOf(
-			PropTypes.shape( {
-				label: PropTypes.string.isRequired,
-				category: PropTypes.string,
-			} )
-		),
-		value: PropTypes.string,
-		autoFocus: PropTypes.bool,
-		railcar: PropTypes.object,
-		'aria-label': PropTypes.string,
-		className: PropTypes.string,
-		showIcon: PropTypes.bool,
-	};
-
 	static defaultProps = {
 		id: '',
 		placeholder: '',

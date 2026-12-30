@@ -1,5 +1,7 @@
 import { Button } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
+import { isSiteChangesSurface } from '../../utils/site-changes-broadcast';
+import { hasInteractiveUiRoot } from '../messages';
 import type { InteractiveUiPresentation } from '../use-interactive-ui';
 import './style.scss';
 
@@ -58,17 +60,23 @@ export function InteractiveUiSurfaces( { messageId, presentation }: Props ) {
 	}
 
 	const { InteractiveUiSurface } = renderer;
+	const surfaceIds = runtime.getSurfaceIds( messageId );
+	const rejectedSurfaceId = surfaceIds.find( ( id ) => ! hasInteractiveUiRoot( runtime, id ) );
 
-	const failureNotice = restoredMessageIds.has( messageId ) ? null : (
-		<p className="agents-manager-interactive-ui-surfaces__failure" role="status">
-			{ __( 'Couldn’t show this. Try asking again.', __i18n_text_domain__ ) }
-		</p>
-	);
+	const getFailureNotice = ( surfaceId?: string ) =>
+		restoredMessageIds.has( messageId ) ? null : (
+			<p className="agents-manager-interactive-ui-surfaces__failure" role="status">
+				{ /* Asking again would repeat a change that is already saved. */ }
+				{ surfaceId && isSiteChangesSurface( surfaceId )
+					? __( 'The change was saved, but its details can’t be shown.', __i18n_text_domain__ )
+					: __( 'Couldn’t show this. Try asking again.', __i18n_text_domain__ ) }
+			</p>
+		);
 
 	// Opts the surfaces out of the chat's reset and typography.
 	return (
 		<div className="agents-manager-interactive-ui-surfaces" data-agenttic-isolated>
-			{ runtime.getSurfaceIds( messageId ).map( ( surfaceId ) => {
+			{ surfaceIds.map( ( surfaceId ) => {
 				const surface = runtime.getSurface( surfaceId );
 				const isStale = staleSurfaceIds.has( surfaceId );
 
@@ -79,12 +87,12 @@ export function InteractiveUiSurfaces( { messageId, presentation }: Props ) {
 						disabled={ isBusy || isStale }
 						className="agents-manager-interactive-ui-surfaces__renderer"
 						revision={ revision }
-						fallback={ failureNotice }
+						fallback={ getFailureNotice( surfaceId ) }
 						hostProps={ isStale ? STALE_HOST_PROPS : CURRENT_HOST_PROPS }
 					/>
 				) : null;
 			} ) }
-			{ rejectedMessageIds.has( messageId ) && failureNotice }
+			{ rejectedMessageIds.has( messageId ) && getFailureNotice( rejectedSurfaceId ) }
 		</div>
 	);
 }

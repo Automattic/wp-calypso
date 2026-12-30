@@ -1,0 +1,64 @@
+.site-starter-thumbs {
+	display: flex;
+	justify-content: center;
+	gap: 6px;
+}
+
+// Made for a page. Over a picture, set --thumb-edge, --thumb-current, --thumb-shadow and
+// --thumb-dim so the thumbs stand out from it.
+.site-starter-thumbs__thumb {
+	position: relative;
+	flex: 0 1 56px;
+	min-width: 0;
+	aspect-ratio: 16 / 10;
+	margin: 0;
+	padding: 0;
+	border: 0;
+	border-radius: 4px;
+	// Always drawn, clear until current, so it never fades in from the link's color.
+	outline: 2px solid transparent;
+	outline-offset: 1px;
+	background: var( --studio-gray-0 );
+	// An edge on every thumb, so screenshots don't sink into what's behind them.
+	box-shadow:
+		0 0 0 1px var( --thumb-edge, var( --studio-gray-10 ) ),
+		var( --thumb-shadow, 0 0 transparent );
+	cursor: pointer;
+
+	> img {
+		display: block;
+		width: 100%;
+		height: 100%;
+		object-fit: cover;
+		object-position: top center;
+		border-radius: inherit;
+		opacity: var( --thumb-dim, 1 );
+	}
+
+	&.is-current {
+		// Neutral, so it never reads as keyboard focus.
+		outline-color: var( --thumb-current, var( --studio-gray-100 ) );
+
+		> img {
+			opacity: 1;
+		}
+	}
+
+	&.is-hidden {
+		display: none;
+	}
+
+	// Focus is the theme color, set further out than the current ring.
+	&:focus-visible {
+		outline: 2px solid var( --wp-admin-theme-color, var( --studio-blue-50 ) );
+		outline-offset: 3px;
+	}
+}
+
+// Long alt text stays on one line, cut short.
+.site-starter-thumbs__tooltip {
+	max-width: 240px;
+	overflow: hidden;
+	white-space: nowrap;
+	text-overflow: ellipsis;
+}

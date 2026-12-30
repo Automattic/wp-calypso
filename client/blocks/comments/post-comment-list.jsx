@@ -3,7 +3,6 @@ import { pickBy } from '@automattic/js-utils';
 import { Icon, published } from '@wordpress/icons';
 import clsx from 'clsx';
 import { translate } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { Component, createRef } from 'react';
 import ConversationFollowButton from 'calypso/blocks/conversation-follow-button';
 import { NUMBER_OF_COMMENTS_PER_FETCH } from 'calypso/reader/comments/constants';
@@ -37,46 +36,6 @@ import './post-comment-list.scss';
 
 class PostCommentList extends Component {
 	static contextType = CommentEditorContext;
-
-	static propTypes = {
-		post: PropTypes.shape( {
-			ID: PropTypes.number.isRequired,
-			site_ID: PropTypes.number.isRequired,
-		} ).isRequired,
-		pageSize: PropTypes.number,
-		initialSize: PropTypes.number,
-		showCommentCount: PropTypes.bool,
-		startingCommentId: PropTypes.number,
-		commentCount: PropTypes.number,
-		maxDepth: PropTypes.number,
-		showNestingReplyArrow: PropTypes.bool,
-		showConversationFollowButton: PropTypes.bool,
-		commentsFilter: PropTypes.string,
-		followSource: PropTypes.string,
-		fixedHeaderHeight: PropTypes.number,
-		streamKey: PropTypes.string,
-
-		// To show only the most recent comment by default, and allow expanding to see the longer
-		// list.
-		expandableView: PropTypes.bool,
-		preview: PropTypes.bool,
-		openPostPageAtComments: PropTypes.func,
-
-		// To display comments with a different status but not fetch them
-		// e.g. Reader full post view showing unapproved comments made to a moderated site
-		commentsFilterDisplay: PropTypes.string,
-
-		// connect()ed props:
-		commentsTree: PropTypes.object,
-		fetchEarlierComments: PropTypes.func.isRequired,
-		fetchLaterComments: PropTypes.func.isRequired,
-		latestCommentId: PropTypes.number,
-		loadedComments: PropTypes.array,
-		isInitialCommentLoading: PropTypes.bool,
-		shouldHighlightNew: PropTypes.bool,
-		highlightedCommentIds: PropTypes.arrayOf( PropTypes.number ),
-		collapsibleThreads: PropTypes.bool,
-	};
 
 	static defaultProps = {
 		shouldHighlightNew: false,
@@ -138,8 +97,9 @@ class PostCommentList extends Component {
 	// the caller knows of a newer comment than a cached thread has.
 	loadInitialPages = () => {
 		const { commentsFetchingStatus, latestCommentId, loadedComments } = this.props;
+		let loadingEarlierComments;
 		if ( commentsFetchingStatus.haveEarlierCommentsToFetch ) {
-			this.loadMoreCommentsHandler( 'before' );
+			loadingEarlierComments = this.loadMoreCommentsHandler( 'before' );
 		} else {
 			this.setState( ( { amountOfCommentsToTake } ) => ( {
 				amountOfCommentsToTake: amountOfCommentsToTake + this.props.pageSize,
@@ -153,7 +113,8 @@ class PostCommentList extends Component {
 			this.requestedLatestCommentId !== latestCommentId
 		) {
 			this.requestedLatestCommentId = latestCommentId;
-			this.props.fetchLaterComments();
+			// The check skips a thread that is loading pages, so it waits for the earlier ones.
+			Promise.resolve( loadingEarlierComments ).then( () => this.props.fetchLaterComments() );
 		}
 	};
 
@@ -269,6 +230,7 @@ class PostCommentList extends Component {
 				onCommentSubmit={ this.onCommentSubmit }
 				depth={ 0 }
 				maxDepth={ this.props.maxDepth }
+				disableRepliesAtMaxDepth={ this.props.preview }
 				showNestingReplyArrow={ this.props.showNestingReplyArrow }
 				shouldHighlightNew={ this.props.shouldHighlightNew }
 				highlightedCommentIds={ this.props.highlightedCommentIds }
@@ -531,11 +493,9 @@ class PostCommentList extends Component {
 		const amountOfCommentsToTake = this.state.amountOfCommentsToTake + this.props.pageSize;
 
 		this.setState( { amountOfCommentsToTake } );
-		if ( direction === 'after' ) {
-			this.props.fetchLaterComments();
-		} else {
-			this.props.fetchEarlierComments();
-		}
+		return direction === 'after'
+			? this.props.fetchLaterComments()
+			: this.props.fetchEarlierComments();
 	};
 
 	handleFilterClick = ( commentsFilter ) => () => this.props.onFilterChange( commentsFilter );

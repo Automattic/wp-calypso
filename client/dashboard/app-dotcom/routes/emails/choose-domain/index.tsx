@@ -72,7 +72,7 @@ export default function EmailsChooseDomainScreen() {
 	const filteredRemaining = useMemo( () => {
 		const q = search.trim().toLowerCase();
 		if ( ! q ) {
-			return [] as Domain[];
+			return [] as DomainSummary[];
 		}
 		return eligibleDomains.filter( ( d ) => d.domain.toLowerCase().includes( q ) );
 	}, [ eligibleDomains, search ] );
@@ -118,10 +118,12 @@ export default function EmailsChooseDomainScreen() {
 			}
 			size="small"
 		>
-			<Text size={ 16 }>{ __( 'Which domain name would you like to add a mailbox for?' ) }</Text>
+			<Text variant="body-lg">
+				{ __( 'Which domain name would you like to add a mailbox for?' ) }
+			</Text>
 			<Stack direction="column" gap="xl">
 				{ isLoading ? (
-					<Text variant="muted">{ __( 'Loading domains…' ) }</Text>
+					<Text tone="muted">{ __( 'Loading domains…' ) }</Text>
 				) : (
 					<>
 						<ItemGroup className="choose-domain__itemlist" isBordered isSeparated>

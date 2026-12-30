@@ -1,4 +1,3 @@
-import PropTypes from 'prop-types';
 import { useEffect } from 'react';
 import { useDispatch } from 'react-redux';
 import { requestWhois } from 'calypso/state/domains/management/actions';
@@ -19,9 +18,5 @@ function QueryWhois( { domain } ) {
 
 	return null;
 }
-
-QueryWhois.propTypes = {
-	domain: PropTypes.string.isRequired,
-};
 
 export default QueryWhois;

@@ -1,4 +1,4 @@
-import { canSiteReceivePurchase, isPurchaseMovableToAnotherSite } from '../eligibility';
+import { isPurchaseMovableToAnotherSite, isSiteListedAsTarget } from '../eligibility';
 import type { Purchase, Site } from '@automattic/api-core';
 
 function makePurchase( overrides: Partial< Purchase > = {} ): Purchase {
@@ -53,40 +53,25 @@ describe( 'isPurchaseMovableToAnotherSite', () => {
 	} );
 } );
 
-describe( 'canSiteReceivePurchase', () => {
-	test( 'a plan can only go to a site without a paid plan', () => {
+describe( 'isSiteListedAsTarget', () => {
+	test( 'lists sites with plans and Atomic sites, which the server explains', () => {
 		const purchase = makePurchase();
-		expect( canSiteReceivePurchase( purchase, makeSite() ) ).toBe( true );
+		expect( isSiteListedAsTarget( purchase, makeSite() ) ).toBe( true );
 		expect(
-			canSiteReceivePurchase(
-				purchase,
-				makeSite( { plan: { is_free: false } } as Partial< Site > )
-			)
-		).toBe( false );
-		// A preview site is Atomic on the Free plan; the preview decides whether it can take the plan.
+			isSiteListedAsTarget( purchase, makeSite( { plan: { is_free: false } } as Partial< Site > ) )
+		).toBe( true );
 		expect(
-			canSiteReceivePurchase( purchase, makeSite( { is_wpcom_atomic: true, jetpack: true } ) )
+			isSiteListedAsTarget( purchase, makeSite( { is_wpcom_atomic: true, jetpack: true } ) )
 		).toBe( true );
 	} );
 
-	test( 'a domain can go to sites with plans, including Atomic ones', () => {
-		const purchase = makePurchase( { is_plan: false, is_domain: true } );
-		expect(
-			canSiteReceivePurchase(
-				purchase,
-				makeSite( { plan: { is_free: false } } as Partial< Site > )
-			)
-		).toBe( true );
-		expect(
-			canSiteReceivePurchase( purchase, makeSite( { is_wpcom_atomic: true, jetpack: true } ) )
-		).toBe( true );
-	} );
-
-	test( 'never offers the source site, self-hosted Jetpack sites or staging sites', () => {
-		const purchase = makePurchase( { is_plan: false, is_domain: true } );
-		expect( canSiteReceivePurchase( purchase, makeSite( { ID: 100 } ) ) ).toBe( false );
-		expect( canSiteReceivePurchase( purchase, makeSite( { jetpack: true } ) ) ).toBe( false );
-		expect( canSiteReceivePurchase( purchase, makeSite( { is_wpcom_staging_site: true } ) ) ).toBe(
+	test.each( [
+		[ 'the source site', { ID: 100 } ],
+		[ 'self-hosted Jetpack sites', { jetpack: true } ],
+		[ 'staging sites', { is_wpcom_staging_site: true } ],
+		[ 'P2s', { options: { is_wpforteams_site: true } } ],
+	] as const )( 'leaves out %s', ( _label, overrides ) => {
+		expect( isSiteListedAsTarget( makePurchase(), makeSite( overrides as Partial< Site > ) ) ).toBe(
 			false
 		);
 	} );

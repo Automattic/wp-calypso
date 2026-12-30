@@ -1,7 +1,6 @@
 import { FormInputValidation, FormLabel } from '@automattic/components';
 import clsx from 'clsx';
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { Component } from 'react';
 import { connect } from 'react-redux';
 import FormFieldset from 'calypso/components/forms/form-fieldset';
@@ -11,14 +10,6 @@ import { getDomainsBySiteId } from 'calypso/state/sites/domains/selectors';
 import { getSelectedSite } from 'calypso/state/ui/selectors';
 
 class NsRecord extends Component {
-	static propTypes = {
-		fieldValues: PropTypes.object.isRequired,
-		onChange: PropTypes.func.isRequired,
-		selectedDomain: PropTypes.object.isRequired,
-		selectedDomainName: PropTypes.string.isRequired,
-		show: PropTypes.bool.isRequired,
-	};
-
 	render() {
 		const { fieldValues, isValid, onChange, selectedDomain, selectedDomainName, show, translate } =
 			this.props;

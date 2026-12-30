@@ -1,6 +1,5 @@
 import { Card } from '@automattic/components';
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { Component } from 'react';
 import { connect } from 'react-redux';
 import LocaleSuggestions from 'calypso/components/locale-suggestions';
@@ -18,14 +17,6 @@ import SiteUrlInput from './site-url-input';
 import { cleanUrl } from './utils';
 
 export class JetpackConnectMain extends Component {
-	static propTypes = {
-		locale: PropTypes.string,
-		path: PropTypes.string,
-		type: PropTypes.oneOf( [ ...FLOW_TYPES, false ] ),
-		url: PropTypes.string,
-		processJpSite: PropTypes.func,
-	};
-
 	state = this.props.url
 		? {
 				currentUrl: cleanUrl( this.props.url ),

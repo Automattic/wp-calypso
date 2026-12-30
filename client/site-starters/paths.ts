@@ -1,4 +1,9 @@
-import { addLocaleToPathLocaleInFront } from '@automattic/i18n-utils';
+import { addLocaleToPath, addLocaleToPathLocaleInFront } from '@automattic/i18n-utils';
+
+export function getStarterBuildPath( ref: 'starters' | 'starters-build', locale = 'en' ) {
+	const path = '/setup/ai-site-builder-spec/site-spec';
+	return `${ locale === 'en' ? path : addLocaleToPath( path, locale ) }?ref=${ ref }`;
+}
 
 export function getStartersPath( includeLocale = true ) {
 	const path = '/starters';

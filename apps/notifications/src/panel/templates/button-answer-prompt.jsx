@@ -1,5 +1,4 @@
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { connect } from 'react-redux';
 import { keys } from '../helpers/input';
 import { getNewPostLink } from '../helpers/notes';
@@ -25,12 +24,6 @@ const AnswerPromptButton = ( { answerPrompt, note, translate } ) => {
 			} }
 		/>
 	);
-};
-
-AnswerPromptButton.propTypes = {
-	answerPrompt: PropTypes.func.isRequired,
-	note: PropTypes.object.isRequired,
-	translate: PropTypes.func.isRequired,
 };
 
 export default connect( null, { answerPrompt } )( localize( AnswerPromptButton ) );

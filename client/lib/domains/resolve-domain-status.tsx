@@ -210,7 +210,7 @@ export function resolveDomainStatus(
 				};
 			}
 
-			if ( domain.aftermarketAuction ) {
+			if ( domain.aftermarketAuction && ! domain.isRenewable && ! domain.isPendingRenewal ) {
 				const statusMessage = translate( 'Expired', { context: 'domain status' } );
 				return {
 					statusText: statusMessage,

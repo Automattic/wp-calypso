@@ -59,6 +59,24 @@ describe( 'redirectLoggedOut', () => {
 		vi.restoreAllMocks();
 	} );
 
+	it( 'returns to clean settings if a ChatGPT callback arrives after logout', async () => {
+		const pathname = '/me/security/social-login';
+		await redirectLoggedOut(
+			{
+				store: mockStore( { currentUser: { id: null } } ),
+				pathname,
+				path: pathname + '?service=chatgpt&code=HC&state=SS',
+				params: {},
+				query: { service: 'chatgpt', code: 'HC', state: 'SS' },
+			},
+			next
+		);
+		expect( browserLocation.assign ).toHaveBeenCalledExactlyOnceWith(
+			'/log-in?redirect_to=%2Fme%2Fsecurity%2Fsocial-login'
+		);
+		expect( next ).not.toHaveBeenCalled();
+	} );
+
 	it( 'redirects Woo-origin QR login requests back to the Woo mobile login fallback', async () => {
 		const context = {
 			store: mockStore( {

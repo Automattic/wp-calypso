@@ -1,6 +1,7 @@
 import { SOCIAL_HANDOFF_CONNECT_ACCOUNT } from 'calypso/state/action-types';
 import { getCurrentUserEmail } from 'calypso/state/current-user/selectors';
 import { isFocusedSocialLinkingService } from './focused-social-linking';
+import { clearSocialLinkRedirect } from './social-link-redirect';
 import type { Store } from 'redux';
 
 /**
@@ -66,6 +67,7 @@ function isFocusedLink( link: SocialAccountLinkState | undefined ): boolean {
 
 export function clearPendingSocialLink(): void {
 	getStorage()?.removeItem( PENDING_SOCIAL_LINK_KEY );
+	clearSocialLinkRedirect();
 }
 
 /**

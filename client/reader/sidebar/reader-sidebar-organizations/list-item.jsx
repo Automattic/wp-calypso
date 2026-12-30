@@ -1,5 +1,4 @@
 import page from '@automattic/calypso-router';
-import PropTypes from 'prop-types';
 import { Component } from 'react';
 import { connect } from 'react-redux';
 import { SiteIcon } from 'calypso/blocks/site-icon';
@@ -14,13 +13,6 @@ import ReaderSidebarHelper from '../helper';
 import { MenuItem, MenuItemLink } from '../menu';
 
 export class ReaderSidebarOrganizationsListItem extends Component {
-	static propTypes = {
-		site: PropTypes.object,
-		path: PropTypes.string,
-		fallbackPath: PropTypes.string,
-		showUnseenCounts: PropTypes.bool,
-	};
-
 	handleSidebarClick = () => {
 		recordAction( 'clicked_reader_sidebar_organization_item' );
 		recordGaEvent( 'Clicked Reader Sidebar Organization Item' );

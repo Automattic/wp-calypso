@@ -1,7 +1,6 @@
 import { Gridicon } from '@automattic/components';
 import clsx from 'clsx';
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { Component } from 'react';
 import { connect } from 'react-redux';
 import PopoverMenu from 'calypso/components/popover-menu';
@@ -18,17 +17,6 @@ import getImageEditorIsGreaterThanMinimumDimensions from 'calypso/state/selector
 const noop = () => {};
 
 export class ImageEditorToolbar extends Component {
-	static propTypes = {
-		aspectRatio: PropTypes.string,
-		imageEditorRotateCounterclockwise: PropTypes.func,
-		imageEditorFlip: PropTypes.func,
-		setImageEditorAspectRatio: PropTypes.func,
-		allowedAspectRatios: PropTypes.array,
-		onShowNotice: PropTypes.func,
-		isAspectRatioDisabled: PropTypes.bool,
-		displayOnlyIcon: PropTypes.bool,
-	};
-
 	static defaultProps = {
 		imageEditorRotateCounterclockwise: noop,
 		imageEditorFlip: noop,

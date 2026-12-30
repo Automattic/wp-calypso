@@ -9,12 +9,12 @@ import { withSnackbar } from '../../../../../../../app/snackbars/with-snackbar';
 import { PageHeader } from '../../../../../../../components/page-header';
 import PageLayout from '../../../../../../../components/page-layout';
 import DomainGlueRecordsForm from '../../../../../../../domains/glue-records/components/domain-glue-records-form';
-import { domainRoute } from '../../../route';
 import { domainGlueRecordsRoute } from '../../route';
+import { domainGlueRecordsEditRoute } from './route';
 
 export default function DomainGlueRecordsEditScreen() {
 	const navigate = useNavigate();
-	const { domainName, nameServer } = domainRoute.useParams();
+	const { domainName, nameServer } = domainGlueRecordsEditRoute.useParams();
 	const { data: glueRecordsData } = useSuspenseQuery( domainGlueRecordsQuery( domainName ) );
 	const updateMutation = useMutation(
 		withSnackbar( domainGlueRecordUpdateMutation( domainName ), {

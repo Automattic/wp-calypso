@@ -1,7 +1,6 @@
 import { Button, Gridicon, ExternalLink } from '@automattic/components';
 import clsx from 'clsx';
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { Component } from 'react';
 import { connect } from 'react-redux';
 import Animate from 'calypso/components/animate';
@@ -18,16 +17,6 @@ import './style.scss';
 const WPAdminLink = ( props ) => <ExternalLink icon iconSize={ 12 } target="_blank" { ...props } />;
 
 export class SiteIndicator extends Component {
-	static propTypes = {
-		site: PropTypes.object,
-
-		// connected props
-		siteIsJetpack: PropTypes.bool,
-		siteUpdates: PropTypes.object,
-		siteIsConnected: PropTypes.bool,
-		recordTracksEvent: PropTypes.func,
-	};
-
 	state = { expand: false };
 
 	hasUpdate() {

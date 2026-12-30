@@ -314,7 +314,7 @@ export default [
 	{
 		payload:
 			'<div id="12"><body onscroll=alert(12)><br><br><br><br><br><br>...<br><br><br><br><input autofocus>//["\'`-->]]>]</div>',
-		expected: '<div>...//["\'`--&gt;]]&gt;]</div>',
+		expected: '<div><br><br><br><br><br><br>...<br><br><br><br>//["\'`--&gt;]]&gt;]</div>',
 	},
 	{
 		payload:
@@ -767,7 +767,7 @@ export default [
 		payload:
 			'<div id="108"><!-- IE 5-8 standards mode -->\n<a href=http://foo.bar/#x=`y></a><img alt="`><img src=xx onerror=alert(108)></a>">\n<!-- IE 5-9 standards mode -->\n<!a foo=x=`y><img alt="`><img src=xx onerror=alert(2)//">\n<?a foo=x=`y><img alt="`><img src=xx onerror=alert(3)//">//["\'`-->]]>]</div>',
 		expected:
-			'<div>\n<a></a><img alt="`><img src=xx onerror=alert(108)></a>">\n\n<img alt="`><img src=xx onerror=alert(2)//">\n<img alt="`><img src=xx onerror=alert(3)//">//["\'`--&gt;]]&gt;]</div>',
+			'<div>\n<a></a><img alt="`&gt;&lt;img src=xx onerror=alert(108)&gt;&lt;/a&gt;">\n\n<img alt="`&gt;&lt;img src=xx onerror=alert(2)//">\n<img alt="`&gt;&lt;img src=xx onerror=alert(3)//">//["\'`--&gt;]]&gt;]</div>',
 	},
 	{
 		payload:
@@ -890,7 +890,7 @@ export default [
 		payload:
 			'<div id="132"><!doctype html>\n<form>\n<label>type a,b,c,d - watch the network tab/traffic (JS is off, latest NoScript)</label>\n<br>\n<input name="secret" type="password">\n</form>\n<!-- injection --><svg height="50px">\n<image xmlns:xlink="http://www.w3.org/1999/xlink">\n<set attributeName="xlink:href" begin="accessKey(a)" to="//example.com/?a" />\n<set attributeName="xlink:href" begin="accessKey(b)" to="//example.com/?b" />\n<set attributeName="xlink:href" begin="accessKey(c)" to="//example.com/?c" />\n<set attributeName="xlink:href" begin="accessKey(d)" to="//example.com/?d" />\n</image>\n</svg>//["\'`-->]]>]</div>',
 		expected:
-			'<div>\n\ntype a,b,c,d - watch the network tab/traffic (JS is off, latest NoScript)\n\n\n\n\n\n\n\n\n\n\n//["\'`--&gt;]]&gt;]</div>',
+			'<div>\n\ntype a,b,c,d - watch the network tab/traffic (JS is off, latest NoScript)\n<br>\n\n\n\n\n\n\n\n\n\n//["\'`--&gt;]]&gt;]</div>',
 	},
 	{
 		payload: '<div id="133"><!-- `<img/src=xxx onerror=alert(133)//--!>//["\'`-->]]>]</div>',
@@ -901,7 +901,7 @@ export default [
 		payload:
 			"<div id=\"134\"><xmp>\n<%\n</xmp>\n<img alt='%></xmp><img src=xx onerror=alert(134)//'>\n\n<script>\nx='<%'\n</script> %>/\nalert(2)\n</script>\n\nXXX\n<style>\n*['<!--']{}\n</style>\n-->{}\n*{color:red}</style>//[\"'`-->]]>]</div>",
 		expected:
-			"<div>\n&lt;%\n\n<img alt=\"%></xmp><img src=xx onerror=alert(134)//\">\n\n\nx='&lt;%'\n %&gt;/\nalert(2)\n\n\nXXX\n\n*['&lt;!--']{}\n\n--&gt;{}\n*{color:red}//[\"'`--&gt;]]&gt;]</div>",
+			"<div>\n&lt;%\n\n<img alt=\"%&gt;&lt;/xmp&gt;&lt;img src=xx onerror=alert(134)//\">\n\n\nx='&lt;%'\n %&gt;/\nalert(2)\n\n\nXXX\n\n*['&lt;!--']{}\n\n--&gt;{}\n*{color:red}//[\"'`--&gt;]]&gt;]</div>",
 	},
 	{
 		title: 'SVG',
@@ -974,7 +974,7 @@ export default [
 	{
 		title: 'Tests against mXSS behavior with MathML Templates in Chrome 77 and alike',
 		payload: '<math></br><textarea><mtext><template><style></textarea><img src=x onerror=alert(1)>',
-		expected: '&lt;mtext&gt;&lt;template&gt;&lt;style&gt;<img>',
+		expected: '<br>&lt;mtext&gt;&lt;template&gt;&lt;style&gt;<img>',
 	},
 	{
 		title: 'Fixed an exception coming from missing clobbering protection',

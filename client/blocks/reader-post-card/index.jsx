@@ -2,7 +2,6 @@ import { Card } from '@automattic/components';
 import { truncate } from '@automattic/js-utils';
 import clsx from 'clsx';
 import { translate } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { Component } from 'react';
 import { connect } from 'react-redux';
 import { compose } from 'redux';
@@ -13,16 +12,20 @@ import ReaderSuggestedFollowsDialog from 'calypso/blocks/reader-suggested-follow
 import { withReaderTeams } from 'calypso/components/data/with-reader-teams';
 import { useFeedQuery } from 'calypso/reader/data/feed';
 import DisplayTypes from 'calypso/reader/data/post/display-types';
-import { useIsSeenEnabled, useIsSeenVisible } from 'calypso/reader/data/seen-posts';
+import { useCanMarkSeen, useMarkPostAsSeen } from 'calypso/reader/data/seen-posts';
+import { getCachedIsFollowingPost } from 'calypso/reader/data/site-subscriptions';
 import ReaderFollowButton from 'calypso/reader/follow-button';
 import { READER_DISCOVER } from 'calypso/reader/follow-sources';
+import { markPostSeen } from 'calypso/reader/mark-post-seen';
 import * as stats from 'calypso/reader/stats';
+import { getCalypsoQueryClient } from 'calypso/state/query-client';
 import { expandCard as expandCardAction } from 'calypso/state/reader-ui/card-expansions/actions';
 import getCurrentRoute from 'calypso/state/selectors/get-current-route';
 import isReaderCardExpanded from 'calypso/state/selectors/is-reader-card-expanded';
 import PostByline from './byline';
 import { getFreshlyPressedOn } from './freshly-pressed-badge';
 import GalleryPost from './gallery';
+import { HeadlinePost } from './headline-post';
 import PostPhoto from './photo';
 import PostCardComments from './post-card-comments';
 import StandardPost from './standard';
@@ -31,32 +34,23 @@ import './style.scss';
 
 const noop = () => {};
 
-class ReaderPostCard extends Component {
-	static propTypes = {
-		currentRoute: PropTypes.string,
-		post: PropTypes.object.isRequired,
-		site: PropTypes.object,
-		feed: PropTypes.object,
-		isSelected: PropTypes.bool,
-		onClick: PropTypes.func,
-		onCommentClick: PropTypes.func,
-		handleClick: PropTypes.func,
-		showSiteName: PropTypes.bool,
-		postKey: PropTypes.object,
-		compact: PropTypes.bool,
-		isDiscoverStream: PropTypes.bool,
-		teams: PropTypes.array,
-		isUnread: PropTypes.bool,
-		fixedHeaderHeight: PropTypes.number,
-		streamKey: PropTypes.string,
-		commentsApiDisabled: PropTypes.bool,
-		showBylineSecondarySiteLink: PropTypes.bool,
-	};
+// Links to the post on its own site, and the source to record for them.
+const CLICKOUT_SOURCES = [
+	[ '.reader-post-card__title-link', 'card_title' ],
+	[ 'a.stream-post__more', 'card_read_on_site' ],
+	[ 'a.stream-post__image', 'card_image' ],
+];
 
+// The parts of a feed's post that open it in the Reader when it has no address. Otherwise they're links
+// to the post on its own site.
+const OPEN_IN_READER_SELECTOR = '.stream-post__title, .stream-post__image, .headline-post__title';
+
+class ReaderPostCard extends Component {
 	static defaultProps = {
 		onClick: noop,
 		onCommentClick: noop,
 		handleClick: noop,
+		markAsSeen: noop,
 		isSelected: false,
 		showSiteName: true,
 		showBylineSecondarySiteLink: true,
@@ -65,6 +59,13 @@ class ReaderPostCard extends Component {
 	state = {
 		isSuggestedFollowsModalOpen: false,
 	};
+
+	hasRecordedOpen = false;
+	needsPageView = false;
+
+	componentDidUpdate() {
+		this.recordPageView();
+	}
 
 	openSuggestedFollowsModal = () => {
 		this.setState( { isSuggestedFollowsModalOpen: true } );
@@ -78,9 +79,57 @@ class ReaderPostCard extends Component {
 		this.props.onClick( this.props.post );
 	};
 
-	recordTitleClickout = ( event, source = 'card_title_with_modifier' ) => {
-		if ( event.target.closest( '.reader-post-card__title-link' ) ) {
-			stats.recordPermalinkClickEvent( source, this.props.post, event );
+	isStreamPost = () => !! this.props.streamKey && ! this.props.compact;
+
+	// Marks the post as read, and records it as opened once per card however often it's reread.
+	recordOpen = () => {
+		const { post, markAsSeen } = this.props;
+		markAsSeen();
+
+		if ( this.hasRecordedOpen ) {
+			return;
+		}
+		this.hasRecordedOpen = true;
+		stats.recordTrackForPost( 'calypso_reader_article_opened', post, {
+			is_following: getCachedIsFollowingPost( getCalypsoQueryClient(), post ),
+		} );
+	};
+
+	// Counts a view for the blog, as soon as the site it needs has loaded. `markPostSeen` skips repeats.
+	recordPageView = () => {
+		const { post, site } = this.props;
+		if ( this.needsPageView && site?.ID && ! site.is_error ) {
+			this.needsPageView = false;
+			markPostSeen( post, site );
+		}
+	};
+
+	requestPageView = () => {
+		this.needsPageView = true;
+		this.recordPageView();
+	};
+
+	handleExpand = () => {
+		this.requestPageView();
+		this.recordOpen();
+	};
+
+	// Reading to the end isn't an action on the post, so it doesn't count as opening it.
+	handleReadToEnd = () => {
+		this.requestPageView();
+		this.props.markAsSeen();
+	};
+
+	recordClickout = ( event, suffix = '_with_modifier' ) => {
+		const [ , source ] =
+			CLICKOUT_SOURCES.find( ( [ selector ] ) => event.target.closest( selector ) ) ?? [];
+		if ( ! source ) {
+			return;
+		}
+
+		stats.recordPermalinkClickEvent( source + suffix, this.props.post, event );
+		if ( this.isStreamPost() ) {
+			this.recordOpen();
 		}
 	};
 
@@ -89,7 +138,7 @@ class ReaderPostCard extends Component {
 
 		// if the click has modifier or was not primary, ignore it
 		if ( event.button > 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey ) {
-			this.recordTitleClickout( event );
+			this.recordClickout( event );
 			return;
 		}
 
@@ -101,7 +150,11 @@ class ReaderPostCard extends Component {
 
 		// declarative ignore
 		if ( event.target.closest( '.ignore-click, [rel~=external]' ) ) {
-			this.recordTitleClickout( event, 'card_title' );
+			this.recordClickout( event, '' );
+			return;
+		}
+
+		if ( this.isStreamPost() && ! event.target.closest( OPEN_IN_READER_SELECTOR ) ) {
 			return;
 		}
 
@@ -152,9 +205,11 @@ class ReaderPostCard extends Component {
 			expandCard,
 			compact,
 			teams,
+			view,
 		} = this.props;
 
-		const isStreamPost = !! this.props.streamKey && ! compact;
+		const isStreamPost = this.isStreamPost();
+		const isHeadline = isStreamPost && view === 'compact';
 		const standalone = ! compact && ! isStreamPost;
 		const isPostPhoto = standalone && !! ( post.display_type & DisplayTypes.PHOTO_ONLY );
 		const isGalleryPost = standalone && !! ( post.display_type & DisplayTypes.GALLERY );
@@ -171,7 +226,8 @@ class ReaderPostCard extends Component {
 			'is-unread': this.props.isUnread,
 			'is-expanded-video': isVideo && isExpanded,
 			'is-compact': compact,
-			'is-stream-post': isStreamPost,
+			'is-stream-post': isStreamPost && ! isHeadline,
+			'is-headline': isHeadline,
 		} );
 
 		/* eslint-disable wpcalypso/jsx-classname-namespace */
@@ -191,7 +247,7 @@ class ReaderPostCard extends Component {
 
 		const postOptions = (
 			<>
-				{ isDiscoverPage && ! compact && (
+				{ isDiscoverPage && ! compact && ! isHeadline && (
 					<ReaderFollowButton
 						siteId={ post.site_ID ? Number( post.site_ID ) : undefined }
 						siteUrl={ post.feed_URL || post.site_URL }
@@ -213,6 +269,8 @@ class ReaderPostCard extends Component {
 					post={ post }
 					showFollow
 					openSuggestedFollows={ this.openSuggestedFollowsModal }
+					// Headlines have no save button.
+					showSave={ isHeadline }
 				/>
 			</>
 		);
@@ -235,11 +293,26 @@ class ReaderPostCard extends Component {
 
 		// Set up post card
 		let readerPostCard;
-		if ( isStreamPost ) {
+		if ( isHeadline ) {
+			readerPostCard = (
+				<HeadlinePost
+					post={ post }
+					site={ site }
+					feed={ feed }
+					title={ title }
+					streamKey={ this.props.streamKey }
+					isUnread={ this.props.isUnread }
+					options={ postOptions }
+				/>
+			);
+		} else if ( isStreamPost ) {
 			readerPostCard = (
 				<StreamPost
 					post={ post }
 					freshlyPressedOn={ freshlyPressedOn }
+					onExpand={ this.handleExpand }
+					showFullPost={ view === 'full-post' }
+					onReadToEnd={ this.handleReadToEnd }
 					onPlay={ () => expandCard( { postKey, post, site } ) }
 					isPlaying={ isExpanded }
 				>
@@ -305,10 +378,11 @@ class ReaderPostCard extends Component {
 				ref={ this.props.itemRef }
 				className={ classes }
 				onClick={ onClick }
-				onAuxClick={ this.recordTitleClickout }
+				// A right-click also fires `auxclick`, but only opens the context menu.
+				onAuxClick={ ( event ) => event.button === 1 && this.recordClickout( event ) }
 				tagName="article"
 			>
-				{ ! compact && postByline }
+				{ ! compact && ! isHeadline && postByline }
 				{ readerPostCard }
 				{ this.props.children }
 				{ isDiscoverPage && post.site_ID && (
@@ -320,14 +394,16 @@ class ReaderPostCard extends Component {
 						author={ feed?.blog_owner }
 					/>
 				) }
-				<PostCardComments
-					post={ post }
-					handleClick={ this.props.handleClick }
-					fixedHeaderHeight={ this.props.fixedHeaderHeight }
-					streamKey={ this.props.streamKey }
-					preview={ isStreamPost }
-					commentsApiDisabled={ this.props.commentsApiDisabled }
-				/>
+				{ ! isHeadline && (
+					<PostCardComments
+						post={ post }
+						handleClick={ this.props.handleClick }
+						fixedHeaderHeight={ this.props.fixedHeaderHeight }
+						streamKey={ this.props.streamKey }
+						preview={ isStreamPost }
+						commentsApiDisabled={ this.props.commentsApiDisabled }
+					/>
+				) }
 			</Card>
 		);
 	}
@@ -350,9 +426,15 @@ export default function ReaderPostCardContainer( props ) {
 	const feed = props.feed ?? fetchedFeed;
 	const blogId = props.postKey?.blogId ?? props.post?.site_ID ?? feed?.blog_ID;
 	const seenProps = { feedId, blogId, post: props.post };
-	const isSeenEnabled = useIsSeenEnabled( seenProps );
-	const isSeenVisible = useIsSeenVisible( seenProps );
-	const isUnread = isSeenEnabled && ! isSeenVisible; // Check isSeenEnabled too, since isSeenVisible is also false when read status is off.
+	const isUnread = useCanMarkSeen( seenProps ) && ! props.post?.is_seen;
+	const markAsSeen = useMarkPostAsSeen( { ...seenProps, isUnread } );
 
-	return <ConnectedReaderPostCard { ...props } feed={ feed } isUnread={ isUnread } />;
+	return (
+		<ConnectedReaderPostCard
+			{ ...props }
+			feed={ feed }
+			isUnread={ isUnread }
+			markAsSeen={ markAsSeen }
+		/>
+	);
 }

@@ -1,7 +1,6 @@
 import config from '@automattic/calypso-config';
 import { ExternalLink } from '@automattic/components';
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { Fragment } from 'react';
 import DocumentHead from 'calypso/components/data/document-head';
 import ReaderBackButton from 'calypso/reader/components/back-button';
@@ -66,11 +65,6 @@ const ReaderFullPostUnavailable = ( { post, onBackClick = noop, translate, layou
 			</div>
 		</ReaderMain>
 	);
-};
-
-ReaderFullPostUnavailable.propTypes = {
-	post: PropTypes.object.isRequired,
-	onBackClick: PropTypes.func,
 };
 
 export default localize( ReaderFullPostUnavailable );

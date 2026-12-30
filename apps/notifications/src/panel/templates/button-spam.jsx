@@ -1,5 +1,4 @@
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { useContext } from 'react';
 import { connect } from 'react-redux';
 import { RestClientContext } from '../Notifications';
@@ -21,11 +20,6 @@ const SpamButton = ( { note, translate, spamNote } ) => {
 			title={ translate( 'Mark comment as spam', { context: 'verb: imperative' } ) }
 		/>
 	);
-};
-
-SpamButton.propTypes = {
-	note: PropTypes.object.isRequired,
-	translate: PropTypes.func.isRequired,
 };
 
 export default connect( null, { spamNote } )( localize( SpamButton ) );

@@ -1,4 +1,3 @@
-import PropTypes from 'prop-types';
 import { isFeaturedImageInContent } from 'calypso/lib/post-normalizer/utils';
 import resizeImageUrl from 'calypso/lib/resize-image-url';
 import { getFeaturedImageAlt } from 'calypso/reader/get-helpers';
@@ -29,8 +28,3 @@ export default function ReaderFullPostFeaturedImage( { post, maxWidth } ) {
 		</div>
 	);
 }
-
-ReaderFullPostFeaturedImage.propTypes = {
-	post: PropTypes.object.isRequired,
-	maxWidth: PropTypes.number.isRequired,
-};

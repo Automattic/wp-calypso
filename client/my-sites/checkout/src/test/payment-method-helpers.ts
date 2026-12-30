@@ -62,6 +62,21 @@ describe( 'createAccount', () => {
 
 		afterEach( () => window.localStorage.removeItem( 'siteParams' ) );
 
+		it( 'suppresses site creation for domain signup, including a retry with stale site params', async () => {
+			window.localStorage.setItem( 'siteParams', JSON.stringify( defaultSiteParams ) );
+			for ( const siteId of [ undefined, 123 ] ) {
+				const getRequestBody = interceptUsersNew();
+				await createAccount( {
+					...createAccountArgs,
+					siteId,
+					defaultSiteParams,
+					shouldCreateSite: false,
+				} );
+				expect( getRequestBody()?.should_create_site ).toBe( false );
+				expect( getRequestBody() ).not.toHaveProperty( 'new_site_params' );
+			}
+		} );
+
 		it( 'is the one checkout asks for when the flow before it saved none', async () => {
 			const getRequestBody = interceptUsersNew();
 			await createAccount( { ...createAccountArgs, defaultSiteParams } );

@@ -1,6 +1,5 @@
 import { Card, Button, Dialog } from '@automattic/components';
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { PureComponent, Fragment } from 'react';
 import { connect } from 'react-redux';
 import QuerySiteInvites from 'calypso/components/data/query-site-invites';
@@ -31,10 +30,6 @@ import InvitesListEnd from './invites-list-end';
 import './style.scss';
 
 class PeopleInvites extends PureComponent {
-	static propTypes = {
-		site: PropTypes.object,
-	};
-
 	constructor( props ) {
 		super( props );
 		this.state = {

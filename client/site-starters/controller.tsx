@@ -1,6 +1,7 @@
 import { isWpError } from '@automattic/api-core';
 import { SiteStartersDirectory } from 'calypso/site-starters/components/directory';
 import { SiteStartersNotFound } from 'calypso/site-starters/components/not-found';
+import { StarterBuildForm } from 'calypso/site-starters/components/starter-build-form';
 import { SiteStarterDetails } from 'calypso/site-starters/components/starter-details';
 import { SiteStartersContext } from 'calypso/site-starters/context';
 import { isStarterPagePath } from 'calypso/site-starters/paths';
@@ -31,6 +32,7 @@ function renderPage( context: RouterContext, page: React.ReactNode ) {
 				category: context.params.category,
 				slug: context.params.slug,
 				search: typeof context.query?.q === 'string' ? context.query.q : undefined,
+				screenshot: Number( context.query?.screenshot ) || undefined,
 			} }
 		>
 			<SiteStartersWrapper hasHeaderSearch={ isStarterPagePath( context.pathname ) }>
@@ -52,7 +54,12 @@ export function renderStarter( context: RouterContext, next: RouterNext ) {
 	next();
 }
 
+export function renderBuildForm( context: RouterContext, next: RouterNext ) {
+	renderPage( context, <StarterBuildForm /> );
+	next();
+}
+
 export function renderNotFound( context: RouterContext, next: RouterNext ) {
-	renderPage( context, <SiteStartersNotFound /> );
+	renderPage( context, <SiteStartersNotFound recordPageView /> );
 	next();
 }

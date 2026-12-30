@@ -1,5 +1,4 @@
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { PureComponent } from 'react';
 import AsyncLoad from 'calypso/components/async-load';
 import JetpackLogo from 'calypso/components/jetpack-logo';
@@ -38,13 +37,6 @@ const loadEurodns = () =>
 
 export class JetpackHeader extends PureComponent {
 	static displayName = 'JetpackHeader';
-
-	static propTypes = {
-		darkColorScheme: PropTypes.bool,
-		partnerSlug: PropTypes.string,
-		isFromAutomatticForAgenciesPlugin: PropTypes.bool,
-		width: PropTypes.number,
-	};
 
 	renderLogo() {
 		const { darkColorScheme, partnerSlug, width, isFromAutomatticForAgenciesPlugin } = this.props;

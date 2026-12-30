@@ -1,4 +1,3 @@
-import PropTypes from 'prop-types';
 import { forwardRef, useState } from 'react';
 import { useSelector } from 'react-redux';
 import QueryUsersSuggestions from 'calypso/components/data/query-users-suggestions';
@@ -31,11 +30,6 @@ const connectUserMentions = ( WrappedComponent ) => {
 			</>
 		);
 	}
-
-	ConnectUserMentionsFetcher.propTypes = {
-		siteId: PropTypes.number,
-		onFocus: PropTypes.func,
-	};
 
 	return forwardRef( function ConnectUserMentions( props, ref ) {
 		return <ConnectUserMentionsFetcher { ...props } forwardedRef={ ref } />;

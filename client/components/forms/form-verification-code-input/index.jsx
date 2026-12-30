@@ -1,5 +1,4 @@
 import clsx from 'clsx';
-import PropTypes from 'prop-types';
 import { Component } from 'react';
 import FormTextInput from 'calypso/components/forms/form-text-input';
 import constants from 'calypso/me/constants';
@@ -7,14 +6,6 @@ import constants from 'calypso/me/constants';
 import './style.scss';
 
 export default class FormVerificationCodeInput extends Component {
-	static propTypes = {
-		className: PropTypes.string,
-		isError: PropTypes.bool,
-		isValid: PropTypes.bool,
-		method: PropTypes.string,
-		placeholder: PropTypes.string,
-	};
-
 	static defaultProps = {
 		isError: false,
 		isValid: false,

@@ -4,7 +4,6 @@ const FileConfig = require( '@automattic/calypso-build/webpack/file-loader' );
 const Minify = require( '@automattic/calypso-build/webpack/minify' );
 const SassConfig = require( '@automattic/calypso-build/webpack/sass' );
 const TranspileConfig = require( '@automattic/calypso-build/webpack/transpile' );
-const { shouldTranspileDependency } = require( '@automattic/calypso-build/webpack/util' );
 const DependencyExtractionWebpackPlugin = require( '@wordpress/dependency-extraction-webpack-plugin' );
 const {
 	defaultRequestToExternal,
@@ -86,14 +85,6 @@ module.exports = {
 				cacheCompression: false,
 				exclude: /node_modules\//,
 			} ),
-			TranspileConfig.loader( {
-				workerCount: 2,
-				presets: [ require.resolve( '@automattic/calypso-babel-config/presets/dependencies' ) ],
-				cacheDirectory: path.resolve( cachePath, 'babel-client' ),
-				cacheIdentifier,
-				cacheCompression: false,
-				include: shouldTranspileDependency,
-			} ),
 			SassConfig.loader( {
 				postCssOptions: {
 					// Do not use postcss.config.js. This ensure we have the final say on how PostCSS is used in calypso.
@@ -124,8 +115,6 @@ module.exports = {
 		// `import` lets `require()` share a package's ES module build.
 		conditionNames: [ 'calypso:src', '...', 'import' ],
 		alias: {
-			// Resolve fast-deep-equal/es6 to fast-deep-equal/es6/index.js.
-			'fast-deep-equal/es6': 'fast-deep-equal/es6/index.js',
 			// Keep @wordpress/components' base CSS out of the main bundle. wp-admin normally serves
 			// that stylesheet already (see src/lib/load-wp-components-style.ts), and a second,
 			// independently-versioned copy of these unnamespaced class names collides with

@@ -3,7 +3,6 @@ import { Icon, cloudUpload } from '@wordpress/icons';
 import { Progress } from '@wordpress/ui';
 import clsx from 'clsx';
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { createRef, PureComponent } from 'react';
 import { connect } from 'react-redux';
 import { WPImportError, FileTooLarge } from 'calypso/blocks/importer/wordpress/types';
@@ -21,30 +20,6 @@ const noop = () => {};
 
 export class UploadingPane extends PureComponent {
 	static displayName = 'SiteSettingsUploadingPane';
-
-	static propTypes = {
-		description: PropTypes.node,
-		importerStatus: PropTypes.shape( {
-			importerState: PropTypes.string.isRequired,
-		} ),
-		filename: PropTypes.string,
-		percentComplete: PropTypes.number,
-		site: PropTypes.shape( {
-			ID: PropTypes.number.isRequired,
-			URL: PropTypes.string.isRequired,
-			single_user_site: PropTypes.bool.isRequired,
-		} ).isRequired,
-		optionalUrl: PropTypes.shape( {
-			title: PropTypes.string,
-			description: PropTypes.string,
-			invalidDescription: PropTypes.string,
-			validate: PropTypes.func,
-		} ),
-		fromSite: PropTypes.string,
-		acceptedFileTypes: PropTypes.array,
-		nextStepUrl: PropTypes.string,
-		skipNextStep: PropTypes.func,
-	};
 
 	static defaultProps = { description: null, optionalUrl: null };
 

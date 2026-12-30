@@ -1,13 +1,7 @@
-import PropTypes from 'prop-types';
 import { PureComponent } from 'react';
 
 export default class extends PureComponent {
 	static displayName = 'StatsListLegend';
-
-	static propTypes = {
-		value: PropTypes.string,
-		label: PropTypes.string,
-	};
 
 	render() {
 		const { value, label } = this.props;

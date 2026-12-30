@@ -1,17 +1,8 @@
 import { Gridicon } from '@automattic/components';
 import clsx from 'clsx';
-import PropTypes from 'prop-types';
 import { Component } from 'react';
 
 export default class Delta extends Component {
-	static propTypes = {
-		className: PropTypes.string,
-		icon: PropTypes.string,
-		iconSize: PropTypes.number,
-		suffix: PropTypes.string,
-		value: PropTypes.string.isRequired,
-	};
-
 	static defaultProps = {
 		className: '',
 		iconSize: 20,

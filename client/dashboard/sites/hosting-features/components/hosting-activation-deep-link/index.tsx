@@ -47,8 +47,7 @@ function DeepLinkedActivationModal( {
 
 /**
  * Opens the hosting activation modal for links from outside the dashboard, like
- * `/sites/:siteSlug?activate-hosting=true`. Unlike the activation callout, it always asks
- * before starting the transfer, because the user hasn't confirmed anything on our side yet.
+ * `/sites/:siteSlug?activate-hosting=true`.
  */
 export default function HostingActivationDeepLink( { site }: { site: Site } ) {
 	const [ isRequested, setIsRequested ] = useState( false );
@@ -91,7 +90,7 @@ export default function HostingActivationDeepLink( { site }: { site: Site } ) {
 				size="medium"
 			>
 				<Stack direction="column" gap="xl">
-					<Text as="p" variant="muted">
+					<Text tone="muted" render={ <p /> }>
 						{ __( 'Upgrade to a paid plan to access these tools for your site.' ) }
 					</Text>
 					<Stack

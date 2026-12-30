@@ -1,4 +1,3 @@
-import PropTypes from 'prop-types';
 import { useEffect } from 'react';
 import { useDispatch } from 'react-redux';
 import { requestPostCounts } from 'calypso/state/posts/counts/actions';
@@ -21,8 +20,3 @@ export default function QueryPostCounts( { siteId, type } ) {
 
 	return null;
 }
-
-QueryPostCounts.propTypes = {
-	siteId: PropTypes.number.isRequired,
-	type: PropTypes.string.isRequired,
-};

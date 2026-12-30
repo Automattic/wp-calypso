@@ -1,7 +1,6 @@
 import { Gridicon } from '@automattic/components';
 import { createHigherOrderComponent } from '@wordpress/compose';
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { PureComponent } from 'react';
 import AuthorSelector from 'calypso/blocks/author-selector';
 import User from 'calypso/components/user';
@@ -9,30 +8,8 @@ import useUsersQuery from 'calypso/data/users/use-users-query';
 import { decodeEntities } from 'calypso/lib/formatting';
 import './author-mapping-item.scss';
 
-const userShape = ( nameField ) =>
-	PropTypes.shape( {
-		ID: PropTypes.number.isRequired,
-		[ nameField ]: PropTypes.string.isRequired,
-		avatar_URL: PropTypes.string.isRequired,
-	} );
-
 class ImporterAuthorMapping extends PureComponent {
 	static displayName = 'ImporterAuthorMapping';
-
-	static propTypes = {
-		hasSingleAuthor: PropTypes.bool.isRequired,
-		onSelect: PropTypes.func,
-		siteId: PropTypes.number.isRequired,
-		sourceAuthor: PropTypes.shape( {
-			id: PropTypes.string.isRequired,
-			name: PropTypes.string.isRequired,
-			icon: PropTypes.string,
-			// `currentUser` has `.display_name` and is used to map author on single author sites
-			// `users` endpoint returns `.name` and is used for multiple author sites
-			mappedTo: PropTypes.oneOfType( [ userShape( 'name' ), userShape( 'display_name' ) ] ),
-		} ).isRequired,
-		currentUser: PropTypes.object,
-	};
 
 	componentDidMount() {
 		this.setAuthor();

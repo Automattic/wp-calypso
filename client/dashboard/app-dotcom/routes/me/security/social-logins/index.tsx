@@ -1,15 +1,24 @@
-import { connectSocialUserMutation, disconnectSocialUserMutation } from '@automattic/api-queries';
+import {
+	connectSocialUserMutation,
+	disconnectSocialUserMutation,
+	userSettingsQuery,
+} from '@automattic/api-queries';
 import config from '@automattic/calypso-config';
-import { useMutation } from '@tanstack/react-query';
+import { useMutation, useQuery } from '@tanstack/react-query';
 import { useRouter } from '@tanstack/react-router';
 import { Icon, __experimentalVStack as VStack } from '@wordpress/components';
 import { __, sprintf } from '@wordpress/i18n';
 import { Link } from '@wordpress/ui';
 import { useState } from 'react';
+import {
+	getChatGPTDescription,
+	hasOtherLogin,
+} from '../../../../../account/social-logins/chatgpt-settings';
 import AppleLogin from '../../../../../account/social-logins/components/apple-login';
 import ClaudeLogin from '../../../../../account/social-logins/components/claude-login';
 import GitHubLogin from '../../../../../account/social-logins/components/github-login';
 import GoogleLogin from '../../../../../account/social-logins/components/google-login';
+import OAuth2Login from '../../../../../account/social-logins/components/oauth2-login';
 import PayPalLogin from '../../../../../account/social-logins/components/paypal-login';
 import { useAnalytics } from '../../../../../app/analytics';
 import { useAuth } from '../../../../../app/auth';
@@ -21,6 +30,7 @@ import { PageHeader } from '../../../../../components/page-header';
 import PageLayout from '../../../../../components/page-layout';
 import SVGIcon from '../../../../../components/svg-icon';
 import AppleIcon from '../../../../../images/apple-logo.svg';
+import ChatGPTIcon from '../../../../../images/chatgpt-logo.svg';
 import ClaudeIcon from '../../../../../images/claude-logo.svg';
 import GitHubIcon from '../../../../../images/github-logo.svg';
 import GoogleIcon from '../../../../../images/google-logo.svg';
@@ -59,6 +69,7 @@ const SocialLoginItem = ( {
 	decoration,
 	hasMonochromeIcon = false,
 	connectedLink,
+	description,
 	renderButton,
 }: {
 	service: string;
@@ -66,6 +77,7 @@ const SocialLoginItem = ( {
 	hasMonochromeIcon?: boolean;
 	/** Shown under the row's email while the service is connected. */
 	connectedLink?: React.ReactNode;
+	description?: React.ReactNode;
 	renderButton: ( {
 		isConnected,
 		responseHandler,
@@ -132,10 +144,11 @@ const SocialLoginItem = ( {
 			<ActionList.ActionItem
 				title={ service }
 				description={
-					isConnected && connectedLink ? (
+					description || ( isConnected && connectedLink ) ? (
 						<VStack as="span" spacing={ 1 }>
 							{ email && <span>{ email }</span> }
-							{ connectedLink }
+							{ description && <span>{ description }</span> }
+							{ isConnected && connectedLink }
 						</VStack>
 					) : (
 						email
@@ -179,6 +192,39 @@ const SocialLoginItem = ( {
 		</>
 	);
 };
+
+function ChatGPTLoginItem( { redirectUri }: { redirectUri?: string } ) {
+	const { user } = useAuth();
+	const connections = user.social_login_connections ?? [];
+	const connected = connections.some( ( { service } ) => service === 'chatgpt' );
+	const checkPassword = connected && ! hasOtherLogin( connections );
+	const { data } = useQuery( { ...userSettingsQuery(), enabled: checkPassword } );
+	const blockDisconnect = checkPassword && data?.is_passwordless_user !== false;
+
+	if ( ! connected && ! config.isEnabled( 'sign-in-with-chatgpt' ) ) {
+		return null;
+	}
+
+	return (
+		<SocialLoginItem
+			service="ChatGPT"
+			decoration={ ChatGPTIcon }
+			hasMonochromeIcon
+			description={ getChatGPTDescription(
+				connected,
+				checkPassword && data?.is_passwordless_user
+			) }
+			renderButton={ ( props ) => (
+				<OAuth2Login
+					{ ...props }
+					service="chatgpt"
+					redirectUri={ redirectUri }
+					blockDisconnect={ blockDisconnect }
+				/>
+			) }
+		/>
+	);
+}
 
 export default function SecuritySocialLoginsScreen() {
 	const { recordTracksEvent } = useAnalytics();
@@ -244,6 +290,7 @@ export default function SecuritySocialLoginsScreen() {
 						renderButton={ ( props ) => <ClaudeLogin { ...props } redirectUri={ redirectUri } /> }
 					/>
 				) }
+				<ChatGPTLoginItem redirectUri={ redirectUri } />
 				<SocialLoginItem
 					service="GitHub"
 					decoration={ GitHubIcon }

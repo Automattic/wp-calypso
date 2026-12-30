@@ -1,7 +1,6 @@
 import { createSelector } from '@automattic/state-utils';
 import clsx from 'clsx';
 import { useTranslate } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { useState, useEffect } from 'react';
 import { useSelector } from 'react-redux';
 import QuerySiteStats from 'calypso/components/data/query-site-stats';
@@ -137,12 +136,6 @@ const StatsSparkline = ( { className, showLoader = false, siteId } ) => {
 			{ ! hourlyViews && showLoader && <StatsSparklineChartLoader className={ className } /> }
 		</>
 	);
-};
-
-StatsSparkline.propTypes = {
-	className: PropTypes.string,
-	siteId: PropTypes.number,
-	showLoader: PropTypes.bool,
 };
 
 export default StatsSparkline;

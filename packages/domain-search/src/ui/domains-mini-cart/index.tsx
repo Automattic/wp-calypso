@@ -36,6 +36,7 @@ export const DomainsMiniCart = ( {
 	openFullCart,
 	onContinue,
 	isCartBusy,
+	hideViewCartButton,
 }: {
 	className?: string;
 	isMiniCartOpen: boolean;
@@ -44,6 +45,7 @@ export const DomainsMiniCart = ( {
 	openFullCart: () => void;
 	onContinue: () => void;
 	isCartBusy: boolean;
+	hideViewCartButton?: boolean;
 } ) => {
 	return (
 		<>
@@ -67,6 +69,7 @@ export const DomainsMiniCart = ( {
 									openFullCart={ openFullCart }
 									onContinue={ onContinue }
 									isCartBusy={ isCartBusy }
+									hideViewCartButton={ hideViewCartButton }
 								/>
 							</HStack>
 						</div>

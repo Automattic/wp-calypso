@@ -1,8 +1,8 @@
 import { formatNumber, formatNumberCompact } from '@automattic/number-formatters';
-import { __experimentalText as Text } from '@wordpress/components';
 import { __, sprintf } from '@wordpress/i18n';
 import { Stack } from '@wordpress/ui';
 import { Stat } from '../../../../components/stat';
+import { Text } from '../../../../components/text';
 import type { PressableCapacity } from '../../utils/capacity';
 import type { AgencyPressableUsage } from '@automattic/api-core';
 
@@ -28,7 +28,7 @@ export default function PressableUsageStats( {
 	return (
 		<Stack direction="column" gap="lg" align="stretch">
 			{ ! usage && (
-				<Text variant="muted">{ __( 'View your usage data here when it’s available.' ) }</Text>
+				<Text tone="muted">{ __( 'View your usage data here when it’s available.' ) }</Text>
 			) }
 			<Stat
 				density="high"

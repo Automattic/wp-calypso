@@ -1,5 +1,4 @@
 import { throttle } from '@wordpress/compose';
-import PropTypes from 'prop-types';
 import { createRef, Component } from 'react';
 import afterLayoutFlush from 'calypso/lib/after-layout-flush';
 
@@ -7,12 +6,7 @@ const SCROLL_CHECK_RATE_IN_MS = 400;
 
 const hasIntersectionObserver = typeof window !== 'undefined' && 'IntersectionObserver' in window;
 
-const propTypeDefinition = {
-	nextPageMethod: PropTypes.func.isRequired,
-};
-
 class InfiniteScrollWithIntersectionObserver extends Component {
-	static propTypes = propTypeDefinition;
 	static displayName = 'InfiniteScroll';
 
 	observedElement = createRef();
@@ -72,7 +66,6 @@ class InfiniteScrollWithIntersectionObserver extends Component {
 }
 
 class InfiniteScrollWithScrollEvent extends Component {
-	static propTypes = propTypeDefinition;
 	static displayName = 'InfiniteScroll';
 
 	componentDidMount() {

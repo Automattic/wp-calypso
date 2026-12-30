@@ -2,7 +2,6 @@ import page from '@automattic/calypso-router';
 import { Button } from '@automattic/components';
 import { withI18n } from '@wordpress/react-i18n';
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { PureComponent } from 'react';
 import { connect } from 'react-redux';
 import { recordTracksEvent } from 'calypso/lib/analytics/tracks';
@@ -16,18 +15,6 @@ import getCheckoutUpgradeIntent from '../../../state/selectors/get-checkout-upgr
 import './style.scss';
 
 class CheckoutThankYouHeader extends PureComponent {
-	static propTypes = {
-		displayMode: PropTypes.string,
-		isAtomic: PropTypes.bool,
-		primaryCta: PropTypes.func,
-		purchases: PropTypes.array,
-		selectedSite: PropTypes.object,
-		translate: PropTypes.func.isRequired,
-		_n: PropTypes.func.isRequired,
-		upgradeIntent: PropTypes.string,
-		currency: PropTypes.string,
-	};
-
 	visitMyHome = ( event ) => {
 		event.preventDefault();
 

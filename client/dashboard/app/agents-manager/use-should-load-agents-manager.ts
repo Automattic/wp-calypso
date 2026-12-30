@@ -1,7 +1,8 @@
-import { bigSkyPluginQuery, queryClient } from '@automattic/api-queries';
+import { bigSkyPluginQuery, queryClient, siteAdminBarQuery } from '@automattic/api-queries';
 import { isEnabled } from '@automattic/calypso-config';
 import { useQuery } from '@tanstack/react-query';
 import { useMemo } from 'react';
+import type { AdminBarResponse } from '@automattic/api-core';
 
 interface AgentsManagerRoute {
 	pattern: RegExp;
@@ -58,6 +59,17 @@ export function getAgentsManagerEligibility(
 	};
 }
 
+const SITE_ROUTE = /^\/sites\/[^/]+(?:\/|$)/;
+
+// While the Agents Everywhere experiment is on, Jetpack adds this class to the chat node of sites
+// with the WordPress Agent on.
+const selectHasAgentsEverywhere = ( { nodes }: AdminBarResponse ) =>
+	nodes.some(
+		( { id, meta } ) =>
+			id === 'agents-manager-ai-chat' &&
+			meta?.class?.split( ' ' ).includes( 'is-agents-everywhere' )
+	);
+
 export default function useShouldLoadAgentsManager(
 	currentRoute?: string | null,
 	siteId?: number | null,
@@ -75,6 +87,20 @@ export default function useShouldLoadAgentsManager(
 		},
 		queryClient
 	);
+
+	// Read without fetching: the omnibar fetches the site's admin bar.
+	const { data: hasAgentsEverywhere = false } = useQuery(
+		{
+			...siteAdminBarQuery( siteId ?? 0 ),
+			select: selectHasAgentsEverywhere,
+			enabled: false,
+		},
+		queryClient
+	);
+
+	if ( hasAgentsEverywhere && currentRoute && SITE_ROUTE.test( currentRoute ) ) {
+		return { routeIsEnabled: true, isInternalOnly: false };
+	}
 
 	return {
 		...routeEligibility,

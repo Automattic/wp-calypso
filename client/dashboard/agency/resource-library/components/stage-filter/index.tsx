@@ -95,6 +95,8 @@ export default function StageFilter( { view, onChangeView }: StageFilterProps ) 
 			label={ __( 'Stage' ) }
 			value={ stage }
 			hideLabelFromVision
+			isBlock
+			isAdaptiveWidth
 			__next40pxDefaultSize
 			__nextHasNoMarginBottom
 			onChange={ setStage }

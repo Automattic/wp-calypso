@@ -1,9 +1,10 @@
 /**
- * Dev-only override for the Blackbox public test collect keys.
+ * Override for the Blackbox public test collect keys, where the helper is enabled.
  * @see test/e2e/lib/blackbox-test-key.ts
  * @see blackbox.api/docs/test-keys.md
  */
 
+import config from '@automattic/calypso-config';
 import { browserLocation } from '@automattic/calypso-url';
 
 const BLACKBOX_DEV_API_KEY_OVERRIDE_STORAGE_KEY = 'blackbox-dev-api-key-override';
@@ -52,7 +53,8 @@ export function setBlackboxDevApiKeyOverride( override ) {
 }
 
 export function resolveBlackboxApiKey( configApiKey ) {
-	if ( process.env.NODE_ENV !== 'development' ) {
+	// Off in production: WordPress.com can block visitors who send a test session.
+	if ( ! config.isEnabled( 'dev/blackbox-helper' ) ) {
 		return configApiKey;
 	}
 

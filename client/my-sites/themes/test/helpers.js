@@ -1,5 +1,11 @@
 import { vi } from 'vitest';
-import { interlaceThemes, shouldEnableThemesColorScheme } from 'calypso/my-sites/themes/helpers';
+import {
+	canTryTheme,
+	getTryThemeUrl,
+	interlaceThemes,
+	localizeThemesPath,
+	shouldEnableThemesColorScheme,
+} from 'calypso/my-sites/themes/helpers';
 
 vi.mock( 'calypso/lib/analytics/ga', () => ( {
 	gaRecordEvent: vi.fn(),
@@ -94,6 +100,88 @@ describe( 'helpers', () => {
 					isLoggedIn: true,
 				} )
 			).toBe( false );
+		} );
+	} );
+
+	describe( 'canTryTheme', () => {
+		it( 'allows WordPress.com themes in the free, personal and premium tiers', () => {
+			expect( canTryTheme( 'pub/issue', 'free' ) ).toBe( true );
+			expect( canTryTheme( 'pub/quennell', 'personal' ) ).toBe( true );
+			expect( canTryTheme( 'pub/lather', 'premium' ) ).toBe( true );
+			expect( canTryTheme( 'premium/lather', 'premium' ) ).toBe( true );
+		} );
+
+		it( 'refuses other tiers and themes from elsewhere', () => {
+			expect( canTryTheme( 'solarone', 'partner' ) ).toBe( false );
+			expect( canTryTheme( 'pub/course', 'sensei' ) ).toBe( false );
+			expect( canTryTheme( 'pub/tsubaki', 'woocommerce' ) ).toBe( false );
+			expect( canTryTheme( 'pub/issue', 'community' ) ).toBe( false );
+			expect( canTryTheme( 'issue', 'free' ) ).toBe( false );
+			expect( canTryTheme( 'pubx/issue', 'free' ) ).toBe( false );
+			expect( canTryTheme( undefined, 'free' ) ).toBe( false );
+			expect( canTryTheme( 'pub/issue', undefined ) ).toBe( false );
+		} );
+	} );
+
+	describe( 'getTryThemeUrl', () => {
+		const issue = { id: 'issue', stylesheet: 'pub/issue', theme_tier: { slug: 'free' } };
+
+		it( 'starts a site with a free WordPress.com theme in the try-theme flow', () => {
+			expect( getTryThemeUrl( issue ) ).toBe( '/setup/try-theme?theme=issue' );
+			expect( getTryThemeUrl( issue, 'antique' ) ).toBe(
+				'/setup/try-theme?theme=issue&style_variation=antique'
+			);
+		} );
+
+		it( 'starts a site with a personal or premium WordPress.com theme too', () => {
+			expect(
+				getTryThemeUrl( {
+					id: 'lather',
+					stylesheet: 'pub/lather',
+					theme_tier: { slug: 'premium' },
+				} )
+			).toBe( '/setup/try-theme?theme=lather' );
+			expect(
+				getTryThemeUrl( {
+					id: 'lather',
+					stylesheet: 'premium/lather',
+					theme_tier: { slug: 'premium' },
+				} )
+			).toBe( '/setup/try-theme?theme=lather' );
+			expect( getTryThemeUrl( { ...issue, theme_tier: { slug: 'personal' } } ) ).toBe(
+				'/setup/try-theme?theme=issue'
+			);
+		} );
+
+		it( 'leaves partner, bundled and community themes to signup', () => {
+			expect(
+				getTryThemeUrl( {
+					id: 'solarone',
+					stylesheet: 'solarone',
+					theme_tier: { slug: 'partner' },
+				} )
+			).toBeNull();
+			expect(
+				getTryThemeUrl( { id: 'course', stylesheet: 'pub/course', theme_tier: { slug: 'sensei' } } )
+			).toBeNull();
+			expect( getTryThemeUrl( { ...issue, theme_tier: { slug: 'community' } } ) ).toBeNull();
+			expect( getTryThemeUrl( { ...issue, stylesheet: undefined } ) ).toBeNull();
+			expect( getTryThemeUrl( { ...issue, retired: true } ) ).toBeNull();
+			expect( getTryThemeUrl( undefined ) ).toBeNull();
+		} );
+	} );
+
+	describe( 'localizeThemesPath', () => {
+		it( 'gives a logged-out visitor the try-theme flow in their language, as a query arg Stepper keeps', () => {
+			expect( localizeThemesPath( '/setup/try-theme?theme=issue', 'es' ) ).toBe(
+				'/setup/try-theme?theme=issue&locale=es'
+			);
+			expect( localizeThemesPath( '/setup/try-theme?theme=issue', 'es', false ) ).toBe(
+				'/setup/try-theme?theme=issue'
+			);
+			expect( localizeThemesPath( '/setup/try-theme?theme=issue', 'en' ) ).toBe(
+				'/setup/try-theme?theme=issue'
+			);
 		} );
 	} );
 } );
