@@ -1,6 +1,9 @@
 @import '@wordpress/base-styles/breakpoints';
 
 .site-launch-celebration-modal {
+	// The foil sits outside the edge.
+	overflow: visible;
+
 	// Above the masterbar, also in Calypso's customer home, which shows this modal too.
 	--wp-ui-dialog-z-index: 100000;
 

@@ -3,6 +3,7 @@ import { __ } from '@wordpress/i18n';
 import { Button, ButtonLink, Card, Dialog, Icon, Link, Stack, Text, Tooltip } from '@wordpress/ui';
 import { useEffect, useRef, useState } from 'react';
 import { SocialLogoData } from 'social-logos';
+import FoilEdge from './foil-edge';
 import type { ComponentProps, ReactElement, ReactNode } from 'react';
 
 import './style.scss';
@@ -96,6 +97,7 @@ export default function CelebrationModal( {
 	return (
 		<Dialog.Root open onOpenChange={ ( isOpen ) => ! isOpen && onClose() }>
 			<Dialog.Popup className="site-launch-celebration-modal" initialFocus={ viewSiteRef }>
+				<FoilEdge />
 				<Dialog.Header>
 					<Dialog.Title>{ __( 'Your site is live!' ) }</Dialog.Title>
 					<Dialog.CloseIconButton />
