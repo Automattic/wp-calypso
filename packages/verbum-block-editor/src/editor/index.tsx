@@ -14,7 +14,7 @@ import { rawShortcut } from '@wordpress/keycodes';
 import clsx from 'clsx';
 import { safeParse } from '../utils';
 import InitialBlockSelector from './components/InitialBlockSelector';
-import { editorSettings } from './editor-settings';
+import { canvasStylesUrl, editorSettings } from './editor-settings';
 import { EditorProps, StateWithUndoManager } from './editor-types';
 import type { FC, MouseEvent } from 'react';
 import './editor-style.scss';
@@ -123,7 +123,12 @@ export const Editor: FC< EditorProps > = ( {
 							<BlockCanvas
 								styles={ [
 									{
-										css: isDarkMode ? DARK_MODE_CSS + customStyles : customStyles,
+										// Imported here too, so the canvas styles come after, and win over, the theme
+										// styles Gutenberg copies into the iframe's head.
+										css:
+											`@import url("${ canvasStylesUrl( isRTL ) }");` +
+											( isDarkMode ? DARK_MODE_CSS : '' ) +
+											customStyles,
 									},
 								] }
 								// `null` before the first measurement; `auto` leaves the height unset as before

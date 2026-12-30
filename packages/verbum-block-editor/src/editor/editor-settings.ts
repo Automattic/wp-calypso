@@ -3,6 +3,15 @@
  * @see https://github.com/WordPress/gutenberg/blob/trunk/packages/block-editor/src/store/defaults.js
  */
 
+/**
+ * An absolute URL: the comment form loads this script with `import()`, which leaves webpack's
+ * automatic public path pointing at the post.
+ */
+export const canvasStylesUrl = ( isRTL: boolean ) =>
+	`https://widgets.wp.com/verbum-block-editor/block-editor-canvas${
+		isRTL ? '.rtl' : ''
+	}.css?ver=${ VERBUM_CACHE_BUSTER }`;
+
 export function editorSettings( isRTL: boolean ) {
 	return {
 		disableCustomColors: false,
@@ -37,12 +46,9 @@ export function editorSettings( isRTL: boolean ) {
 		blockInspectorAnimation: {},
 		generateAnchors: false,
 		gradients: [],
-		// An absolute URL: the comment form loads this script with `import()`, which leaves webpack's
-		// automatic public path pointing at the post.
+		// Linked from the head so the canvas renders only once its styles have loaded.
 		__unstableResolvedAssets: {
-			styles: `<link rel="stylesheet" href="https://widgets.wp.com/verbum-block-editor/block-editor-canvas${
-				isRTL ? '.rtl' : ''
-			}.css?ver=${ VERBUM_CACHE_BUSTER }">`,
+			styles: `<link rel="stylesheet" href="${ canvasStylesUrl( isRTL ) }">`,
 			scripts: '',
 		},
 		__experimentalFeatures: {
