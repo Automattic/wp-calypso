@@ -16,15 +16,12 @@ import { safeParse } from '../utils';
 import InitialBlockSelector from './components/InitialBlockSelector';
 import { editorSettings } from './editor-settings';
 import { EditorProps, StateWithUndoManager } from './editor-types';
+import darkModeCss from './inline-iframe-style-dark-mode.scss?inline';
+import iframedCSS from './inline-iframe-style.scss?inline';
 import type { FC, MouseEvent } from 'react';
-import darkModeCss from '!!css-loader!sass-loader!./inline-iframe-style-dark-mode.scss';
-import css from '!!css-loader!sass-loader!./inline-iframe-style.scss';
 import './editor-style.scss';
 
 const EDITOR_MAIN_CLASS: string = 'editor__main';
-const iframedCSS = css.reduce( ( css: string, [ , item ]: [ string, string ] ) => {
-	return css + '\n' + item;
-}, '' );
 
 /**
  * Editor component
