@@ -36,7 +36,7 @@ jobs:
          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
      - name: 'Run gardening action'
-       uses: automattic/action-repo-gardening@trunk
+       uses: automattic/action-repo-gardening@d041dc27bcd6313c9dd2ada2f68bc102cc0d9e9b # v9.2.0
        with:
          github_token: ${{ secrets.GITHUB_TOKEN }}
          slack_token: ${{ secrets.SLACK_TOKEN }}
