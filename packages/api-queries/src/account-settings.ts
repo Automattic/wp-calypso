@@ -14,14 +14,7 @@ export const userSettingsMutation = ( client: QueryClient = queryClient ) =>
 	mutationOptions( {
 		meta: { statId: 'user-settings-update' },
 		mutationFn: updateUserSettings,
-		onSuccess: async ( newData, variables ) => {
-			if ( 'share_invite_enabled' in variables ) {
-				// A read that started before the save could bring the old setting back.
-				await client.cancelQueries( { queryKey: userSettingsQuery().queryKey } );
-				// Turning sharing off revokes every code, and turning it back on mints new ones.
-				client.removeQueries( { queryKey: [ 'read', 'share-codes' ] } );
-			}
-
+		onSuccess: ( newData, variables ) => {
 			client.setQueryData(
 				userSettingsQuery().queryKey,
 				( oldData ) =>

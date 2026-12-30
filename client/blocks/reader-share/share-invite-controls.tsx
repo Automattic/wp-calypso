@@ -1,4 +1,4 @@
-import { userSettingsMutation } from '@automattic/api-queries';
+import { updateReadShareInviteMutation, userSettingsMutation } from '@automattic/api-queries';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslate } from 'i18n-calypso';
 import { useEffect, useId, useRef } from 'react';
@@ -30,7 +30,7 @@ export function ShareInviteControls( { onClick }: { onClick?: () => void } ) {
 	} = useShareInviteSettings();
 	const { mutate } = useMutation( userSettingsMutation( queryClient ) );
 	const { mutate: saveSharing } = useMutation( {
-		...userSettingsMutation( queryClient ),
+		...updateReadShareInviteMutation( queryClient ),
 		...shareInviteWriteOptions,
 		// onSettled, so the factory keeps its onSuccess. Notices live here rather than in mutate(),
 		// which drops its callbacks on unmount: choosing the switch closes the menu before the save

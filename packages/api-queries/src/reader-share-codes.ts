@@ -1,5 +1,6 @@
 import { createReadShareCode } from '@automattic/api-core';
-import { queryOptions } from '@tanstack/react-query';
+import { mutationOptions, queryOptions, type QueryClient } from '@tanstack/react-query';
+import { userSettingsMutation, userSettingsQuery } from './account-settings';
 
 export const readShareCodeQuery = ( blogId?: number, postId?: number ) =>
 	queryOptions( {
@@ -24,3 +25,18 @@ export const readShareCodeQuery = ( blogId?: number, postId?: number ) =>
 		// The code names the user who shared, so keep it out of the persisted cache.
 		meta: { persist: false },
 	} );
+
+export const updateReadShareInviteMutation = ( client: QueryClient ) => {
+	const settingsMutation = userSettingsMutation( client );
+	return mutationOptions( {
+		...settingsMutation,
+		meta: { statId: 'read-share-invite-update' },
+		onSuccess: async ( ...args ) => {
+			// A read that started before the save could bring the old setting back.
+			await client.cancelQueries( { queryKey: userSettingsQuery().queryKey } );
+			// Turning sharing off revokes every code, and turning it back on mints new ones.
+			client.removeQueries( { queryKey: [ 'read', 'share-codes' ] } );
+			return settingsMutation.onSuccess?.( ...args );
+		},
+	} );
+};
