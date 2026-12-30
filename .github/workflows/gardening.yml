@@ -16,7 +16,7 @@ permissions:
 
 jobs:
   repo-gardening:
-    name: 'Clean up PR labels, notify Design/Editorial when necessary, and flag OSS PRs'
+    name: 'Clean up PR labels and notify Design/Editorial when necessary'
     runs-on: ubuntu-latest
     # Runs from forks and by Dependabot get no Slack secrets, and the action fails without them.
     if: github.event.pull_request.head.repo.full_name == github.repository && github.actor != 'dependabot[bot]'
@@ -43,5 +43,4 @@ jobs:
          slack_token: ${{ secrets.SLACK_TOKEN }}
          slack_design_channel: ${{ secrets.SLACK_DESIGN_CHANNEL }}
          slack_editorial_channel: ${{ secrets.SLACK_EDITORIAL_CHANNEL }}
-         slack_team_channel: ${{ secrets.SLACK_TEAM_CHANNEL }}
-         tasks: 'cleanLabels,notifyDesign,notifyEditorial,flagOss'
+         tasks: 'cleanLabels,notifyDesign,notifyEditorial'
