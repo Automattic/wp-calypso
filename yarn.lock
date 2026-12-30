@@ -544,7 +544,7 @@ __metadata:
     "@typescript/native": "npm:typescript@^7.1.2"
     "@wordpress/html-entities": "catalog:"
     deepmerge: "npm:^4.3.1"
-    fast-deep-equal: "npm:^3.1.3"
+    fast-deep-equal: "npm:^3.1.5"
     jsdom: "npm:^31.3.0"
     nock: "npm:^15.0.7"
     react: "npm:^18.3.1"
@@ -1121,7 +1121,7 @@ __metadata:
     clsx: "npm:^2.1.1"
     colord: "npm:2.14.1"
     debug: "npm:^4.4.3"
-    fast-deep-equal: "npm:^3.1.3"
+    fast-deep-equal: "npm:^3.1.5"
     gridicons: "npm:^3.4.3"
     i18n-calypso: "workspace:^"
     jsdom: "npm:^31.3.0"
@@ -2962,7 +2962,7 @@ __metadata:
     "@wordpress/url": "catalog:"
     clsx: "npm:^2.1.1"
     debug: "npm:^4.4.3"
-    fast-deep-equal: "npm:^3.1.3"
+    fast-deep-equal: "npm:^3.1.5"
     postcss: "npm:^8.5.35"
     react: "npm:^18.3.1"
     react-dom: "npm:^18.3.1"
@@ -12680,7 +12680,7 @@ __metadata:
     express: "npm:^4.22.3"
     express-useragent: "npm:^2.1.0"
     fake-indexeddb: "npm:^6.2.9"
-    fast-deep-equal: "npm:^3.1.3"
+    fast-deep-equal: "npm:^3.1.5"
     fast-json-stable-stringify: "npm:^2.1.0"
     flag-icons: "npm:^7.9.0"
     get-video-id: "npm:^3.1.4"
@@ -15554,10 +15554,17 @@ __metadata:
   languageName: node
   linkType: hard
 
-"fast-deep-equal@npm:3.1.3, fast-deep-equal@npm:^3.1.1, fast-deep-equal@npm:^3.1.3":
+"fast-deep-equal@npm:3.1.3":
   version: 3.1.3
   resolution: "fast-deep-equal@npm:3.1.3"
   checksum: 10c0/40dedc862eb8992c54579c66d914635afbec43350afbbe991235fdcb4e3a8d5af1b23ae7e79bef7d4882d0ecee06c3197488026998fb19f72dc95acff1d1b1d0
+  languageName: node
+  linkType: hard
+
+"fast-deep-equal@npm:^3.1.1, fast-deep-equal@npm:^3.1.3, fast-deep-equal@npm:^3.1.5":
+  version: 3.1.5
+  resolution: "fast-deep-equal@npm:3.1.5"
+  checksum: 10c0/00c3f4aac5883386a50dc79b4a1a9dcb7696ef20f7fc3071790355734d16e17256dc15c650da03f030bea79904b81591b9625f0e23f5c7fe7d513b542e4d899b
   languageName: node
   linkType: hard
 
