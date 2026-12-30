@@ -16,6 +16,7 @@ const { parseArgs } = require( 'node:util' );
 const {
 	AGENCY_ACCOUNT,
 	AUTH_COMMAND,
+	BLACKBOX_OUTCOMES,
 	DEFAULT_ACCOUNT,
 	OWN_ACCOUNT,
 	PORT,
@@ -25,8 +26,10 @@ const {
 	isLoginUrl,
 	launchBrowser,
 	logInTestAccount,
+	routeBlackboxKey,
 	saveState,
 	statePath,
+	submitLoginForm,
 	testAccountSite,
 } = require( './lib.cjs' );
 
@@ -48,12 +51,14 @@ const { values: options, positionals } = parseArgs( {
 		stub: { type: 'string' },
 		'stub-file': { type: 'string' },
 		offline: { type: 'boolean', default: false },
+		blackbox: { type: 'string', default: 'allow' },
 	},
 } );
 
 // The made-up account `--offline` signs in as. It has no saved login: see goOffline().
 const OFFLINE_ACCOUNT = 'offline';
 const OFFLINE_TOKEN = 'offline-token';
+const LOGGED_OUT_ACCOUNT = 'logged-out';
 // Node runs the TypeScript file by stripping its types.
 const offlineFixtures = options.offline && require( './offline-fixtures.mts' );
 
@@ -253,7 +258,10 @@ async function wpcomUnreachableReason() {
 }
 
 async function ensureState( account ) {
-	if ( account === OFFLINE_ACCOUNT || fs.existsSync( statePath( account ) ) ) {
+	if (
+		[ OFFLINE_ACCOUNT, LOGGED_OUT_ACCOUNT ].includes( account ) ||
+		fs.existsSync( statePath( account ) )
+	) {
 		return;
 	}
 	if ( account === OWN_ACCOUNT ) {
@@ -487,7 +495,8 @@ const TELEMETRY =
  */
 async function blockWrites( page, account ) {
 	const blocked = [];
-	const writes = { allowed: false, blocked, stubbed: [] };
+	// Logged out, there is no shared session to protect.
+	const writes = { allowed: account === LOGGED_OUT_ACCOUNT, blocked, stubbed: [] };
 	if ( account === OWN_ACCOUNT ) {
 		writes.allowed = true;
 		return writes;
@@ -641,7 +650,9 @@ const stubCode =
 async function open( browser, account, url ) {
 	const [ width, height ] = options.viewport.split( 'x' ).map( Number );
 	const context = await browser.newContext( {
-		storageState: account === OFFLINE_ACCOUNT ? undefined : statePath( account ),
+		storageState: [ OFFLINE_ACCOUNT, LOGGED_OUT_ACCOUNT ].includes( account )
+			? undefined
+			: statePath( account ),
 		viewport: { width, height },
 		reducedMotion: 'reduce',
 		// Requests from a service worker would skip the routes below.
@@ -655,6 +666,8 @@ async function open( browser, account, url ) {
 	const offline = { unstubbed: new Set(), blockedHosts: new Set() };
 	if ( account === OFFLINE_ACCOUNT ) {
 		await goOffline( context, offline, respond );
+	} else {
+		await routeBlackboxKey( context, options.blackbox );
 	}
 	const { problems, requests, settled } = watch( page, stubbedRequests );
 	if ( stubCode ) {
@@ -849,7 +862,7 @@ async function check( browser, account, target ) {
 		);
 	}
 
-	if ( isLoginUrl( page.url() ) && ! isLoginUrl( url ) ) {
+	if ( account !== LOGGED_OUT_ACCOUNT && isLoginUrl( page.url() ) && ! isLoginUrl( url ) ) {
 		if ( account === OWN_ACCOUNT ) {
 			throw new UserActionRequired(
 				'The saved login has expired. Ask the user to log in again with: ' + AUTH_COMMAND
@@ -909,14 +922,25 @@ async function check( browser, account, target ) {
 					);
 				}
 			};
+			const logIn = async ( name = DEFAULT_ACCOUNT ) => {
+				if ( account !== LOGGED_OUT_ACCOUNT ) {
+					throw new UsageError( `logIn() needs --as ${ LOGGED_OUT_ACCOUNT }.` );
+				}
+				const response = await submitLoginForm( page, name );
+				// The browser now holds a shared account's session.
+				writes.allowed = ! response.success;
+				return response.success;
+			};
 			let result;
 			try {
-				result = await new AsyncFunction( 'page', 'context', 'screenshot', 'loaded', code )(
-					page,
-					context,
-					screenshot,
-					loaded
-				);
+				result = await new AsyncFunction(
+					'page',
+					'context',
+					'screenshot',
+					'loaded',
+					'logIn',
+					code
+				)( page, context, screenshot, loaded, logIn );
 			} catch ( error ) {
 				evalError = error;
 			}
@@ -1003,6 +1027,9 @@ async function check( browser, account, target ) {
 async function main() {
 	if ( ! positionals[ 0 ] ) {
 		throw new UserActionRequired( 'Usage: node browse.cjs <url> [options]' );
+	}
+	if ( ! BLACKBOX_OUTCOMES.includes( options.blackbox ) ) {
+		throw new UsageError( `--blackbox takes one of: ${ BLACKBOX_OUTCOMES.join( ', ' ) }.` );
 	}
 	const target = withDevServerPort( positionals[ 0 ] );
 	const isLocalDashboard =
