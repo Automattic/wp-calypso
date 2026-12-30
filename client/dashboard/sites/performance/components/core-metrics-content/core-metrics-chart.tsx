@@ -188,13 +188,7 @@ export default function CoreMetricsChart( {
 
 	return (
 		<>
-			<Stack
-				gap={ isDesktop ? undefined : 'sm' }
-				align="center"
-				justify="flex-start"
-				wrap="wrap"
-				render={ isDesktop ? <div style={ { gap: '20px' } } /> : undefined }
-			>
+			<Stack gap={ isDesktop ? 'lg' : 'sm' } align="center" justify="flex-start" wrap="wrap">
 				<MetricLabel
 					indicator="good"
 					label={ __( 'Excellent' ) }

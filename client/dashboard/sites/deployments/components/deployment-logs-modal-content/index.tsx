@@ -79,11 +79,7 @@ export function DeploymentLogsModalContent( {
 						<BranchDisplay branchName={ deployment.branch_name } />
 					</div>
 
-					<Stack
-						align="center"
-						justify="flex-start"
-						render={ <div style={ { gap: '6px', flexShrink: 0 } } /> }
-					>
+					<Stack gap="sm" align="center" justify="flex-start" style={ { flexShrink: 0 } }>
 						<img
 							src={ author.avatar_url }
 							alt={ author.name }
@@ -154,7 +150,7 @@ export function DeploymentLogsModalContent( {
 						</Stack>
 					) }
 
-				<Stack align="center" justify="flex-end" render={ <div style={ { gap: '20px' } } /> }>
+				<Stack gap="lg" align="center" justify="flex-end">
 					{ deployment.metadata.workflow_run_id && (
 						<Link
 							openInNewTab

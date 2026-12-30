@@ -93,11 +93,7 @@ export function useFields( {
 									</Text>
 								</Link>
 								<BranchDisplay branchName={ item.branch_name } />
-								<Stack
-									align="center"
-									justify="flex-start"
-									render={ <div style={ { gap: '6px' } } /> }
-								>
+								<Stack gap="sm" align="center" justify="flex-start">
 									<img
 										src={ author.avatar_url }
 										alt={ author.name }

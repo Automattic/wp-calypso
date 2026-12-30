@@ -132,12 +132,7 @@ export function LaunchAgencyDevelopmentSiteForm( { site }: { site: Site } ) {
 				</>
 			}
 		>
-			<Stack
-				direction="column"
-				align="flex-start"
-				justify="center"
-				render={ <div style={ { gap: '20px' } } /> }
-			>
+			<Stack direction="column" gap="lg" align="flex-start" justify="center">
 				<Text render={ <p /> }>
 					{ __( 'It is hidden from visitors behind a “Coming Soon” notice until it is launched.' ) }
 				</Text>

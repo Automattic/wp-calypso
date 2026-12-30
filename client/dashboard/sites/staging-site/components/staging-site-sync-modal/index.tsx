@@ -400,7 +400,7 @@ function StagingSiteSyncModalInner( {
 
 	return (
 		<Modal title={ syncConfig[ environment ].title } onRequestClose={ handleClose } size="large">
-			<Stack direction="column" justify="center" render={ <div style={ { gap: '20px' } } /> }>
+			<Stack direction="column" gap="xl" justify="center">
 				<Text>
 					{ createInterpolateElement( syncConfig[ environment ].description, {
 						a: (
@@ -431,7 +431,7 @@ function StagingSiteSyncModalInner( {
 					</>
 				) }
 				{ /* File selection and database controls */ }
-				<Stack direction="column" justify="center" render={ <div style={ { gap: '20px' } } /> }>
+				<Stack direction="column" gap="xl" justify="center">
 					{ shouldDisableGranularSync ? (
 						<Notice title={ __( 'All files, folders, and database will be synced' ) }>
 							<Stack direction="column" gap="sm">

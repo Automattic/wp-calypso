@@ -103,11 +103,7 @@ export function DeploymentLogsStatus( {
 }: DeploymentLogsStatusProps ) {
 	const statusIcon = getStatusIcon( status );
 	return (
-		<Stack
-			align="center"
-			justify="flex-start"
-			render={ <div style={ { gap: '6px', width: '100%' } } /> }
-		>
+		<Stack gap="sm" align="center" justify="flex-start" style={ { width: '100%' } }>
 			{ statusIcon && (
 				<Icon
 					icon={ statusIcon.icon }
