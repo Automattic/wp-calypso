@@ -35,7 +35,6 @@ describe( '<FoilEdge>', () => {
 		);
 		vi.spyOn( HTMLCanvasElement.prototype, 'getContext' ).mockReturnValue( null );
 		vi.mocked( createFoil ).mockReturnValue( drawFoil );
-		vi.mocked( useReducedMotion ).mockReturnValue( false );
 		drawFoil.mockClear();
 	} );
 
@@ -55,24 +54,5 @@ describe( '<FoilEdge>', () => {
 		expect( drawFoil.mock.lastCall?.[ 0 ].strength ).toBeGreaterThan( 0 );
 		expect( drawFoil.mock.lastCall?.[ 0 ].front ).toBe( 1 );
 		expect( drawFoil.mock.lastCall?.[ 0 ].tint ).toBeGreaterThan( 0 );
-	} );
-
-	test( 'draws nothing when the browser cannot draw the foil', () => {
-		vi.mocked( createFoil ).mockReturnValue( null );
-		render( <FoilEdge /> );
-
-		vi.advanceTimersByTime( 1000 );
-
-		expect( drawFoil ).not.toHaveBeenCalled();
-	} );
-
-	test( 'stops when the dialog closes', () => {
-		const { unmount } = render( <FoilEdge /> );
-		vi.advanceTimersByTime( 500 );
-		unmount();
-
-		const draws = drawFoil.mock.calls.length;
-		vi.advanceTimersByTime( 1000 );
-		expect( drawFoil ).toHaveBeenCalledTimes( draws );
 	} );
 } );

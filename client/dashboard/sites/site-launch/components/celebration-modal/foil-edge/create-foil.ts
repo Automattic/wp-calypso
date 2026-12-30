@@ -96,7 +96,7 @@ export interface FoilFrame {
  * when the browser can't draw it, so the dialog shows without the foil.
  */
 export function createFoil( canvas: HTMLCanvasElement ) {
-	const gl = canvas.getContext( 'webgl' );
+	const gl = canvas.getContext( 'webgl', { antialias: false, depth: false } );
 	const program = gl?.createProgram();
 	if ( ! gl || ! program ) {
 		return null;

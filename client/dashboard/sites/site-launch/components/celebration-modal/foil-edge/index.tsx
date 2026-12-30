@@ -1,5 +1,5 @@
 import { useReducedMotion } from '@wordpress/compose';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { createFoil, FOIL_OUTSET } from './create-foil';
 
 import './style.scss';
@@ -70,6 +70,7 @@ function getPhase( time: number, { start, end }: typeof SWEEP, easing: Easing ) 
  */
 export default function FoilEdge() {
 	const isReducedMotion = useReducedMotion();
+	const [ isOver, setIsOver ] = useState( false );
 	const wrapperRef = useRef< HTMLDivElement >( null );
 	const foilRef = useRef< HTMLCanvasElement >( null );
 	const glowRef = useRef< HTMLCanvasElement >( null );
@@ -110,6 +111,8 @@ export default function FoilEdge() {
 				draw();
 				if ( time < TOTAL_DURATION ) {
 					frame = requestAnimationFrame( step );
+				} else {
+					setIsOver( true );
 				}
 			};
 			frame = requestAnimationFrame( step );
@@ -119,11 +122,20 @@ export default function FoilEdge() {
 		const observer = new ResizeObserver( draw );
 		observer.observe( wrapper );
 
+		// Browsers can show a canvas that lost its context as a white box.
+		const onContextLost = () => setIsOver( true );
+		foil.addEventListener( 'webglcontextlost', onContextLost );
+
 		return () => {
+			foil.removeEventListener( 'webglcontextlost', onContextLost );
 			cancelAnimationFrame( frame );
 			observer.disconnect();
 		};
 	}, [ isReducedMotion ] );
+
+	if ( isOver ) {
+		return null;
+	}
 
 	return (
 		<div ref={ wrapperRef } className="site-launch-foil-edge" aria-hidden="true">
