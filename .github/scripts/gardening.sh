@@ -65,8 +65,9 @@ flag_outside_contributors() {
 	while read -r pr; do
 		number=$(jq -r '.number' <<<"$pr")
 		echo "Flagging PR $number"
-		gh api --silent -X POST "$API/issues/$number/labels" -f 'labels[]=OSS Citizen'
+		# Announce first, so that a PR whose message fails is retried by the next run.
 		announce "$pr"
+		gh api --silent -X POST "$API/issues/$number/labels" -f 'labels[]=OSS Citizen'
 	done < <(jq -c '.[] | select(
 		.head.repo.full_name != .base.repo.full_name
 		and (.created_at | fromdate) > now - 86400
