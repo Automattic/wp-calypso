@@ -55,7 +55,7 @@
 		"@automattic/mini-cart": "workspace:^",
 		"@automattic/newsletter-urls": "workspace:^",
 		"@automattic/notifications": "workspace:^",
-		"@automattic/number-formatters": "^1.4.2",
+		"@automattic/number-formatters": "^1.5.0",
 		"@automattic/oauth-token": "workspace:^",
 		"@automattic/omnibar": "workspace:^",
 		"@automattic/onboarding": "workspace:^",
