@@ -247,7 +247,7 @@ export default function PartnerOffers( {
 					</ToggleGroupControl>
 				) }
 			</Stack>
-			<Stack direction="column" justify="center" render={ <div style={ { gap: '48px' } } /> }>
+			<Stack direction="column" gap="3xl" justify="center">
 				{ visibleSections.map( ( section ) => (
 					<Stack direction="column" gap="xl" key={ section.id }>
 						<SectionHeader title={ section.title } description={ section.description } />

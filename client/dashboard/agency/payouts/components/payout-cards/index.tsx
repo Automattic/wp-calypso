@@ -49,7 +49,7 @@ function PayoutAmount( {
 						</Text>
 					) }
 
-					<Stack direction="column" justify="center" render={ <div style={ { gap: '2px' } } /> }>
+					<Stack direction="column" gap="xs" justify="center">
 						<Text>{ __( 'Payout range:' ) }</Text>
 						<Text variant="heading-md">{ activityWindow }</Text>
 						{ handleHalfQuarter && (
@@ -66,7 +66,7 @@ function PayoutAmount( {
 						) }
 					</Stack>
 
-					<Stack direction="column" justify="center" render={ <div style={ { gap: '2px' } } /> }>
+					<Stack direction="column" gap="xs" justify="center">
 						<Text>{ __( 'Payout date:' ) }</Text>
 						<Text variant="heading-md">{ payoutDate }*</Text>
 					</Stack>

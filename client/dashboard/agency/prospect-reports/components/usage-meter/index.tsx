@@ -148,11 +148,7 @@ function LimitsExplainer( {
 					<DropdownContentWrapper paddingSize="none">
 						<Stack direction="column" gap="md" style={ { width: '280px', padding: '12px' } }>
 							<Text variant="heading-md">{ __( 'Monthly reports by tier' ) }</Text>
-							<Stack
-								direction="column"
-								justify="center"
-								render={ <div style={ { gap: '2px' } } /> }
-							>
+							<Stack direction="column" gap="xs" justify="center">
 								{ allowances
 									.map( ( tier, index ) => ( { ...tier, level: index + 1 } ) )
 									.reverse()
@@ -262,12 +258,13 @@ export function AmplifyScansLeft( {
 	if ( message ) {
 		return (
 			<Stack
+				gap="sm"
 				align="center"
 				justify="flex-start"
 				wrap="wrap"
 				className="dashboard-amplify-scans-left"
 				data-status={ status }
-				render={ <div style={ { gap: '6px', width: '100%' } } /> }
+				style={ { width: '100%' } }
 			>
 				<Text variant="body-sm" tone="muted">
 					<Text variant="body-sm" className="dashboard-amplify-usage__message-title">
@@ -290,12 +287,13 @@ export function AmplifyScansLeft( {
 	const left = Math.max( 0, usage.limit - usage.used );
 	return (
 		<Stack
+			gap="sm"
 			align="center"
 			justify="flex-start"
 			wrap="wrap"
 			className="dashboard-amplify-scans-left"
 			data-status={ status }
-			render={ <div style={ { gap: '6px', width: '100%' } } /> }
+			style={ { width: '100%' } }
 		>
 			<Text variant="body-sm" tone={ status === 'low' ? 'warning' : 'muted' }>
 				{ sprintf(

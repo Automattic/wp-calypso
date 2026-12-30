@@ -1,12 +1,9 @@
 import { JetpackLogo } from '@automattic/components/src/logos/jetpack-logo';
 import { WordPressLogo } from '@automattic/components/src/logos/wordpress-logo';
-import {
-	__experimentalHStack as HStack,
-	__experimentalVStack as VStack,
-} from '@wordpress/components';
 import { useViewportMatch } from '@wordpress/compose';
 import { __ } from '@wordpress/i18n';
 import { comment, reusableBlock } from '@wordpress/icons';
+import { Stack } from '@wordpress/ui';
 import { addQueryArgs } from '@wordpress/url';
 import { useEffect, useRef, useState } from 'react';
 import { isBlackFriday2026Active } from 'calypso/lib/promotions/black-friday-2026';
@@ -75,8 +72,6 @@ function AddNewSite( { context = 'unknown' }: AddNewSiteProps ) {
 		} );
 	};
 
-	const Wrapper = isDesktop ? HStack : VStack;
-
 	if ( showAiTool ) {
 		return (
 			<AiToolView
@@ -90,7 +85,13 @@ function AddNewSite( { context = 'unknown' }: AddNewSiteProps ) {
 	}
 
 	return (
-		<Wrapper ref={ menuRef } alignment="flex-start" spacing={ 6 }>
+		<Stack
+			ref={ menuRef }
+			direction={ isDesktop ? 'row' : 'column' }
+			gap="xl"
+			align="flex-start"
+			justify="center"
+		>
 			<Column title={ __( 'Start a new site' ) }>
 				<MenuItem
 					icon={ <WordPressLogo /> }
@@ -138,7 +139,7 @@ function AddNewSite( { context = 'unknown' }: AddNewSiteProps ) {
 			) : (
 				<OfferCard layout="stacked" onClick={ offerClick } />
 			) }
-		</Wrapper>
+		</Stack>
 	);
 }
 

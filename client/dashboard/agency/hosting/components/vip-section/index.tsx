@@ -94,7 +94,7 @@ export default function VipSection( { isReferralMode }: { isReferralMode: boolea
 						/>
 					</CardHeader>
 					<CardBody>
-						<Stack direction="column" justify="center" render={ <div style={ { gap: '20px' } } /> }>
+						<Stack direction="column" gap="xl" justify="center">
 							<Stack direction="column" gap="md">
 								<Heading level={ 4 } size={ 16 }>
 									{ __( 'The platform the biggest brands trust.' ) }
