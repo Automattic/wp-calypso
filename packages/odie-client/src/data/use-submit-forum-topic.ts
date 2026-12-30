@@ -12,9 +12,18 @@ export type ForumTopic = {
 	site?: { id?: number | null; url: string };
 	/** Whether the user chose to show the site in the post. */
 	isSitePublic: boolean;
+	/** The bot message that has the draft, so the same draft isn't posted twice. */
+	aiMessageId?: number;
 };
 
-const submitForumTopic = ( { subject, message, locale, site, isSitePublic }: ForumTopic ) => {
+const submitForumTopic = ( {
+	subject,
+	message,
+	locale,
+	site,
+	isSitePublic,
+	aiMessageId,
+}: ForumTopic ) => {
 	const data = {
 		subject,
 		message,
@@ -24,6 +33,7 @@ const submitForumTopic = ( { subject, message, locale, site, isSitePublic }: For
 		// Required on Atomic sites, even without a site.
 		blog_url: site?.url ?? '',
 		is_ai_drafted: true,
+		ai_message_id: aiMessageId,
 		should_use_test_forums: isForumTestEnvironment(),
 	};
 

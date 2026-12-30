@@ -19,7 +19,10 @@ vi.mock( '../../../context', () => ( { useOdieAssistantContext: vi.fn() } ) );
 
 const trackEvent = vi.fn();
 
-const renderDraft = ( { messageId, locale }: { messageId?: number; locale?: string } = {} ) =>
+const renderDraft = ( {
+	messageId,
+	locale,
+}: { messageId?: number | string; locale?: string } = {} ) =>
 	render(
 		<QueryClientProvider client={ new QueryClient() }>
 			<ForumDraft
@@ -99,6 +102,19 @@ describe( 'ForumDraft', () => {
 		);
 	} );
 
+	it.each( [
+		{ messageId: 11, expected: 11 },
+		{ messageId: 'made-up-in-the-browser', expected: undefined },
+	] )(
+		'sends $expected as the bot message ID for $messageId',
+		async ( { messageId, expected } ) => {
+			renderDraft( { messageId } );
+			await post();
+
+			expect( ( wpcomRequest as Mock ).mock.calls[ 0 ][ 0 ].body.ai_message_id ).toBe( expected );
+		}
+	);
+
 	it( 'says when the question is waiting for approval, also after a reload', async () => {
 		( wpcomRequest as Mock ).mockResolvedValue( {
 			success: true,
@@ -110,6 +126,7 @@ describe( 'ForumDraft', () => {
 		await post();
 
 		expect( await screen.findByText( 'Your question is waiting for approval' ) ).toBeVisible();
+		expect( screen.getByText( 'A moderator needs to review it first.' ) ).toBeVisible();
 		expect( screen.queryByText( 'Your question is on the forum' ) ).toBeNull();
 		expect( screen.queryByRole( 'link', { name: /View your post/ } ) ).toBeNull();
 

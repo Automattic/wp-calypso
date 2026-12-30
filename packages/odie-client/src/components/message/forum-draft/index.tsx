@@ -111,6 +111,8 @@ export const ForumDraft = ( {
 			locale: draft.locale ?? userLocale,
 			site,
 			isSitePublic: !! site && isSitePublic,
+			// Other IDs are made up in the browser, and change when the chat loads again.
+			aiMessageId: typeof messageId === 'number' ? messageId : undefined,
 		} );
 	};
 
@@ -140,10 +142,7 @@ export const ForumDraft = ( {
 					<p className="odie-forum-draft__posted-title">{ title.trim() }</p>
 					{ isAwaitingApproval && (
 						<p className="odie-forum-draft__posted-note">
-							{ __(
-								'It will show on the forum once a moderator approves it.',
-								__i18n_text_domain__
-							) }
+							{ __( 'A moderator needs to review it first.', __i18n_text_domain__ ) }
 						</p>
 					) }
 					{ topicUrl && ! isAwaitingApproval && (
