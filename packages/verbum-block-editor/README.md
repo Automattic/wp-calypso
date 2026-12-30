@@ -67,7 +67,7 @@ To deploy modifications to the package:
 
 1. Ensure your sandbox is in a clean git state.
 2. Run `yarn upload`. This will upload the production-built files as well as the translations to your sandbox.
-3. Create a patch.
+3. Create a patch. `git add` new files first, such as `block-editor-canvas.css`: a patch of tracked changes alone leaves them out, and the editor is unstyled without them.
 4. Deploy the patch.
 
 ### Translations
