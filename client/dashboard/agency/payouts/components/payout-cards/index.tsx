@@ -1,5 +1,4 @@
 import { formatCurrency } from '@automattic/number-formatters';
-import { __experimentalVStack as VStack } from '@wordpress/components';
 import { __, sprintf } from '@wordpress/i18n';
 import { Stack } from '@wordpress/ui';
 import ConsolidatedStatCard from '../../../../components/consolidated-stat-card';
@@ -50,7 +49,7 @@ function PayoutAmount( {
 						</Text>
 					) }
 
-					<VStack spacing={ 0.5 }>
+					<Stack direction="column" justify="center" render={ <div style={ { gap: '2px' } } /> }>
 						<Text>{ __( 'Payout range:' ) }</Text>
 						<Text variant="heading-md">{ activityWindow }</Text>
 						{ handleHalfQuarter && (
@@ -65,12 +64,12 @@ function PayoutAmount( {
 								) }
 							</Text>
 						) }
-					</VStack>
+					</Stack>
 
-					<VStack spacing={ 0.5 }>
+					<Stack direction="column" justify="center" render={ <div style={ { gap: '2px' } } /> }>
 						<Text>{ __( 'Payout date:' ) }</Text>
 						<Text variant="heading-md">{ payoutDate }*</Text>
-					</VStack>
+					</Stack>
 
 					<Text>
 						{ __(
