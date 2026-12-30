@@ -1,3 +1,4 @@
+import '@automattic/calypso-color-schemes/root-only/index.css';
 import { setLocaleData } from '@wordpress/i18n';
 import debugFactory from 'debug';
 import { setLocale } from 'i18n-calypso';
