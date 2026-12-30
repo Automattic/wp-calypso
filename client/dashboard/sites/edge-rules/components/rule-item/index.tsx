@@ -4,13 +4,7 @@ import {
 	siteEdgeRuleEnableMutation,
 } from '@automattic/api-queries';
 import { useMutation } from '@tanstack/react-query';
-import {
-	DropdownMenu,
-	MenuGroup,
-	MenuItem,
-	__experimentalHStack as HStack,
-	__experimentalVStack as VStack,
-} from '@wordpress/components';
+import { DropdownMenu, MenuGroup, MenuItem } from '@wordpress/components';
 import { useViewportMatch } from '@wordpress/compose';
 import { __, sprintf } from '@wordpress/i18n';
 import { moreVertical } from '@wordpress/icons';
@@ -105,11 +99,14 @@ export default function RuleItem( {
 			),
 	].filter( Boolean );
 
-	const Layout = isDesktop ? HStack : VStack;
-
 	return (
-		<Layout alignment="topLeft" justify="space-between" spacing={ 4 }>
-			<Stack gap="sm" align="flex-start" justify="flex-start">
+		<Stack
+			direction={ isDesktop ? 'row' : 'column' }
+			gap="lg"
+			align="flex-start"
+			justify="space-between"
+		>
+			<Stack gap="sm" align="flex-start" justify="flex-start" style={ { minWidth: 0 } }>
 				<Icon icon={ getRuleTypeIcon( rule.rule_key ) } style={ { flexShrink: 0 } } />
 				<Stack direction="column" gap="xs">
 					<Text variant="heading-md">{ sentence }</Text>
@@ -215,6 +212,6 @@ export default function RuleItem( {
 					sentence
 				) }
 			</ConfirmModal>
-		</Layout>
+		</Stack>
 	);
 }

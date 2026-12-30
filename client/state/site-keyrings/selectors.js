@@ -34,20 +34,3 @@ export function getSiteKeyringsForService( state, siteId, service ) {
 		( siteKeyring ) => siteKeyring.service === service
 	);
 }
-
-/**
- * Returns the matching site keyring connection or undefined if it does not exist.
- * @param  {Object}  state          Global state tree
- * @param  {number}  siteId         Site ID
- * @param  {number}  keyringId      Keyring Id
- * @param  {string}  externalUserId External User Id on the keyring
- * @returns {?Object}                Site Keyring connection
- */
-export function getSiteKeyringConnection( state, siteId, keyringId, externalUserId = null ) {
-	return getSiteKeyrings( state, siteId ).find( ( siteKeyring ) => {
-		return (
-			siteKeyring.keyring_id === keyringId &&
-			( externalUserId === null || siteKeyring.external_user_id === externalUserId )
-		);
-	} );
-}

@@ -26,7 +26,7 @@ $content-max-width: 210px;
 	position: relative;
 	margin: 0 0 2rem;
 	border-radius: 2 * 4px;
-	box-shadow: 0 5px 5px 0 rgb(#000, 0.01), 5px 5px 22px 0 rgb(#000, 0.25);
+	box-shadow: 0 5px 5px 0 rgba(0, 0, 0, 0.01), 5px 5px 22px 0 rgba(0, 0, 0, 0.25);
 	overflow: hidden;
 
 	@include break-medium {

@@ -443,7 +443,7 @@ __metadata:
     autoprefixer: "npm:^10.4.0"
     clsx: "npm:^2.1.1"
     jsdom: "npm:^31.3.0"
-    marked: "npm:^18.4.4"
+    marked: "npm:^18.4.5"
     motion: "npm:^12.23.12"
     postcss: "npm:^8.5.35"
     react: "npm:^18.3.1"
@@ -472,7 +472,7 @@ __metadata:
     "@a2ui/web_core": "npm:0.19.1"
     "@automattic/calypso-typescript-config": "workspace:^"
     "@automattic/charts": "npm:^4.15.2"
-    "@automattic/number-formatters": "npm:^1.4.2"
+    "@automattic/number-formatters": "npm:^1.5.0"
     "@testing-library/dom": "npm:^10.4.2"
     "@testing-library/jest-dom": "npm:^8.0.0"
     "@testing-library/react": "npm:^16.3.3"
@@ -505,7 +505,7 @@ __metadata:
     "@automattic/calypso-typescript-config": "workspace:^"
     "@automattic/i18n-utils": "workspace:^"
     "@automattic/languages": "workspace:^"
-    "@automattic/number-formatters": "npm:^1.4.2"
+    "@automattic/number-formatters": "npm:^1.5.0"
     "@automattic/shopping-cart": "workspace:^"
     "@typescript/native": "npm:typescript@^7.1.2"
     "@wordpress/dataviews": "catalog:"
@@ -583,7 +583,7 @@ __metadata:
     "@automattic/components": "workspace:^"
     "@automattic/i18n-utils": "workspace:^"
     "@automattic/languages": "workspace:^"
-    "@automattic/number-formatters": "npm:^1.4.2"
+    "@automattic/number-formatters": "npm:^1.5.0"
     "@automattic/wp-oxc-makepot": "workspace:^"
     "@tanstack/react-query": "npm:^5.83.0"
     "@types/react": "npm:^19.3.4"
@@ -891,7 +891,7 @@ __metadata:
     "@automattic/calypso-typescript-config": "workspace:^"
     "@automattic/components": "workspace:^"
     "@automattic/i18n-utils": "workspace:^"
-    "@automattic/number-formatters": "npm:^1.4.2"
+    "@automattic/number-formatters": "npm:^1.5.0"
     "@automattic/shopping-cart": "workspace:^"
     "@automattic/urls": "workspace:^"
     "@types/react": "npm:^19.3.4"
@@ -930,7 +930,7 @@ __metadata:
     "@automattic/calypso-config": "workspace:^"
     "@automattic/calypso-typescript-config": "workspace:^"
     "@automattic/calypso-url": "workspace:^"
-    "@sentry/react": "npm:^10.78.2"
+    "@sentry/react": "npm:^10.78.3"
     "@typescript/native": "npm:typescript@^7.1.2"
     jsdom: "npm:^31.3.0"
     react: "npm:^18.3.1"
@@ -974,7 +974,7 @@ __metadata:
     "@automattic/api-core": "workspace:^"
     "@automattic/calypso-typescript-config": "workspace:^"
     "@stripe/react-stripe-js": "npm:^6.6.0"
-    "@stripe/stripe-js": "npm:^9.8.0"
+    "@stripe/stripe-js": "npm:^9.17.0"
     "@typescript/native": "npm:typescript@^7.1.2"
     debug: "npm:^4.4.3"
     react: "npm:^18.3.1"
@@ -1088,7 +1088,7 @@ __metadata:
     "@automattic/js-utils": "workspace:^"
     "@automattic/load-script": "workspace:^"
     "@automattic/material-design-icons": "workspace:^"
-    "@automattic/number-formatters": "npm:^1.4.2"
+    "@automattic/number-formatters": "npm:^1.5.0"
     "@automattic/typography": "workspace:^"
     "@automattic/viewport": "workspace:^"
     "@automattic/viewport-react": "workspace:^"
@@ -1201,7 +1201,7 @@ __metadata:
     "@automattic/design-types": "workspace:^"
     "@automattic/i18n-utils": "workspace:^"
     "@automattic/js-utils": "workspace:^"
-    "@automattic/number-formatters": "npm:^1.4.2"
+    "@automattic/number-formatters": "npm:^1.5.0"
     "@automattic/oauth-token": "workspace:^"
     "@automattic/shopping-cart": "workspace:^"
     "@tanstack/query-core": "npm:^5.83.0"
@@ -1353,7 +1353,7 @@ __metadata:
     "@automattic/explat-client": "workspace:^"
     "@automattic/explat-client-react-helpers": "workspace:^"
     "@automattic/i18n-utils": "workspace:^"
-    "@automattic/number-formatters": "npm:^1.4.2"
+    "@automattic/number-formatters": "npm:^1.5.0"
     "@automattic/urls": "workspace:^"
     "@storybook/addon-a11y": "npm:^11.1.0"
     "@storybook/react": "npm:^11.1.0"
@@ -1622,7 +1622,6 @@ __metadata:
     "@wordpress/readable-js-assets-webpack-plugin": "catalog:"
     "@wordpress/router": "catalog:"
     "@wordpress/url": "catalog:"
-    html-webpack-plugin: "npm:^5.6.8"
     postcss: "npm:*"
     postcss-prefix-selector: "npm:^1.16.1"
     react: "npm:^18.3.1"
@@ -1966,7 +1965,7 @@ __metadata:
     postcss: "npm:^8.5.35"
     react: "npm:^18.3.1"
     react-dom: "npm:^18.3.1"
-    social-logos: "npm:^3.4.5"
+    social-logos: "npm:^3.4.6"
     storybook: "npm:^11.1.0"
     tslib: "npm:^2.9.1"
     typescript: "npm:@typescript/typescript6@^6.0.2"
@@ -2009,7 +2008,7 @@ __metadata:
   dependencies:
     "@automattic/calypso-typescript-config": "workspace:^"
     "@automattic/composite-checkout": "workspace:^"
-    "@automattic/number-formatters": "npm:^1.4.2"
+    "@automattic/number-formatters": "npm:^1.5.0"
     "@automattic/shopping-cart": "workspace:^"
     "@automattic/wpcom-checkout": "workspace:^"
     "@emotion/react": "npm:^11.14.0"
@@ -2078,7 +2077,6 @@ __metadata:
     calypso: "workspace:^"
     clsx: "npm:^2.1.1"
     debug: "npm:^4.4.3"
-    html-webpack-plugin: "npm:^5.6.8"
     i18n-calypso: "workspace:^"
     postcss: "npm:^8.5.35"
     postcss-custom-properties: "npm:^12.1.11"
@@ -2096,13 +2094,13 @@ __metadata:
   languageName: unknown
   linkType: soft
 
-"@automattic/number-formatters@npm:^1.3.0, @automattic/number-formatters@npm:^1.4.2":
-  version: 1.4.2
-  resolution: "@automattic/number-formatters@npm:1.4.2"
+"@automattic/number-formatters@npm:^1.3.0, @automattic/number-formatters@npm:^1.5.0":
+  version: 1.5.1
+  resolution: "@automattic/number-formatters@npm:1.5.1"
   dependencies:
     "@wordpress/date": "npm:^6.0.0"
     debug: "npm:^4.4.0"
-  checksum: 10c0/92ae8ff7fc47f5161a644997c0628b12469c1db41acd82995dc2f89e19b160e0e35a28ac30ac06628746cf6c5dc1da038450f6a235446f41b0a88a7379cb4437
+  checksum: 10c0/2c912725774b7a1a75431b953e8f7e4fbf356eaf66518bf132b52025ba4d7c62a527cf9e5f7a24804e6e09c850d2d17d3e961fe8022f5f4e73afa7d0401f78ee
   languageName: node
   linkType: hard
 
@@ -2216,7 +2214,7 @@ __metadata:
     "@automattic/data-stores": "workspace:^"
     "@automattic/js-utils": "workspace:^"
     "@automattic/languages": "workspace:^"
-    "@automattic/number-formatters": "npm:^1.4.2"
+    "@automattic/number-formatters": "npm:^1.5.0"
     "@automattic/wp-oxc-makepot": "workspace:^"
     "@react-spring/web": "npm:10.1.2"
     "@size-limit/file": "npm:^14.3.0"
@@ -2348,7 +2346,7 @@ __metadata:
     "@automattic/calypso-typescript-config": "workspace:^"
     "@automattic/components": "workspace:^"
     "@automattic/data-stores": "workspace:^"
-    "@automattic/number-formatters": "npm:^1.4.2"
+    "@automattic/number-formatters": "npm:^1.5.0"
     "@automattic/onboarding": "workspace:^"
     "@automattic/shopping-cart": "workspace:^"
     "@automattic/typography": "workspace:^"
@@ -2988,14 +2986,14 @@ __metadata:
     "@automattic/composite-checkout": "workspace:^"
     "@automattic/i18n-utils": "workspace:^"
     "@automattic/js-utils": "workspace:^"
-    "@automattic/number-formatters": "npm:^1.4.2"
+    "@automattic/number-formatters": "npm:^1.5.0"
     "@automattic/shopping-cart": "workspace:^"
     "@emotion/jest": "npm:^11.14.2"
     "@emotion/react": "npm:^11.14.0"
     "@emotion/styled": "npm:^11.14.1"
     "@fnando/cnpj": "npm:2.0.0"
     "@fnando/cpf": "npm:1.0.2"
-    "@stripe/stripe-js": "npm:^9.8.0"
+    "@stripe/stripe-js": "npm:^9.17.0"
     "@testing-library/dom": "npm:^10.4.2"
     "@testing-library/jest-dom": "npm:^8.0.0"
     "@testing-library/react": "npm:^16.3.3"
@@ -4078,7 +4076,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@electron/notarize@npm:2.5.0, @electron/notarize@npm:^2.5.0":
+"@electron/notarize@npm:2.5.0":
   version: 2.5.0
   resolution: "@electron/notarize@npm:2.5.0"
   dependencies:
@@ -4086,6 +4084,16 @@ __metadata:
     fs-extra: "npm:^9.0.1"
     promise-retry: "npm:^2.0.1"
   checksum: 10c0/262c6a90db4b18c82abb2a8f5349d1bf19ac34a440fe6c01b8aee302b1c886a79906693e6c3fdba2a4efa23a6519abf2113a882b438f7b6687eb2daed3da2afa
+  languageName: node
+  linkType: hard
+
+"@electron/notarize@npm:^3.1.2":
+  version: 3.1.2
+  resolution: "@electron/notarize@npm:3.1.2"
+  dependencies:
+    debug: "npm:^4.4.0"
+    promise-retry: "npm:^2.0.1"
+  checksum: 10c0/131c96223171e4cb58714136e94d325407d1e8570f95ccac86e5abb97b79c1ae43df0db2006136b181db0abb3ddc029a4dce3b321a42ca34362d601a3ec878a4
   languageName: node
   linkType: hard
 
@@ -4911,10 +4919,10 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@isaacs/nonrecursive-glob-match@npm:^1.1.11":
-  version: 1.1.13
-  resolution: "@isaacs/nonrecursive-glob-match@npm:1.1.13"
-  checksum: 10c0/624c1af528535551a41afb877e677a2068e492fb65ed1209479d03bca11141ab7dc7a19fd567d9dc25332cdc142a8ef80dca9dec61c5c6bf8565667c2e758227
+"@isaacs/nonrecursive-glob-match@npm:^1.1.13":
+  version: 1.1.14
+  resolution: "@isaacs/nonrecursive-glob-match@npm:1.1.14"
+  checksum: 10c0/34808cc6563d1768c67ee57347c6dc49cbc62c27d7e436282c33b825ea25e13cccf31eb40b655cae99ed821da43d3d9d05bbb4b247ddeae4ecfb10df73d33aa9
   languageName: node
   linkType: hard
 
@@ -7162,27 +7170,27 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@sentry/browser-utils@npm:10.78.2":
-  version: 10.78.2
-  resolution: "@sentry/browser-utils@npm:10.78.2"
+"@sentry/browser-utils@npm:10.78.3":
+  version: 10.78.3
+  resolution: "@sentry/browser-utils@npm:10.78.3"
   dependencies:
     "@sentry/conventions": "npm:^0.16.0"
-    "@sentry/core": "npm:10.78.2"
-  checksum: 10c0/3b9c501b604e9c32948a991f594a4a6313e8627e36c83f63bbc00ef875a7c2a151c35511bcf05a62219296140783e34ce7eec813e81249c43acd79f81d8670e3
+    "@sentry/core": "npm:10.78.3"
+  checksum: 10c0/5c8478069c1a54db38d26ebc29501651bc60d06e62481e9b81065bdaa593f56534a922f1439c7687e9bc90abfa2597ff4eacccbd1058c6cb214442f80df5ba41
   languageName: node
   linkType: hard
 
-"@sentry/browser@npm:10.78.2":
-  version: 10.78.2
-  resolution: "@sentry/browser@npm:10.78.2"
+"@sentry/browser@npm:10.78.3":
+  version: 10.78.3
+  resolution: "@sentry/browser@npm:10.78.3"
   dependencies:
-    "@sentry/browser-utils": "npm:10.78.2"
+    "@sentry/browser-utils": "npm:10.78.3"
     "@sentry/conventions": "npm:^0.16.0"
-    "@sentry/core": "npm:10.78.2"
-    "@sentry/feedback": "npm:10.78.2"
-    "@sentry/replay": "npm:10.78.2"
-    "@sentry/replay-canvas": "npm:10.78.2"
-  checksum: 10c0/b7a312df1f1d284d10c06cefa4ff95955d871c8941d8d3f2600dcaf947a6267d0bcbd9a20bd350f00e9a6ddda59729d4279fb970d412e775ad1566efff272224
+    "@sentry/core": "npm:10.78.3"
+    "@sentry/feedback": "npm:10.78.3"
+    "@sentry/replay": "npm:10.78.3"
+    "@sentry/replay-canvas": "npm:10.78.3"
+  checksum: 10c0/aead38d9d6669eca33327a54c871b191d3aebd126601f3005af80573f368ad602cb6f4685576ac04dcad6ad5827c2715e2ff37e526cca450b4322776675443b4
   languageName: node
   linkType: hard
 
@@ -7193,54 +7201,54 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@sentry/core@npm:10.78.2":
-  version: 10.78.2
-  resolution: "@sentry/core@npm:10.78.2"
+"@sentry/core@npm:10.78.3":
+  version: 10.78.3
+  resolution: "@sentry/core@npm:10.78.3"
   dependencies:
     "@sentry/conventions": "npm:^0.16.0"
-  checksum: 10c0/eddb1f4caee7ecc0f16f709babe605a1de3e1c6ae1b984275275d94e008366e711574fea92cea8884f57827e4b3e3ee36c115cc362086c4694a6f5c332d3f1b2
+  checksum: 10c0/4c89b93109751aa6663a03d348202071fb9589f528642265bcc152d11442c6b06b5fb822db408f2816b6a00a469b5f5ccb28b6954fa97180743a5127665c633d
   languageName: node
   linkType: hard
 
-"@sentry/feedback@npm:10.78.2":
-  version: 10.78.2
-  resolution: "@sentry/feedback@npm:10.78.2"
+"@sentry/feedback@npm:10.78.3":
+  version: 10.78.3
+  resolution: "@sentry/feedback@npm:10.78.3"
   dependencies:
-    "@sentry/core": "npm:10.78.2"
-  checksum: 10c0/edeca74e51015e388f1120fb8e889742c447394a36c1a455aacecac165a0cdaab7f0cb599feca82e44a9b8759858b476dae7d96d93ab47d2b9dcaba278e7fc97
+    "@sentry/core": "npm:10.78.3"
+  checksum: 10c0/09fcd5efc8bb6b4982c3679e273fbd014accac2246aa526e80ceede18a2ea5dac90e58632492ddb3a4dacea36ab7c4865c928352d1f46b0e62b7e9377e72d010
   languageName: node
   linkType: hard
 
-"@sentry/react@npm:^10.78.2":
-  version: 10.78.2
-  resolution: "@sentry/react@npm:10.78.2"
+"@sentry/react@npm:^10.78.3":
+  version: 10.78.3
+  resolution: "@sentry/react@npm:10.78.3"
   dependencies:
-    "@sentry/browser": "npm:10.78.2"
+    "@sentry/browser": "npm:10.78.3"
     "@sentry/conventions": "npm:^0.16.0"
-    "@sentry/core": "npm:10.78.2"
+    "@sentry/core": "npm:10.78.3"
   peerDependencies:
     react: ^16.14.0 || 17.x || 18.x || 19.x
-  checksum: 10c0/e0281eecaaf5ef6da92dc970420c0165a07acb70cd138c1f61db184ef757670e645fe0ed6efab0c699502e9ae1c7b8d280b2801e7a03490a7f32cec00bcfd4ab
+  checksum: 10c0/fc736b83c2011236a8ada6273198ac60a49caf6636aa79895d609e9873a875eac49a94f0eb6e27def784262837e438572722822e56674b25f702c060aa160831
   languageName: node
   linkType: hard
 
-"@sentry/replay-canvas@npm:10.78.2":
-  version: 10.78.2
-  resolution: "@sentry/replay-canvas@npm:10.78.2"
+"@sentry/replay-canvas@npm:10.78.3":
+  version: 10.78.3
+  resolution: "@sentry/replay-canvas@npm:10.78.3"
   dependencies:
-    "@sentry/core": "npm:10.78.2"
-    "@sentry/replay": "npm:10.78.2"
-  checksum: 10c0/91e4bd6110e8877d86e12278f29a578bb9f70cb3263b1fa18d2817446e095a9e1478600922d3b89929ccb4cb4161eeb384808b742eb274183980783f827ed6ea
+    "@sentry/core": "npm:10.78.3"
+    "@sentry/replay": "npm:10.78.3"
+  checksum: 10c0/6e180c56c66c93de3889b33bf676c137a7d1e95470d0040d2e430745b2c9ae6a7a10d22a3295d408742217cfe6c7478466d3d8362693139b9228a199d30b99b9
   languageName: node
   linkType: hard
 
-"@sentry/replay@npm:10.78.2":
-  version: 10.78.2
-  resolution: "@sentry/replay@npm:10.78.2"
+"@sentry/replay@npm:10.78.3":
+  version: 10.78.3
+  resolution: "@sentry/replay@npm:10.78.3"
   dependencies:
-    "@sentry/browser-utils": "npm:10.78.2"
-    "@sentry/core": "npm:10.78.2"
-  checksum: 10c0/0399a52f4353cf95350e59471304c3dd37be7747a6510a3945767f114b04fc65d9e65d93e4fb18590ceb21d82e5a34d99fa455663f05072d5f8b459fe6be3a48
+    "@sentry/browser-utils": "npm:10.78.3"
+    "@sentry/core": "npm:10.78.3"
+  checksum: 10c0/bad1a0d9d1bb73d5d5880d9c01474a721af679a4074f68971f41b29cae6ca688084c981aa6a1002d634a15d731264207c340d0ef53de88ce9b5d42172bf71997
   languageName: node
   linkType: hard
 
@@ -7413,10 +7421,10 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@stripe/stripe-js@npm:^9.8.0":
-  version: 9.8.0
-  resolution: "@stripe/stripe-js@npm:9.8.0"
-  checksum: 10c0/90c473b938800a3c7f5794e052b22b2a277e1e61a1b54353a8117c3fd630e42cba2530d42ca12a9e06b674cd3ad5d74adf815b54763dc14726aeb05056592031
+"@stripe/stripe-js@npm:^9.17.0":
+  version: 9.17.0
+  resolution: "@stripe/stripe-js@npm:9.17.0"
+  checksum: 10c0/1358de10b0f376cf8044245568c32e78fefb163ff9c933dd7319fc9752063f410bb09d468583d66d31587177a2e92c158e8d9fe29e9c120a5539be650d0a748e
   languageName: node
   linkType: hard
 
@@ -8192,13 +8200,6 @@ __metadata:
   version: 1.2.3
   resolution: "@types/highlight-words-core@npm:1.2.3"
   checksum: 10c0/bcd3de99ec74bb52f0aa44d2a5f8f29ca73b70b22c6b3e4251eb818937ed5036325d2f1a980d6d2b4945ddb793805cbcd9809d9cf1bbfd46f9f56cba24fe486a
-  languageName: node
-  linkType: hard
-
-"@types/html-minifier-terser@npm:^6.0.0":
-  version: 6.1.0
-  resolution: "@types/html-minifier-terser@npm:6.1.0"
-  checksum: 10c0/a62fb8588e2f3818d82a2d7b953ad60a4a52fd767ae04671de1c16f5788bd72f1ed3a6109ed63fd190c06a37d919e3c39d8adbc1793a005def76c15a3f5f5dab
   languageName: node
   linkType: hard
 
@@ -9633,9 +9634,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@vitest/eslint-plugin@npm:^1.6.27, @vitest/eslint-plugin@npm:^1.6.28":
-  version: 1.6.28
-  resolution: "@vitest/eslint-plugin@npm:1.6.28"
+"@vitest/eslint-plugin@npm:^1.6.27, @vitest/eslint-plugin@npm:^1.6.29":
+  version: 1.6.30
+  resolution: "@vitest/eslint-plugin@npm:1.6.30"
   dependencies:
     "@typescript-eslint/scope-manager": "npm:^8.71.2"
     "@typescript-eslint/utils": "npm:^8.71.2"
@@ -9651,7 +9652,7 @@ __metadata:
       optional: true
     vitest:
       optional: true
-  checksum: 10c0/d4ea5a3ef62ea3d5630aa61500433fc36c4c5149e1d6fc9f22d96309e31bc9e611f7df351539994bfe2224406bad6e6c51c6f6d77bbfb1301e3f808160b0eb6e
+  checksum: 10c0/67207d8f89437f34c7decd7d0eed30fa6ba35c474962f2abdecbe85a08742d6fa8ce65dc73b5a8f6bb0b8ff3eb69701b8231e9423f96bee55260bfe35578d442
   languageName: node
   linkType: hard
 
@@ -11541,7 +11542,7 @@ __metadata:
   resolution: "WordPressDesktop@workspace:desktop"
   dependencies:
     "@automattic/calypso-eslint-config": "workspace:^"
-    "@electron/notarize": "npm:^2.5.0"
+    "@electron/notarize": "npm:^3.1.2"
     "@zip.js/zip.js": "npm:2.8.17"
     electron: "npm:42.11.18"
     electron-builder: "npm:26.18.0"
@@ -12571,7 +12572,7 @@ __metadata:
     "@automattic/mini-cart": "workspace:^"
     "@automattic/newsletter-urls": "workspace:^"
     "@automattic/notifications": "workspace:^"
-    "@automattic/number-formatters": "npm:^1.4.2"
+    "@automattic/number-formatters": "npm:^1.5.0"
     "@automattic/oauth-token": "workspace:^"
     "@automattic/odie-client": "workspace:^"
     "@automattic/omnibar": "workspace:^"
@@ -12609,7 +12610,7 @@ __metadata:
     "@pmmmwh/react-refresh-webpack-plugin": "npm:0.5.15"
     "@storybook/react": "npm:^11.1.0"
     "@stripe/react-stripe-js": "npm:^6.6.0"
-    "@stripe/stripe-js": "npm:^9.8.0"
+    "@stripe/stripe-js": "npm:^9.17.0"
     "@tanstack/query-sync-storage-persister": "npm:^5.83.0"
     "@tanstack/react-query": "npm:^5.83.0"
     "@tanstack/react-query-devtools": "npm:^5.83.0"
@@ -12666,12 +12667,8 @@ __metadata:
     cookie: "npm:^0.7.2"
     cookie-parser: "npm:^1.4.7"
     creditcards: "npm:^3.1.0"
-    cronstrue: "npm:^3.70.0"
-    d3-array: "npm:^3.2.5"
-    d3-axis: "npm:^1.0.12"
+    cronstrue: "npm:^3.71.0"
     d3-scale: "npm:^4.0.2"
-    d3-selection: "npm:^1.4.2"
-    d3-shape: "npm:^1.3.7"
     date-fns: "npm:^4.4.0"
     debug: "npm:^4.4.3"
     deep-freeze: "npm:^0.0.1"
@@ -12709,7 +12706,7 @@ __metadata:
     postcss: "npm:^8.5.35"
     postcss-scss: "npm:^4.0.9"
     prismjs: "npm:^1.30.0"
-    qrcode.react: "npm:^3.1.0"
+    qrcode.react: "npm:^3.2.0"
     qs: "npm:^6.17.2"
     react: "npm:19.3.1"
     react-day-picker-7: "npm:react-day-picker@^7.4.10"
@@ -12728,7 +12725,7 @@ __metadata:
     redux-dynamic-middlewares: "npm:^2.2.0"
     redux-mock-store: "npm:^1.5.5"
     redux-thunk: "npm:^3.1.0"
-    social-logos: "npm:^3.4.5"
+    social-logos: "npm:^3.4.6"
     source-map-support: "npm:^0.5.21"
     store: "npm:^2.0.12"
     storybook: "npm:^11.1.0"
@@ -12965,15 +12962,6 @@ __metadata:
   version: 2.5.1
   resolution: "classnames@npm:2.5.1"
   checksum: 10c0/afff4f77e62cea2d79c39962980bf316bacb0d7c49e13a21adaadb9221e1c6b9d3cdb829d8bb1b23c406f4e740507f37e1dcf506f7e3b7113d17c5bab787aa69
-  languageName: node
-  linkType: hard
-
-"clean-css@npm:^5.2.2":
-  version: 5.3.3
-  resolution: "clean-css@npm:5.3.3"
-  dependencies:
-    source-map: "npm:~0.6.0"
-  checksum: 10c0/381de7523e23f3762eb180e327dcc0cedafaf8cb1cd8c26b7cc1fc56e0829a92e734729c4f955394d65ed72fb62f82d8baf78af34b33b8a7d41ebad2accdd6fb
   languageName: node
   linkType: hard
 
@@ -13450,12 +13438,12 @@ __metadata:
   languageName: node
   linkType: hard
 
-"cronstrue@npm:^3.70.0":
-  version: 3.70.0
-  resolution: "cronstrue@npm:3.70.0"
+"cronstrue@npm:^3.71.0":
+  version: 3.71.0
+  resolution: "cronstrue@npm:3.71.0"
   bin:
     cronstrue: bin/cli.js
-  checksum: 10c0/bdd0dfff2fa5ae068b89097d14725d9c432661bf1547d505e38a15ccab932dcb730482fb59b759295d2e71429d53d9abf449c6b6e98793d6f3324ae82f48b7fc
+  checksum: 10c0/800a6dc0a6d6af8c6d294f754d74df7dff13010fce14263b1c1e4e59bc4cb39ca0057ede7b596b9f13458e74c362f27c3df58204c1da88ed0dd185e3a75be8ec
   languageName: node
   linkType: hard
 
@@ -13538,19 +13526,6 @@ __metadata:
     lightningcss:
       optional: true
   checksum: 10c0/655b7145814cf752b9e2e076930fd34623c87dc983a755f00ffd4485591ab6e3668551d40fd3d856bc9010ba087b419972bdb314b30c72f12703b6f8695ef82c
-  languageName: node
-  linkType: hard
-
-"css-select@npm:^4.1.3":
-  version: 4.3.0
-  resolution: "css-select@npm:4.3.0"
-  dependencies:
-    boolbase: "npm:^1.0.0"
-    css-what: "npm:^6.0.1"
-    domhandler: "npm:^4.3.1"
-    domutils: "npm:^2.8.0"
-    nth-check: "npm:^2.0.1"
-  checksum: 10c0/a489d8e5628e61063d5a8fe0fa1cc7ae2478cb334a388a354e91cf2908154be97eac9fa7ed4dffe87a3e06cf6fcaa6016553115335c4fd3377e13dac7bd5a8e1
   languageName: node
   linkType: hard
 
@@ -13708,7 +13683,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"d3-array@npm:2 - 3, d3-array@npm:2.10.0 - 3, d3-array@npm:2.5.0 - 3, d3-array@npm:^3.2.5":
+"d3-array@npm:2 - 3, d3-array@npm:2.10.0 - 3, d3-array@npm:2.5.0 - 3":
   version: 3.2.5
   resolution: "d3-array@npm:3.2.5"
   dependencies:
@@ -13723,13 +13698,6 @@ __metadata:
   dependencies:
     internmap: "npm:1 - 2"
   checksum: 10c0/91c6d739c7762ffcd31177b3fffc7aac75921fa9924e713a7048a0153fd95aae19b4dc5b3f72dd5a0ddafac245d66c0adec8c43cb166d5c19d3f61d92a53f733
-  languageName: node
-  linkType: hard
-
-"d3-axis@npm:^1.0.12":
-  version: 1.0.12
-  resolution: "d3-axis@npm:1.0.12"
-  checksum: 10c0/e42d089bd5707f8384acbdfa47246630885d2d02ac5650f5570881c50a0f2983aef4105e2e4063b960939ad61af389c3f84cbf9140c97b3beabae1d193ccfa2a
   languageName: node
   linkType: hard
 
@@ -13781,13 +13749,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"d3-path@npm:1":
-  version: 1.0.9
-  resolution: "d3-path@npm:1.0.9"
-  checksum: 10c0/e35e84df5abc18091f585725b8235e1fa97efc287571585427d3a3597301e6c506dea56b11dfb3c06ca5858b3eb7f02c1bf4f6a716aa9eade01c41b92d497eb5
-  languageName: node
-  linkType: hard
-
 "d3-path@npm:3.1.0, d3-path@npm:^3.1.0":
   version: 3.1.0
   resolution: "d3-path@npm:3.1.0"
@@ -13808,28 +13769,12 @@ __metadata:
   languageName: node
   linkType: hard
 
-"d3-selection@npm:^1.4.2":
-  version: 1.4.2
-  resolution: "d3-selection@npm:1.4.2"
-  checksum: 10c0/e755b6b62d794d0b968cc6264f37109e425de0d9fd306ce94414b07e46a2c6830d21c1fe0821a660d07e82069b6fe3b67da1b3b909e8f6af8f16f020cd25cae0
-  languageName: node
-  linkType: hard
-
 "d3-shape@npm:3.2.0":
   version: 3.2.0
   resolution: "d3-shape@npm:3.2.0"
   dependencies:
     d3-path: "npm:^3.1.0"
   checksum: 10c0/f1c9d1f09926daaf6f6193ae3b4c4b5521e81da7d8902d24b38694517c7f527ce3c9a77a9d3a5722ad1e3ff355860b014557b450023d66a944eabf8cfde37132
-  languageName: node
-  linkType: hard
-
-"d3-shape@npm:^1.3.7":
-  version: 1.3.7
-  resolution: "d3-shape@npm:1.3.7"
-  dependencies:
-    d3-path: "npm:1"
-  checksum: 10c0/548057ce59959815decb449f15632b08e2a1bdce208f9a37b5f98ec7629dda986c2356bc7582308405ce68aedae7d47b324df41507404df42afaf352907577ae
   languageName: node
   linkType: hard
 
@@ -14212,15 +14157,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"dom-converter@npm:^0.2.0":
-  version: 0.2.0
-  resolution: "dom-converter@npm:0.2.0"
-  dependencies:
-    utila: "npm:~0.4"
-  checksum: 10c0/e96aa63bd8c6ee3cd9ce19c3aecfc2c42e50a460e8087114794d4f5ecf3a4f052b34ea3bf2d73b5d80b4da619073b49905e6d7d788ceb7814ca4c29be5354a11
-  languageName: node
-  linkType: hard
-
 "dom-helpers@npm:^5.0.1":
   version: 5.1.3
   resolution: "dom-helpers@npm:5.1.3"
@@ -14228,17 +14164,6 @@ __metadata:
     "@babel/runtime": "npm:^7.6.3"
     csstype: "npm:^2.6.7"
   checksum: 10c0/b49fbc4147b8e78bd6d704a6959d5e87361a27f2d2e3e53257b00908c02a925958b8c45946b1ff3188f1338ac014348c4c1b0679fc81e52a34950646d70eeabd
-  languageName: node
-  linkType: hard
-
-"dom-serializer@npm:^1.0.1":
-  version: 1.4.1
-  resolution: "dom-serializer@npm:1.4.1"
-  dependencies:
-    domelementtype: "npm:^2.0.1"
-    domhandler: "npm:^4.2.0"
-    entities: "npm:^2.0.0"
-  checksum: 10c0/67d775fa1ea3de52035c98168ddcd59418356943b5eccb80e3c8b3da53adb8e37edb2cc2f885802b7b1765bf5022aec21dfc32910d7f9e6de4c3148f095ab5e0
   languageName: node
   linkType: hard
 
@@ -14253,7 +14178,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"domelementtype@npm:^2.0.1, domelementtype@npm:^2.2.0, domelementtype@npm:^2.3.0":
+"domelementtype@npm:^2.3.0":
   version: 2.3.0
   resolution: "domelementtype@npm:2.3.0"
   checksum: 10c0/686f5a9ef0fff078c1412c05db73a0dce096190036f33e400a07e2a4518e9f56b1e324f5c576a0a747ef0e75b5d985c040b0d51945ce780c0dd3c625a18cd8c9
@@ -14269,15 +14194,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"domhandler@npm:^4.0.0, domhandler@npm:^4.2.0, domhandler@npm:^4.3.1":
-  version: 4.3.1
-  resolution: "domhandler@npm:4.3.1"
-  dependencies:
-    domelementtype: "npm:^2.2.0"
-  checksum: 10c0/5c199c7468cb052a8b5ab80b13528f0db3d794c64fc050ba793b574e158e67c93f8336e87fd81e9d5ee43b0e04aea4d8b93ed7be4899cb726a1601b3ba18538b
-  languageName: node
-  linkType: hard
-
 "dompurify@npm:3.5.2, dompurify@npm:^3.3.3, dompurify@npm:^3.5.0":
   version: 3.5.2
   resolution: "dompurify@npm:3.5.2"
@@ -14287,17 +14203,6 @@ __metadata:
     "@types/trusted-types":
       optional: true
   checksum: 10c0/58f591f15cda318f66917d35844ec119b99e00d03b0f3d1de28caf9f36baa36462fdc70199e1bdad321b7a6cce91db6197f7ea50d58292f9cf76de0ecc0c816c
-  languageName: node
-  linkType: hard
-
-"domutils@npm:^2.5.2, domutils@npm:^2.8.0":
-  version: 2.8.0
-  resolution: "domutils@npm:2.8.0"
-  dependencies:
-    dom-serializer: "npm:^1.0.1"
-    domelementtype: "npm:^2.2.0"
-    domhandler: "npm:^4.2.0"
-  checksum: 10c0/d58e2ae01922f0dd55894e61d18119924d88091837887bf1438f2327f32c65eb76426bd9384f81e7d6dcfb048e0f83c19b222ad7101176ad68cdc9c695b563db
   languageName: node
   linkType: hard
 
@@ -14553,13 +14458,6 @@ __metadata:
     graceful-fs: "npm:^4.2.4"
     tapable: "npm:^2.3.3"
   checksum: 10c0/6eb5548c36ce22557ff30a1f59cd78cb8c72e98cc64f61fc93e360d772b004dbd84d73ae4b32da9583527be0dfe8385d01cedd55819891b616aa06108fdbcbea
-  languageName: node
-  linkType: hard
-
-"entities@npm:^2.0.0":
-  version: 2.1.0
-  resolution: "entities@npm:2.1.0"
-  checksum: 10c0/dd96ed95f7e017b7fbbcdd39bd6dc3dea6638f747c00610b53f23ea461ac409af87670f313805d85854bfce04f96e17d83575f75b3b2920365d78678ccd2a405
   languageName: node
   linkType: hard
 
@@ -16473,7 +16371,7 @@ __metadata:
     "@automattic/color-studio": "npm:^4.1.0"
     "@automattic/components": "workspace:^"
     "@automattic/i18n-utils": "workspace:^"
-    "@automattic/number-formatters": "npm:^1.4.2"
+    "@automattic/number-formatters": "npm:^1.5.0"
     "@automattic/typography": "workspace:^"
     "@automattic/wp-oxc-makepot": "workspace:^"
     "@automattic/wpcom-template-parts": "workspace:^"
@@ -16775,23 +16673,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"html-minifier-terser@npm:^6.0.2":
-  version: 6.1.0
-  resolution: "html-minifier-terser@npm:6.1.0"
-  dependencies:
-    camel-case: "npm:^4.1.2"
-    clean-css: "npm:^5.2.2"
-    commander: "npm:^8.3.0"
-    he: "npm:^1.2.0"
-    param-case: "npm:^3.0.4"
-    relateurl: "npm:^0.2.7"
-    terser: "npm:^5.10.0"
-  bin:
-    html-minifier-terser: cli.js
-  checksum: 10c0/1aa4e4f01cf7149e3ac5ea84fb7a1adab86da40d38d77a6fff42852b5ee3daccb78b615df97264e3a6a5c33e57f0c77f471d607ca1e1debd1dab9b58286f4b5a
-  languageName: node
-  linkType: hard
-
 "html-react-parser@npm:^5.2.11":
   version: 5.2.17
   resolution: "html-react-parser@npm:5.2.17"
@@ -16817,27 +16698,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"html-webpack-plugin@npm:^5.6.8":
-  version: 5.6.8
-  resolution: "html-webpack-plugin@npm:5.6.8"
-  dependencies:
-    "@types/html-minifier-terser": "npm:^6.0.0"
-    html-minifier-terser: "npm:^6.0.2"
-    lodash: "npm:^4.17.21"
-    pretty-error: "npm:^4.0.0"
-    tapable: "npm:^2.0.0"
-  peerDependencies:
-    "@rspack/core": 0.x || 1.x || 2.x
-    webpack: ^5.20.0
-  peerDependenciesMeta:
-    "@rspack/core":
-      optional: true
-    webpack:
-      optional: true
-  checksum: 10c0/230c5626a083c0f3d8173f0b047ca043a69d6613f9b96243d9e5ea63ebfaf7d0758ecff35f92b8bafa66717a9fed8d8a936abf2774d34449530c87d1114b14d4
-  languageName: node
-  linkType: hard
-
 "htmlparser2@npm:10.1.0":
   version: 10.1.0
   resolution: "htmlparser2@npm:10.1.0"
@@ -16847,18 +16707,6 @@ __metadata:
     domutils: "npm:^3.2.2"
     entities: "npm:^7.0.1"
   checksum: 10c0/36394e29b80cfcc5e78e0fa4d3aa21fdaac3e6778d23e5c933e625c290987cd9a724a2eb0753ab60ed0c69dfaba0ab115f0ee50fb112fd8f0c4d522e7e0089a2
-  languageName: node
-  linkType: hard
-
-"htmlparser2@npm:^6.1.0":
-  version: 6.1.0
-  resolution: "htmlparser2@npm:6.1.0"
-  dependencies:
-    domelementtype: "npm:^2.0.1"
-    domhandler: "npm:^4.0.0"
-    domutils: "npm:^2.5.2"
-    entities: "npm:^2.0.0"
-  checksum: 10c0/3058499c95634f04dc66be8c2e0927cd86799413b2d6989d8ae542ca4dbf5fa948695d02c27d573acf44843af977aec6d9a7bdd0f6faa6b2d99e2a729b2a31b6
   languageName: node
   linkType: hard
 
@@ -18431,7 +18279,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"lodash@npm:^4.17.15, lodash@npm:^4.17.20, lodash@npm:^4.17.21, lodash@npm:^4.18.1":
+"lodash@npm:^4.17.15, lodash@npm:^4.18.1":
   version: 4.18.1
   resolution: "lodash@npm:4.18.1"
   checksum: 10c0/757228fc68805c59789e82185135cf85f05d0b2d3d54631d680ca79ec21944ec8314d4533639a14b8bcfbd97a517e78960933041a5af17ecb693ec6eecb99a27
@@ -18619,12 +18467,12 @@ __metadata:
   languageName: node
   linkType: hard
 
-"marked@npm:^18.0.3, marked@npm:^18.4.4":
-  version: 18.4.4
-  resolution: "marked@npm:18.4.4"
+"marked@npm:^18.0.3, marked@npm:^18.4.5":
+  version: 18.4.5
+  resolution: "marked@npm:18.4.5"
   bin:
     marked: bin/marked.js
-  checksum: 10c0/5601f49a977871485f63e164c7742d1ffbe266ac776981e4e7afcc8df50b8458d68f4cb049070171322f687a4f3d2bf4f6b4cdad60d33243fc61095f41ffaafa
+  checksum: 10c0/72147b4dd35c41fcabe00f5254cfe374baafec26a007e87a5c20ead14e151e53b0f8e76ae56d5bf073ce2272e7679b594b568f865e5d7f663e7a3237139166fc
   languageName: node
   linkType: hard
 
@@ -19478,13 +19326,13 @@ __metadata:
   languageName: node
   linkType: hard
 
-"minimatch@npm:11.0.23, minimatch@npm:^11.0.1, minimatch@npm:^11.0.5, minimatch@npm:^11.0.8":
-  version: 11.0.23
-  resolution: "minimatch@npm:11.0.23"
+"minimatch@npm:11.0.25, minimatch@npm:^11.0.1, minimatch@npm:^11.0.5, minimatch@npm:^11.0.8":
+  version: 11.0.25
+  resolution: "minimatch@npm:11.0.25"
   dependencies:
-    "@isaacs/nonrecursive-glob-match": "npm:^1.1.11"
+    "@isaacs/nonrecursive-glob-match": "npm:^1.1.13"
     brace-expansion: "npm:^5.1.6"
-  checksum: 10c0/7d30253e642ee2fd197a00bdb2c426ef3bca427173ce2165ff52087d00937b9734db9b62491bcd058c2257c82cb7bc93dd808d3331fb528c077b6da2bb8d05fa
+  checksum: 10c0/8e0627f89d172b1fda538a4eaa3d7b963b46397176dfbe17f441afc04d41996856ad7a7c92414d07c4c579ca2f3f194591e27cf01abc9514ba3773062989bcb9
   languageName: node
   linkType: hard
 
@@ -20018,7 +19866,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"nth-check@npm:^2.0.1, nth-check@npm:^2.1.1":
+"nth-check@npm:^2.1.1":
   version: 2.1.1
   resolution: "nth-check@npm:2.1.1"
   dependencies:
@@ -21390,16 +21238,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"pretty-error@npm:^4.0.0":
-  version: 4.0.0
-  resolution: "pretty-error@npm:4.0.0"
-  dependencies:
-    lodash: "npm:^4.17.20"
-    renderkid: "npm:^3.0.0"
-  checksum: 10c0/dc292c087e2857b2e7592784ab31e37a40f3fa918caa11eba51f9fb2853e1d4d6e820b219917e35f5721d833cfd20fdf4f26ae931a90fd1ad0cae2125c345138
-  languageName: node
-  linkType: hard
-
 "pretty-format@npm:^27.0.2":
   version: 27.5.1
   resolution: "pretty-format@npm:27.5.1"
@@ -21570,12 +21408,12 @@ __metadata:
   languageName: node
   linkType: hard
 
-"qrcode.react@npm:^3.1.0":
-  version: 3.1.0
-  resolution: "qrcode.react@npm:3.1.0"
+"qrcode.react@npm:^3.2.0":
+  version: 3.2.0
+  resolution: "qrcode.react@npm:3.2.0"
   peerDependencies:
     react: ^16.8.0 || ^17.0.0 || ^18.0.0
-  checksum: 10c0/af183e99ecaad90f7ef14bd027510ae7866935693c53ccf81b172438abbbf7f29c283c5dc7c2141b420d2413960b8f8dca8d9949646475afe669ed638e8fb722
+  checksum: 10c0/86479ce19c7711baccf4a4d84ffddf008823e080f5209fc38c84b9d47435bc0568a81972e021eb147ee9dc3090638731f4169ec07a1e243185e5a548d75a18cc
   languageName: node
   linkType: hard
 
@@ -22282,13 +22120,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"relateurl@npm:^0.2.7":
-  version: 0.2.7
-  resolution: "relateurl@npm:0.2.7"
-  checksum: 10c0/c248b4e3b32474f116a804b537fa6343d731b80056fb506dffd91e737eef4cac6be47a65aae39b522b0db9d0b1011d1a12e288d82a109ecd94a5299d82f6573a
-  languageName: node
-  linkType: hard
-
 "remark-gfm@npm:^4.0.1":
   version: 4.0.1
   resolution: "remark-gfm@npm:4.0.1"
@@ -22350,19 +22181,6 @@ __metadata:
   version: 0.5.0
   resolution: "remove-accents@npm:0.5.0"
   checksum: 10c0/a75321aa1b53d9abe82637115a492770bfe42bb38ed258be748bf6795871202bc8b4badff22013494a7029f5a241057ad8d3f72adf67884dbe15a9e37e87adc4
-  languageName: node
-  linkType: hard
-
-"renderkid@npm:^3.0.0":
-  version: 3.0.0
-  resolution: "renderkid@npm:3.0.0"
-  dependencies:
-    css-select: "npm:^4.1.3"
-    dom-converter: "npm:^0.2.0"
-    htmlparser2: "npm:^6.1.0"
-    lodash: "npm:^4.17.21"
-    strip-ansi: "npm:^6.0.1"
-  checksum: 10c0/24a9fae4cc50e731d059742d1b3eec163dc9e3872b12010d120c3fcbd622765d9cda41f79a1bbb4bf63c1d3442f18a08f6e1642cb5d7ebf092a0ce3f7a3bd143
   languageName: node
   linkType: hard
 
@@ -23462,15 +23280,15 @@ __metadata:
   languageName: node
   linkType: hard
 
-"social-logos@npm:^3.4.5":
-  version: 3.4.5
-  resolution: "social-logos@npm:3.4.5"
+"social-logos@npm:^3.4.6":
+  version: 3.4.6
+  resolution: "social-logos@npm:3.4.6"
   dependencies:
     prop-types: "npm:^15.8.1"
   peerDependencies:
     react: ^18.0.0 || ^19.0.0
     react-dom: ^18.0.0 || ^19.0.0
-  checksum: 10c0/2dba76e6dfa55b328f9f803b822ffedc6b1e2309545109b9aca56dcf42b7e38a770bf81f0c8d7bfe33a2a1d92ae85646aac7f32fad676cf2172a8101957fde9f
+  checksum: 10c0/64ca8e10dbffd512c7c5e5a07cd3590b773dacac9f8f77f8c9f4dd0f1ff3e978585aa81a71c46b21e880b972069b25283d30f852a9f4194e24946a34f8d93f34
   languageName: node
   linkType: hard
 
@@ -23498,7 +23316,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"source-map@npm:^0.6.0, source-map@npm:~0.6.0":
+"source-map@npm:^0.6.0":
   version: 0.6.1
   resolution: "source-map@npm:0.6.1"
   checksum: 10c0/ab55398007c5e5532957cb0beee2368529618ac0ab372d789806f5718123cc4367d57de3904b4e6a4170eb5a0b0f41373066d02ca0735a0c4d75c7d328d3e011
@@ -24095,7 +23913,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"tapable@npm:^2.0.0, tapable@npm:^2.2.1, tapable@npm:^2.3.3, tapable@npm:^2.3.5":
+"tapable@npm:^2.2.1, tapable@npm:^2.3.3, tapable@npm:^2.3.5":
   version: 2.3.6
   resolution: "tapable@npm:2.3.6"
   checksum: 10c0/68452c4d7aa5c43d7fca2e6ae6e34681f6a82aa6f3aaf1ce3d61d56aa1450ee3bd1c3d5d6abb515b498ab1bcb5edc7ef433d016373b55ea6f8f34dabab34064a
@@ -24165,7 +23983,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"terser@npm:^5.10.0, terser@npm:^5.31.1, terser@npm:^5.51.0":
+"terser@npm:^5.31.1, terser@npm:^5.51.0":
   version: 5.51.4
   resolution: "terser@npm:5.51.4"
   dependencies:
@@ -25207,13 +25025,6 @@ __metadata:
   languageName: node
   linkType: hard
 
-"utila@npm:~0.4":
-  version: 0.4.0
-  resolution: "utila@npm:0.4.0"
-  checksum: 10c0/2791604e09ca4f77ae314df83e80d1805f867eb5c7e13e7413caee01273c278cf2c9a3670d8d25c889a877f7b149d892fe61b0181a81654b425e9622ab23d42e
-  languageName: node
-  linkType: hard
-
 "utility-types@npm:^3.10.0, utility-types@npm:^3.11.0":
   version: 3.11.0
   resolution: "utility-types@npm:3.11.0"
@@ -25891,7 +25702,7 @@ __metadata:
     "@automattic/i18n-utils": "workspace:^"
     "@automattic/languages": "workspace:^"
     "@automattic/launchpad": "workspace:^"
-    "@automattic/number-formatters": "npm:^1.4.2"
+    "@automattic/number-formatters": "npm:^1.5.0"
     "@automattic/omnibar": "workspace:^"
     "@automattic/plans-grid-next": "workspace:^"
     "@automattic/privacy-toolset": "workspace:^"
@@ -25936,7 +25747,7 @@ __metadata:
     "@vgs/collect-js": "npm:^0.7.2"
     "@vgs/collect-js-react": "npm:^2.1.1"
     "@vitejs/plugin-react": "npm:^6.4.0"
-    "@vitest/eslint-plugin": "npm:^1.6.28"
+    "@vitest/eslint-plugin": "npm:^1.6.29"
     "@wordpress/admin-ui": "catalog:"
     "@wordpress/base-styles": "catalog:"
     "@wordpress/block-editor": "catalog:"

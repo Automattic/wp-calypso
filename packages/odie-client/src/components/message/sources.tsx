@@ -1,6 +1,5 @@
 import { FoldableCard } from '@automattic/components';
-import { ExternalLink, Icon } from '@wordpress/components';
-import { createInterpolateElement } from '@wordpress/element';
+import { Icon } from '@wordpress/components';
 import { __, _n, sprintf } from '@wordpress/i18n';
 import { page } from '@wordpress/icons';
 import { useMemo } from 'react';
@@ -10,13 +9,7 @@ import SupportDocLink from '../support-link';
 import { isWooDocForArticleView, isWooPageForNewTab } from './utils/is-woocommerce-com-link';
 import type { Message, Source } from '../../types';
 
-export const Sources = ( {
-	message,
-	isMessageShowingDisclaimer,
-}: {
-	message: Message;
-	isMessageShowingDisclaimer: boolean;
-} ) => {
+export const Sources = ( { message }: { message: Message } ) => {
 	const navigate = useNavigate();
 	const { trackEvent, showSourcesCount } = useOdieAssistantContext();
 	const sources = useMemo( () => {
@@ -52,27 +45,6 @@ export const Sources = ( {
 	if ( ! hasSources ) {
 		return null;
 	}
-
-	const handleGuidelinesClick = () => {
-		trackEvent?.( 'ai_guidelines_link_clicked' );
-	};
-
-	const renderDisclaimers = () => (
-		<div className="disclaimer">
-			{ createInterpolateElement(
-				__( 'Some responses may be inaccurate. <a>Learn more</a>', __i18n_text_domain__ ),
-				{
-					a: (
-						// @ts-expect-error Children must be passed to External link. This is done by createInterpolateElement, but the types don't see that.
-						<ExternalLink
-							href="https://automattic.com/ai-guidelines"
-							onClick={ handleGuidelinesClick }
-						/>
-					),
-				}
-			) }
-		</div>
-	);
 
 	const label = showSourcesCount
 		? {
@@ -148,7 +120,6 @@ export const Sources = ( {
 						);
 					} ) }
 			</div>
-			{ isMessageShowingDisclaimer && renderDisclaimers() }
 		</FoldableCard>
 	);
 };

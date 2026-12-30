@@ -48,6 +48,10 @@ import {
 	MigrationCompletedNotice,
 	useShouldShowMigrationCompletedNotice,
 } from '../../../../sites/migration/components/migration-completed-notice';
+import {
+	SiteDownNotice,
+	useSiteDownSince,
+} from '../../../../sites/monitoring/components/site-down-notice';
 import PerformanceCard from '../../../../sites/performance/components/performance-card';
 import PlanCard from '../../../../sites/plan/components/plan-card';
 import ScanCard from '../../../../sites/scan/components/scan-card';
@@ -239,6 +243,7 @@ export default function SiteOverviewScreen( {
 	const stagingSiteSyncForNotice = useStagingSiteSyncForNotice( site );
 	const isStorageWarningVisible = useShouldShowStorageWarningBanner( site );
 	const isMigrationCompletedNoticeVisible = useShouldShowMigrationCompletedNotice( site );
+	const siteDownSince = useSiteDownSince( site );
 	const siteRequiresTwoStep = useSiteRequiresTwoStep( site );
 	const showTwoStepRequiredNotice = supports.me && siteRequiresTwoStep;
 	const siteImport = useStaticSiteImport( site.ID, search.importSessionId, {
@@ -327,6 +332,7 @@ export default function SiteOverviewScreen( {
 								site={ site }
 							/>
 						) }
+						{ siteDownSince && <SiteDownNotice site={ site } downSince={ siteDownSince } /> }
 						{ showTwoStepRequiredNotice && <TwoStepRequiredNotice site={ site } /> }
 						{ !! getEmailBlock( site ) && <EmailBlockNotice site={ site } /> }
 						{ isStorageWarningVisible && <StorageWarningBanner site={ site } /> }

@@ -24,6 +24,7 @@ import { dashboardRedirect, redirectAsNotAllowed } from '../../../../app/router/
 import { rootRoute } from '../../../../app/router/root';
 import { ensureFreePlanTrialOfferData } from '../../../../sites/free-plan-trial/utils/ensure-free-plan-trial-offer-data';
 import { isInJetpackCriticalErrorState } from '../../../../sites/jetpack-critical-error/utils';
+import { ensureSiteDownNoticeData } from '../../../../sites/monitoring/utils';
 import { ensureSiteCopyCompletedNoticeData } from '../../../../sites/site-copy/utils';
 import { ensureSiteExpiryNoticeData } from '../../../../sites/site-expiry-notice/utils/ensure-site-expiry-notice-data';
 import { ensureSiteOverviewUpsells } from '../../../../sites/site-overview-upsells/utils/site-overview-upsell-query';
@@ -257,6 +258,8 @@ export const siteOverviewRoute = createRoute( {
 			} ),
 
 			ensureSiteCopyCompletedNoticeData( site ),
+
+			ensureSiteDownNoticeData( site ),
 
 			// An unpaid preview gets its own Overview.
 			couldBeUnpaidFunnelSite( site ) &&

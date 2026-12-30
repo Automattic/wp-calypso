@@ -73,7 +73,14 @@ test.describe( 'Likes: Comment', { tag: [ tags.GUTENBERG ] }, () => {
 			// likes endpoint answers `unknown_comment` and no like button renders. Reading the
 			// comment is not a usable readiness signal: the GET succeeds while `likes/new` still
 			// answers `unknown_comment`, so each comment has to prove itself by being liked.
+			// Jetpack only sends its sync queue while the site serves a request, and the likes
+			// endpoint never reaches the site, so read a comment on each attempt to let the site
+			// send the queue instead of waiting for its sync cron.
 			await expect( async () => {
+				await restAPIClient.getComment(
+					testAccount.credentials.testSites?.primary.id as number,
+					commentToBeLiked.ID
+				);
 				for ( const comment of [ commentToBeLiked, commentToBeUnliked ] ) {
 					await restAPIClient.likeComment(
 						testAccount.credentials.testSites?.primary.id as number,

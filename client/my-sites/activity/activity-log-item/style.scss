@@ -380,16 +380,6 @@
 	margin-right: 5px;
 }
 
-.button.activity-log-item__quick-action {
-	font-size: $font-body-small;
-	white-space: nowrap;
-
-	@include breakpoint-deprecated( "<480px" ) {
-		display: table;
-		margin-top: rem(15px);
-	}
-}
-
 .activity-log-item__quick-action-success {
 	color: var(--color-success);
 	animation-name: fade-out-success;
