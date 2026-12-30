@@ -6,7 +6,6 @@ import { isOnboardingFlow } from '@automattic/onboarding';
 import { createElement } from 'react';
 import store from 'store';
 import { notFound } from 'calypso/controller';
-import { login } from 'calypso/lib/paths';
 import {
 	LEGACY_LAUNCH_SITE_FLOW,
 	getLegacyLaunchSiteRedirect,
@@ -61,7 +60,6 @@ import {
 	getStepSectionName,
 	getValidPath,
 	getFlowPageTitle,
-	shouldForceLogin,
 } from './utils';
 /**
  * Module variables
@@ -216,10 +214,6 @@ export default {
 		}
 
 		context.store.dispatch( setCurrentFlowName( flowName ) );
-
-		if ( ! userLoggedIn && shouldForceLogin( flowName, userLoggedIn ) ) {
-			return page.redirect( login( { redirectTo: context.path } ) );
-		}
 
 		// if flow can be resumed, use saved locale
 		if (
