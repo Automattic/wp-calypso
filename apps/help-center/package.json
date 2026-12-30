@@ -64,7 +64,6 @@
 		"@wordpress/dependency-extraction-webpack-plugin": "catalog:",
 		"@wordpress/element": "catalog:",
 		"@wordpress/readable-js-assets-webpack-plugin": "catalog:",
-		"copy-webpack-plugin": "^14.0.0",
 		"html-webpack-plugin": "^5.6.8",
 		"postcss": "*",
 		"react": "^18.3.1",

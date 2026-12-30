@@ -1,6 +1,7 @@
 import { AgentUI } from '@automattic/agenttic-ui';
 import { Button, ExternalLink } from '@wordpress/components';
 import { useFocusReturn } from '@wordpress/compose';
+import { createInterpolateElement } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
 import clsx from 'clsx';
 import { useAgentsManagerContext } from '../../contexts';
@@ -74,9 +75,13 @@ export function TeaserPanel( { teaser, isDocked, isOpen, onClose, onExpand }: Pr
 						{ __( 'Meet the WordPress Agent', __i18n_text_domain__ ) }
 					</h2>
 					<p className="agents-manager-teaser__description">
-						{ __(
-							'An AI agent, built right into your site. Ask it to refine your copy, update your design, or handle day-to-day tasks.',
-							__i18n_text_domain__
+						{ createInterpolateElement(
+							__(
+								/* translators: each span keeps its words together on one line. */
+								'An AI agent, built right into your site. Ask it to <span>refine your</span> copy, update your design, or handle <span>day-to-day tasks.</span>',
+								__i18n_text_domain__
+							),
+							{ span: <span /> }
 						) }
 					</p>
 					{ teaser.videoUrl && (
@@ -104,9 +109,13 @@ export function TeaserPanel( { teaser, isDocked, isOpen, onClose, onExpand }: Pr
 						{ __( 'Upgrade to use the WordPress Agent', __i18n_text_domain__ ) }
 					</Button>
 					<p className="agents-manager-teaser__note">
-						{ __(
-							'Included in every paid plan, with a money-back guarantee.',
-							__i18n_text_domain__
+						{ createInterpolateElement(
+							__(
+								/* translators: the span keeps its words together on one line. */
+								'Included in every paid plan, with a <span>money-back guarantee.</span>',
+								__i18n_text_domain__
+							),
+							{ span: <span /> }
 						) }
 					</p>
 					{ teaser.tourUrl && (

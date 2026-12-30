@@ -1,7 +1,14 @@
 export type AgencyAnnouncementType = 'event' | 'announcement';
 
 export type AgencyAnnouncementLogo =
-	'automattic' | 'jetpack' | 'woo' | 'pressable' | 'wordpress_com' | 'wordpress' | 'vip';
+	| 'automattic'
+	| 'jetpack'
+	| 'woo'
+	| 'pressable'
+	| 'wordpress_com'
+	| 'wordpress'
+	| 'vip'
+	| 'spacefast';
 
 export interface AgencyAnnouncementCta {
 	label: string;

@@ -1,9 +1,4 @@
 import {
-	GOOGLE_MY_BUSINESS_STATS_FAILURE,
-	GOOGLE_MY_BUSINESS_STATS_RECEIVE,
-	GOOGLE_MY_BUSINESS_STATS_REQUEST,
-} from 'calypso/state/action-types';
-import {
 	createSiteKeyring,
 	updateSiteKeyring,
 	deleteSiteKeyring,
@@ -12,9 +7,6 @@ import {
 	getSiteKeyringsForService,
 	getSiteKeyringConnection,
 } from 'calypso/state/site-keyrings/selectors';
-
-import 'calypso/state/data-layer/wpcom/sites/stats/google-my-business';
-import 'calypso/state/google-my-business/init';
 
 export const disconnectGoogleMyBusinessAccount = ( siteId, keyringId ) => ( dispatch ) =>
 	dispatch( deleteSiteKeyring( siteId, keyringId ) );
@@ -46,40 +38,3 @@ export const connectGoogleMyBusinessAccount =
 
 export const connectGoogleMyBusinessLocation = ( siteId, keyringId, locationId ) => ( dispatch ) =>
 	dispatch( updateSiteKeyring( siteId, keyringId, locationId ) );
-
-export const requestGoogleMyBusinessStats = (
-	siteId,
-	statType,
-	interval = 'week',
-	aggregation = 'total'
-) => ( {
-	type: GOOGLE_MY_BUSINESS_STATS_REQUEST,
-	siteId,
-	statType,
-	interval,
-	aggregation,
-} );
-
-export const receiveGoogleMyBusinessStats = ( siteId, statType, interval, aggregation, data ) => ( {
-	type: GOOGLE_MY_BUSINESS_STATS_RECEIVE,
-	siteId,
-	statType,
-	interval,
-	aggregation,
-	data,
-} );
-
-export const failedRequestGoogleMyBusinessStats = (
-	siteId,
-	statType,
-	interval,
-	aggregation,
-	error
-) => ( {
-	type: GOOGLE_MY_BUSINESS_STATS_FAILURE,
-	siteId,
-	statType,
-	interval,
-	aggregation,
-	error,
-} );

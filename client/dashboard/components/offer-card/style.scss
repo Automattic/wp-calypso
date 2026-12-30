@@ -10,6 +10,10 @@
 	);
 }
 
+.offer-card__content--inline > * {
+	min-width: 0;
+}
+
 .offer-card--stacked {
 	width: 100%;
 

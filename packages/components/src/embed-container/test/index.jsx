@@ -310,6 +310,28 @@ describe( 'EmbedContainer', () => {
 			);
 		} );
 
+		it.each( [
+			[ 'keeps', 'embedPin', 'https://www.pinterest.com/pin/123/', true ],
+			[ 'drops', 'buttonFollow', 'https://www.pinterest.com/example/', false ],
+			[ 'drops', 'EmbedPin', 'https://www.pinterest.com/pin/123/', false ],
+			// Pinterest reads the pin ID straight out of the path.
+			[ 'drops', 'embedPin', 'https://www.pinterest.com/pin/1&callback=x/', false ],
+		] )( '%s data-pin-do="%s" on a link to %s', ( outcome, type, href, isKept ) => {
+			const container = renderContent( `<a data-pin-do="${ type }" href="${ href }">Pin</a>` );
+
+			expect( container.querySelector( 'a' ).hasAttribute( 'data-pin-do' ) ).toBe( isKept );
+		} );
+
+		it( 'drops data-pin-internal from a pin and keeps its display settings', () => {
+			const container = renderContent(
+				'<a data-pin-do="embedPin" data-pin-internal="true" data-pin-width="large" href="https://www.pinterest.com/pin/123/">Pin</a>'
+			);
+			const link = container.querySelector( 'a' );
+
+			expect( link.hasAttribute( 'data-pin-internal' ) ).toBe( false );
+			expect( link.getAttribute( 'data-pin-width' ) ).toBe( 'large' );
+		} );
+
 		it( 'reaches data attributes on descendants of the embed', () => {
 			const container = renderContent(
 				`<div class="embed-reddit"><blockquote data-card-created="${ ATTRIBUTE_BREAKOUT }"></blockquote></div>`
