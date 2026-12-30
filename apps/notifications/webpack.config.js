@@ -5,9 +5,10 @@
 const spawnSync = require( 'child_process' ).spawnSync;
 const path = require( 'path' );
 const getBaseWebpackConfig = require( '@automattic/calypso-build/webpack.config.js' );
-const HtmlWebpackPlugin = require( 'html-webpack-plugin' );
 const { BundleAnalyzerPlugin } = require( 'webpack-bundle-analyzer' );
 const GenerateChunksMapPlugin = require( '../../build-tools/webpack/generate-chunks-map-plugin' );
+const HtmlPagePlugin = require( '../../build-tools/webpack/html-page-plugin' );
+const pageTemplate = require( './src/page' );
 
 const shouldEmitStats = process.env.EMIT_STATS && process.env.EMIT_STATS !== 'false';
 const isDevelopment = process.env.NODE_ENV !== 'production';
@@ -22,10 +23,6 @@ const gitDescribe = (
 		encoding: 'utf8',
 	} ).stdout.replace( '\n', '' )
 ).slice( 0, 11 );
-
-const pageMeta = {
-	'git-describe': gitDescribe,
-};
 
 /**
  * Build a webpack config object for a single standalone entry.
@@ -53,26 +50,16 @@ function buildConfig( env, { entry, outputPath, publicPath, rtlDocument = false,
 		},
 		plugins: [
 			...webpackConfig.plugins,
-			new HtmlWebpackPlugin( {
-				filename: path.join( outputPath, 'index.html' ),
-				template: path.join( __dirname, 'src', 'index.ejs' ),
+			new HtmlPagePlugin( {
+				filename: 'index.html',
 				publicPath,
-				hash: true,
-				inject: false,
-				scriptLoading: 'blocking',
-				meta: pageMeta,
-				includeStyle: ( href ) => ! href.includes( '.rtl.css' ),
+				template: ( tags ) => pageTemplate( { ...tags, gitDescribe } ),
 			} ),
-			new HtmlWebpackPlugin( {
-				filename: path.join( outputPath, 'rtl.html' ),
-				rtlDocument,
-				template: path.join( __dirname, 'src', 'index.ejs' ),
+			new HtmlPagePlugin( {
+				filename: 'rtl.html',
 				publicPath,
-				hash: true,
-				inject: false,
-				scriptLoading: 'blocking',
-				meta: pageMeta,
-				includeStyle: ( href ) => href.includes( '.rtl.css' ),
+				rtl: true,
+				template: ( tags ) => pageTemplate( { ...tags, gitDescribe, rtlDocument } ),
 			} ),
 			new GenerateChunksMapPlugin( {
 				output: path.resolve( outputPath, 'chunks-map.json' ),
