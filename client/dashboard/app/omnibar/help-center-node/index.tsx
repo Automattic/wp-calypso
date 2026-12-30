@@ -56,8 +56,11 @@ export function useHelpCenterNodeBuilder( { sectionName }: { sectionName?: strin
 
 			return {
 				label: tooltip ?? text,
-				// The admin bar title is the icon's markup, which the shared builder copies
-				// into `title`, and the omnibar would show it as text beside the icon.
+				// Leaving `title` unset would show raw icon markup as text beside the Help
+				// Center icon: `buildOmnibarNodesFromAdminBarNodes()` in `@automattic/omnibar`
+				// fills `title` from `adminBarNode.title`, which for this node is the
+				// icon's HTML rather than readable text. Clearing it keeps the button
+				// icon-only, with `label` and `tooltip` still naming it "Help".
 				title: undefined,
 				tooltip,
 				href: undefined,
