@@ -1,7 +1,7 @@
 name: Dependabot auto-merge
 
 on:
-  pull_request_target:
+  pull_request:
     types: [opened, synchronize, reopened, labeled, auto_merge_enabled]
   schedule:
     - cron: '0 */4 * * *'
@@ -15,6 +15,7 @@ permissions:
 
 jobs:
   dependabot-auto-merge:
+    if: github.event_name == 'schedule' || github.event.pull_request.user.login == 'dependabot[bot]'
     uses: Automattic/dependabot-auto-merge-action/.github/workflows/dependabot-auto-merge.yml@a11f01e180cfd8b88db1264460ec8c6e26a721c8 # v1.12
     permissions:
       pull-requests: write
@@ -23,6 +24,7 @@ jobs:
       id-token: write
       vulnerability-alerts: read
     with:
-      event-name: ${{ github.event_name }}
+      # The called workflow only knows the `pull_request_target` name, which GitHub blocks in public repositories.
+      event-name: ${{ github.event_name == 'pull_request' && 'pull_request_target' || github.event_name }}
       merge-mode: 'human-only'
       review-users: 'lancewillett'
