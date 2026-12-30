@@ -307,7 +307,7 @@ export default function WpcomSection( {
 			<Stack direction="column" gap="lg" className="dashboard-marketplace-hosting__layout-steps">
 				<Card>
 					<CardBody>
-						<Stack direction="column" justify="center" render={ <div style={ { gap: '20px' } } /> }>
+						<Stack direction="column" gap="xl" justify="center">
 							<Stack direction="column" gap="md">
 								<Stack gap="sm" align="center" justify="space-between" wrap="wrap">
 									<StepHeading step={ 1 }>{ getQuantityHeading() }</StepHeading>

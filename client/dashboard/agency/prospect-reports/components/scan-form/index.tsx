@@ -299,9 +299,9 @@ export function WebsiteAddressPicker( {
 							</span>
 							<Stack
 								direction="column"
+								gap="xs"
 								justify="center"
 								className="dashboard-amplify-scan-form__suggestion-details"
-								render={ <div style={ { gap: '2px' } } /> }
 							>
 								<Text variant="heading-md" truncate>
 									{ site.label }
