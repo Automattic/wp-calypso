@@ -1,9 +1,5 @@
 import { formatNumber } from '@automattic/number-formatters';
-import {
-	Button,
-	__experimentalHeading as Heading,
-	__experimentalVStack as VStack,
-} from '@wordpress/components';
+import { Button, __experimentalHeading as Heading } from '@wordpress/components';
 import { createInterpolateElement } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
 import { Link, Stack } from '@wordpress/ui';
@@ -98,7 +94,7 @@ export default function VipSection( { isReferralMode }: { isReferralMode: boolea
 						/>
 					</CardHeader>
 					<CardBody>
-						<VStack spacing={ 5 }>
+						<Stack direction="column" gap="xl" justify="center">
 							<Stack direction="column" gap="md">
 								<Heading level={ 4 } size={ 16 }>
 									{ __( 'The platform the biggest brands trust.' ) }
@@ -120,7 +116,7 @@ export default function VipSection( { isReferralMode }: { isReferralMode: boolea
 									</div>
 								) ) }
 							</div>
-						</VStack>
+						</Stack>
 					</CardBody>
 				</Card>
 			</Stack>

@@ -1,6 +1,7 @@
-import { __experimentalVStack as VStack, privateApis } from '@wordpress/components';
+import { privateApis } from '@wordpress/components';
 import { useViewportMatch } from '@wordpress/compose';
 import { __dangerousOptInToUnstableAPIsOnlyForCoreModules } from '@wordpress/private-apis';
+import { Stack } from '@wordpress/ui';
 import { Text } from '../../../../components/text';
 import { VIEWPORT_BREAKPOINTS } from '../../constants';
 import { metricsNames, mapThresholdsToStatus, getAvailableMetrics } from '../../utils';
@@ -19,9 +20,9 @@ const Tab = ( { children, tabId }: { children: React.ReactNode; tabId: string } 
 
 	return (
 		<Tabs.Tab tabId={ tabId } style={ { height: '100%' } }>
-			<VStack alignment={ isDesktop ? 'flex-start' : 'center' } spacing={ 0 }>
+			<Stack direction="column" align={ isDesktop ? 'flex-start' : 'center' } justify="center">
 				{ children }
-			</VStack>
+			</Stack>
 		</Tabs.Tab>
 	);
 };

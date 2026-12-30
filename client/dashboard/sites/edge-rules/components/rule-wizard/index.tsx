@@ -10,12 +10,7 @@ import {
 import { useMutation, useQuery, useSuspenseQuery } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
 import { speak } from '@wordpress/a11y';
-import {
-	Button,
-	__experimentalHStack as HStack,
-	__experimentalHeading as Heading,
-	__experimentalVStack as VStack,
-} from '@wordpress/components';
+import { Button, __experimentalHeading as Heading } from '@wordpress/components';
 import { useViewportMatch } from '@wordpress/compose';
 import { __, sprintf } from '@wordpress/i18n';
 import { Stack } from '@wordpress/ui';
@@ -48,6 +43,7 @@ import {
 	getWizardCatalogEntries,
 	hasErrors,
 } from '../../utils/rule-form';
+import { getSimpleForm } from '../../utils/simple-form';
 import ChooseStep from './choose-step';
 import LockoutWarning from './lockout-warning';
 import ReviewStep from './review-step';
@@ -118,6 +114,8 @@ export default function RuleWizard( { site, rule }: { site: Site; rule?: EdgeRul
 		rule ? getFormDataFromRule( rule ) : getDefaultFormData()
 	);
 	const [ presetId, setPresetId ] = useState< RulePresetId | null >( null );
+	// Kept apart from the conditions, so that editing them in the builder can't close it.
+	const [ isBuilderOpen, setIsBuilderOpen ] = useState( () => ! getSimpleForm( data ) );
 	const [ errors, setErrors ] = useState< RuleFormErrors >( NO_ERRORS );
 	const [ validated, setValidated ] = useState< {
 		definition: EdgeRuleDefinition;
@@ -214,6 +212,7 @@ export default function RuleWizard( { site, rule }: { site: Site; rule?: EdgeRul
 	const startWith = ( formData: RuleFormData, nextPresetId: RulePresetId | null ) => {
 		edit( { ...formData, description: data.description } );
 		setPresetId( nextPresetId );
+		setIsBuilderOpen( ! nextPresetId || ! getSimpleForm( formData ) );
 	};
 
 	const onChoose = ( ruleKey: string ) => {
@@ -223,9 +222,25 @@ export default function RuleWizard( { site, rule }: { site: Site; rule?: EdgeRul
 		goToStep( 2 );
 	};
 
+	/**
+	 * Goes back to the preset's simple form, unless the builder has conditions it can't show.
+	 */
+	const closeBuilderIfUnused = ( preset: RulePreset ) => {
+		const filled = data.conditions.filter(
+			( { op, key, value } ) => op === 'exists' || key.trim() || value.trim()
+		);
+		const conditions = filled.length ? filled : preset.getFormData( visitorIp ).conditions;
+		if ( getSimpleForm( { ruleKey: data.ruleKey, conditions } ) === preset.id ) {
+			edit( { conditions } );
+			setIsBuilderOpen( false );
+		}
+	};
+
 	const onChoosePreset = ( preset: RulePreset ) => {
 		if ( preset.id !== presetId ) {
 			startWith( preset.getFormData( visitorIp ), preset.id );
+		} else if ( isBuilderOpen ) {
+			closeBuilderIfUnused( preset );
 		}
 		goToStep( 2 );
 	};
@@ -284,6 +299,7 @@ export default function RuleWizard( { site, rule }: { site: Site; rule?: EdgeRul
 			],
 		};
 		edit( next );
+		setIsBuilderOpen( true );
 		validate( next, () => {
 			stepHeadingRef.current?.focus();
 			speak( __( 'Your IP address was left out of this rule.' ) );
@@ -405,9 +421,11 @@ export default function RuleWizard( { site, rule }: { site: Site; rule?: EdgeRul
 					isEdgeCacheOff={ isEdgeCacheActive === false }
 					visitorIp={ visitorIp }
 					ruleKeyOptions={ presets.find( ( { id } ) => id === presetId )?.ruleKeyOptions }
+					simpleForm={ isBuilderOpen ? null : getSimpleForm( data ) }
 					errors={ errors.fields }
 					disabled={ isBusy }
 					onChange={ edit }
+					onOpenBuilder={ () => setIsBuilderOpen( true ) }
 				/>
 			);
 		}
@@ -441,8 +459,6 @@ export default function RuleWizard( { site, rule }: { site: Site; rule?: EdgeRul
 		);
 	};
 
-	const Layout = isDesktop ? HStack : VStack;
-
 	return (
 		<PageLayout
 			header={
@@ -452,7 +468,12 @@ export default function RuleWizard( { site, rule }: { site: Site; rule?: EdgeRul
 				/>
 			}
 		>
-			<Layout alignment="topLeft" spacing={ 6 }>
+			<Stack
+				direction={ isDesktop ? 'row' : 'column' }
+				gap="xl"
+				align="flex-start"
+				justify="flex-start"
+			>
 				<Stack direction="column" gap="lg" style={ { flex: 2, minWidth: 0 } }>
 					<Card>
 						<CardBody>
@@ -543,7 +564,7 @@ export default function RuleWizard( { site, rule }: { site: Site; rule?: EdgeRul
 						onStepClick={ goToStep }
 					/>
 				</div>
-			</Layout>
+			</Stack>
 		</PageLayout>
 	);
 }

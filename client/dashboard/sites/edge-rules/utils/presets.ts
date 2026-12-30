@@ -122,9 +122,7 @@ function getPresets(): RulePreset[] {
 			id: 'never_cache',
 			ruleKey: 'managed.cache_bypass',
 			title: __( 'Never cache a page' ),
-			description: __(
-				'Always serve one page fresh from your site. Enter its exact path, such as /my-account/, with the slash at the end.'
-			),
+			description: __( 'Always serve one page, or everything under it, fresh from your site.' ),
 			getFormData: () => ( {
 				...getDefaultFormData( 'managed.cache_bypass' ),
 				conditions: [ createCondition( { field: 'http.path', op: 'eq' } ) ],

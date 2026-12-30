@@ -2,9 +2,10 @@ const path = require( 'path' );
 const getBaseWebpackConfig = require( '@automattic/calypso-build/webpack.config.js' );
 const DependencyExtractionWebpackPlugin = require( '@wordpress/dependency-extraction-webpack-plugin' );
 const ReadableJsAssetsWebpackPlugin = require( '@wordpress/readable-js-assets-webpack-plugin' );
-const HtmlWebpackPlugin = require( 'html-webpack-plugin' );
 const webpack = require( 'webpack' );
 const GenerateChunksMapPlugin = require( '../../build-tools/webpack/generate-chunks-map-plugin' );
+const HtmlPagePlugin = require( '../../build-tools/webpack/html-page-plugin' );
+const pageTemplate = require( './help-center-app-page' );
 
 const isDevelopment = process.env.NODE_ENV !== 'production';
 
@@ -67,14 +68,11 @@ function getIndividualConfig( options = {} ) {
 					},
 				} ),
 			standalone &&
-				new HtmlWebpackPlugin( {
-					filename: path.join( outputPath, 'index.html' ),
-					template: path.join( __dirname, `${ name }.ejs` ),
+				new HtmlPagePlugin( {
+					filename: 'index.html',
 					// WordPress.com serves the page from its own host; the assets stay on this one.
 					publicPath: 'https://widgets.wp.com/help-center/',
-					hash: true,
-					inject: false,
-					scriptLoading: 'blocking',
+					template: pageTemplate,
 				} ),
 			new ReadableJsAssetsWebpackPlugin(),
 			new webpack.CopyPlugin( {

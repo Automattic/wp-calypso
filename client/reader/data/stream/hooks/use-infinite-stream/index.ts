@@ -30,6 +30,8 @@ import type { Dispatch } from 'redux';
 
 export interface UseInfiniteStreamResult {
 	items: StreamItem[];
+	/** The items before adjacent cross-posts of the same post are combined into one. */
+	uncombinedItems: StreamItem[];
 	posts: ReadStreamPost[];
 	pages: ReadStreamResponse[];
 	isLoading: boolean;
@@ -202,7 +204,7 @@ export const useInfiniteStream = ( {
 		}
 	}, [ isSavedStream, hasSavedKeys, streamType, query.data, queryClient ] );
 
-	const items: StreamItem[] = useMemo( () => {
+	const uncombinedItems: StreamItem[] = useMemo( () => {
 		const pages = query.data?.pages ?? [];
 		const collected: StreamItem[] = [];
 		// Stream endpoints can return the same post in more than one page, so we need to deduplicate them here.
@@ -220,8 +222,12 @@ export const useInfiniteStream = ( {
 				collected.push( item );
 			}
 		}
-		return combineXPosts( collected ) as StreamItem[];
+		return collected;
 	}, [ query.data, streamType ] );
+	const items = useMemo(
+		() => combineXPosts( uncombinedItems ) as StreamItem[],
+		[ uncombinedItems ]
+	);
 
 	// The stream's posts, parsed once from the same `normalizeStreamPage` that feeds
 	// `syncStreamPage` — so consumers don't re-parse the raw pages themselves.
@@ -252,6 +258,7 @@ export const useInfiniteStream = ( {
 
 	return {
 		items,
+		uncombinedItems,
 		posts,
 		pages: ( query.data?.pages ?? [] ) as ReadStreamResponse[],
 		isLoading: query.isLoading,

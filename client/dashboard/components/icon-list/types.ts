@@ -1,4 +1,5 @@
 import React from 'react';
+import type { Stack } from '@wordpress/ui';
 
 /**
  * Layout configuration for action/suffix positioning
@@ -53,10 +54,9 @@ export interface IconListItemProps {
 	suffixAlignment?: 'center' | 'top';
 
 	/**
-	 * Overrides the density-based gap between the content and the suffix,
-	 * in grid units (1 unit = 4px).
+	 * Overrides the density-based gap between the content and the suffix.
 	 */
-	suffixSpacing?: number;
+	suffixSpacing?: React.ComponentProps< typeof Stack >[ 'gap' ];
 }
 
 export interface IconListProps {

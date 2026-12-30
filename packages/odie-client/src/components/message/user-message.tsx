@@ -77,6 +77,7 @@ export const UserMessage = ( {
 		isChatLoaded,
 		chat,
 		humanSupportRouting,
+		showSourcesCount,
 	} = useOdieAssistantContext();
 
 	const { data: currentSupportInteraction } = useCurrentSupportInteraction();
@@ -85,8 +86,6 @@ export const UserMessage = ( {
 	const { mostRecentSupportInteractionId: hasRecentOpenConversation, hasReachedLimit } =
 		useOpenLiveInteractions();
 	const isErrorMessage = getIsErrorMessage( message );
-	const isMessageShowingDisclaimer =
-		message.context?.question_tags?.inquiry_type !== 'request-for-human-support';
 
 	// A stale chat can't be replied to, so escalating out of it would open a live conversation
 	// hanging off an abandoned interaction. The closed footer is the only way forward.
@@ -125,6 +124,19 @@ export const UserMessage = ( {
 		);
 	};
 
+	const actionButtons = (
+		<>
+			{ ! interactionHasZendeskEvent( currentSupportInteraction ) && (
+				<BotMessageActions message={ message } />
+			) }
+			{ !! message.context?.sources?.length && (
+				<div className="chat-feedback-wrapper">
+					<Sources message={ message } />
+				</div>
+			) }
+		</>
+	);
+
 	return (
 		<>
 			<div className="odie-chatbox-message__content">
@@ -152,21 +164,12 @@ export const UserMessage = ( {
 							} }
 						/>
 					) }{ ' ' }
-					{ showActionButtons && (
-						<>
-							{ ! interactionHasZendeskEvent( currentSupportInteraction ) && (
-								<BotMessageActions message={ message } />
-							) }
-							{ !! message.context?.sources?.length && (
-								<div className="chat-feedback-wrapper">
-									<Sources
-										message={ message }
-										isMessageShowingDisclaimer={ isMessageShowingDisclaimer }
-									/>
-								</div>
-							) }
-						</>
-					) }
+					{ showActionButtons &&
+						( showSourcesCount ? (
+							<div className="odie-message-actions-row">{ actionButtons }</div>
+						) : (
+							actionButtons
+						) ) }
 				</>
 			) }
 		</>

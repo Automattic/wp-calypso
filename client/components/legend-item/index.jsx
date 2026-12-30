@@ -2,25 +2,9 @@ import { Component, cloneElement } from 'react';
 
 import './style.scss';
 
-export { default as LegendItemPlaceholder } from './placeholder';
-
 const SVG_SIZE = 30;
-const noop = () => {};
 
 class LegendItem extends Component {
-	static defaultProps = {
-		onMouseOver: noop,
-		onMouseOut: noop,
-	};
-
-	handleMouseOver = () => {
-		this.props.onMouseOver( this.props.seriesIndex );
-	};
-
-	handleMouseOut = () => {
-		this.props.onMouseOut( this.props.seriesIndex );
-	};
-
 	renderValueAndPercent() {
 		const { percent, value } = this.props;
 
@@ -42,13 +26,7 @@ class LegendItem extends Component {
 		const { circleClassName, description, name, svgElement } = this.props;
 
 		return (
-			<div
-				className="legend-item"
-				/* eslint-disable jsx-a11y/mouse-events-have-key-events */
-				onMouseOver={ this.handleMouseOver }
-				onMouseOut={ this.handleMouseOut }
-				/* eslint-enable jsx-a11y/mouse-events-have-key-events */
-			>
+			<div className="legend-item">
 				<div className="legend-item__title">
 					{ svgElement ? (
 						cloneElement( svgElement, { className: circleClassName } )

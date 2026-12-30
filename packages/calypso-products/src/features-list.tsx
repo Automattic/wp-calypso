@@ -62,7 +62,6 @@ import {
 	FEATURE_FREE_WORDPRESS_THEMES,
 	FEATURE_GOOGLE_ANALYTICS,
 	FEATURE_GOOGLE_ANALYTICS_V3,
-	FEATURE_GOOGLE_MY_BUSINESS,
 	FEATURE_HOSTING,
 	FEATURE_INSTALL_PLUGINS,
 	FEATURE_INSTANT_EMAIL_V2,
@@ -672,16 +671,6 @@ const FEATURES_LIST: FeatureList = {
 			i18n.translate(
 				"Track your site's stats with Google Analytics for a " +
 					'deeper understanding of your visitors and customers.'
-			),
-	},
-
-	[ FEATURE_GOOGLE_MY_BUSINESS ]: {
-		getSlug: () => FEATURE_GOOGLE_MY_BUSINESS,
-		getTitle: () => i18n.translate( 'Google Business Profile' ),
-		getDescription: () =>
-			i18n.translate(
-				'See how customers find you on Google -- and whether they visited your site ' +
-					'and looked for more info on your business -- by connecting to a Google Business Profile location.'
 			),
 	},
 
