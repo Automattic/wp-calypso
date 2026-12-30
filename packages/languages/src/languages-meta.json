@@ -5,7 +5,7 @@
 		"name": "Afrikaans",
 		"wpLocale": "af",
 		"parentLangSlug": null,
-		"calypsoPercentTranslated": 3,
+		"calypsoPercentTranslated": 2,
 		"isTranslatedIncompletely": true,
 		"territories": [ "002" ]
 	},
@@ -25,7 +25,7 @@
 		"name": "\u12a0\u121b\u122d\u129b",
 		"wpLocale": "am",
 		"parentLangSlug": null,
-		"calypsoPercentTranslated": 3,
+		"calypsoPercentTranslated": 2,
 		"isTranslatedIncompletely": true,
 		"territories": [ "002" ]
 	},
@@ -35,7 +35,7 @@
 		"name": "Aragon\u00e9s",
 		"wpLocale": "",
 		"parentLangSlug": null,
-		"calypsoPercentTranslated": 3,
+		"calypsoPercentTranslated": 2,
 		"isTranslatedIncompletely": true,
 		"territories": []
 	},
@@ -67,7 +67,7 @@
 		"name": "\u0985\u09b8\u09ae\u09c0\u09af\u09bc\u09be",
 		"wpLocale": "as",
 		"parentLangSlug": null,
-		"calypsoPercentTranslated": 3,
+		"calypsoPercentTranslated": 2,
 		"isTranslatedIncompletely": true,
 		"territories": [ "034" ]
 	},
@@ -77,7 +77,7 @@
 		"name": "Asturianu",
 		"wpLocale": "ast",
 		"parentLangSlug": null,
-		"calypsoPercentTranslated": 3,
+		"calypsoPercentTranslated": 2,
 		"isTranslatedIncompletely": true,
 		"territories": [ "039" ]
 	},
@@ -107,7 +107,7 @@
 		"name": "Az\u0259rbaycan dili",
 		"wpLocale": "az",
 		"parentLangSlug": null,
-		"calypsoPercentTranslated": 13,
+		"calypsoPercentTranslated": 8,
 		"isTranslatedIncompletely": true,
 		"territories": [ "145" ]
 	},
@@ -137,7 +137,7 @@
 		"name": "\u0411\u044a\u043b\u0433\u0430\u0440\u0441\u043a\u0438",
 		"wpLocale": "bg_BG",
 		"parentLangSlug": null,
-		"calypsoPercentTranslated": 11,
+		"calypsoPercentTranslated": 10,
 		"isTranslatedIncompletely": true,
 		"territories": [ "151" ]
 	},
@@ -167,7 +167,7 @@
 		"name": "\u0f56\u0f7c\u0f51\u0f0b\u0f66\u0f90\u0f51",
 		"wpLocale": "bo",
 		"parentLangSlug": null,
-		"calypsoPercentTranslated": 3,
+		"calypsoPercentTranslated": 2,
 		"isTranslatedIncompletely": true,
 		"territories": [ "030" ]
 	},
@@ -177,7 +177,7 @@
 		"name": "Brezhoneg",
 		"wpLocale": "bre",
 		"parentLangSlug": null,
-		"calypsoPercentTranslated": 3,
+		"calypsoPercentTranslated": 2,
 		"isTranslatedIncompletely": true,
 		"territories": [ "155" ]
 	},
@@ -187,7 +187,7 @@
 		"name": "Bosanski",
 		"wpLocale": "bs_BA",
 		"parentLangSlug": null,
-		"calypsoPercentTranslated": 7,
+		"calypsoPercentTranslated": 5,
 		"isTranslatedIncompletely": true,
 		"territories": [ "039" ]
 	},
@@ -197,7 +197,7 @@
 		"name": "Catal\u00e0",
 		"wpLocale": "ca",
 		"parentLangSlug": null,
-		"calypsoPercentTranslated": 9,
+		"calypsoPercentTranslated": 7,
 		"isTranslatedIncompletely": true,
 		"territories": [ "039" ]
 	},
@@ -217,8 +217,8 @@
 		"name": "\u06a9\u0648\u0631\u062f\u06cc\u06cc \u0646\u0627\u0648\u06d5\u0646\u062f\u06cc",
 		"wpLocale": "ckb",
 		"parentLangSlug": null,
-		"calypsoPercentTranslated": 6,
-		"isTranslatedIncompletely": true,
+		"calypsoPercentTranslated": 100,
+		"isTranslatedIncompletely": false,
 		"territories": [ "145", "034" ],
 		"rtl": true
 	},
@@ -228,7 +228,7 @@
 		"name": "\u010ce\u0161tina",
 		"wpLocale": "cs_CZ",
 		"parentLangSlug": null,
-		"calypsoPercentTranslated": 19,
+		"calypsoPercentTranslated": 14,
 		"isTranslatedIncompletely": true,
 		"territories": [ "151" ]
 	},
@@ -248,7 +248,7 @@
 		"name": "\u0447\u04d1\u0432\u0430\u0448 \u0447\u04d7\u043b\u0445\u0438",
 		"wpLocale": "",
 		"parentLangSlug": null,
-		"calypsoPercentTranslated": 18,
+		"calypsoPercentTranslated": 21,
 		"isTranslatedIncompletely": true,
 		"territories": [ "151" ]
 	},
@@ -258,7 +258,7 @@
 		"name": "Cymraeg",
 		"wpLocale": "cy",
 		"parentLangSlug": null,
-		"calypsoPercentTranslated": 9,
+		"calypsoPercentTranslated": 6,
 		"isTranslatedIncompletely": true,
 		"territories": [ "154" ]
 	},
@@ -268,7 +268,7 @@
 		"name": "Dansk",
 		"wpLocale": "da_DK",
 		"parentLangSlug": null,
-		"calypsoPercentTranslated": 7,
+		"calypsoPercentTranslated": 6,
 		"isTranslatedIncompletely": true,
 		"territories": [ "154" ]
 	},
@@ -278,7 +278,7 @@
 		"name": "Deutsch",
 		"wpLocale": "de_DE",
 		"parentLangSlug": null,
-		"calypsoPercentTranslated": 99,
+		"calypsoPercentTranslated": 98,
 		"isTranslatedIncompletely": false,
 		"territories": [ "155" ],
 		"popular": 4
@@ -299,7 +299,7 @@
 		"name": "Deutsch (Schweiz)",
 		"wpLocale": "de_CH",
 		"parentLangSlug": "de",
-		"calypsoPercentTranslated": 99,
+		"calypsoPercentTranslated": 98,
 		"isTranslatedIncompletely": false,
 		"territories": [ "155" ]
 	},
@@ -319,7 +319,7 @@
 		"name": "\u078b\u07a8\u0788\u07ac\u0780\u07a8",
 		"wpLocale": "dv",
 		"parentLangSlug": null,
-		"calypsoPercentTranslated": 1,
+		"calypsoPercentTranslated": 0,
 		"isTranslatedIncompletely": true,
 		"territories": [ "034" ],
 		"rtl": true
@@ -340,8 +340,8 @@
 		"name": "\u0395\u03bb\u03bb\u03b7\u03bd\u03b9\u03ba\u03ac",
 		"wpLocale": "el",
 		"parentLangSlug": null,
-		"calypsoPercentTranslated": 15,
-		"isTranslatedIncompletely": true,
+		"calypsoPercentTranslated": 99,
+		"isTranslatedIncompletely": false,
 		"territories": [ "039" ]
 	},
 	"el-po": {
@@ -350,7 +350,7 @@
 		"name": "Greek (Polytonic)",
 		"wpLocale": "el",
 		"parentLangSlug": null,
-		"calypsoPercentTranslated": 40,
+		"calypsoPercentTranslated": 23,
 		"isTranslatedIncompletely": true,
 		"territories": [ "039" ]
 	},
@@ -371,7 +371,7 @@
 		"name": "English (UK)",
 		"wpLocale": "en_GB",
 		"parentLangSlug": null,
-		"calypsoPercentTranslated": 10,
+		"calypsoPercentTranslated": 7,
 		"isTranslatedIncompletely": false,
 		"territories": [ "154" ]
 	},
@@ -381,7 +381,7 @@
 		"name": "Esperanto",
 		"wpLocale": "eo",
 		"parentLangSlug": null,
-		"calypsoPercentTranslated": 8,
+		"calypsoPercentTranslated": 7,
 		"isTranslatedIncompletely": true,
 		"territories": []
 	},
@@ -422,7 +422,7 @@
 		"name": "Eesti",
 		"wpLocale": "et",
 		"parentLangSlug": null,
-		"calypsoPercentTranslated": 6,
+		"calypsoPercentTranslated": 5,
 		"isTranslatedIncompletely": true,
 		"territories": [ "154" ]
 	},
@@ -432,7 +432,7 @@
 		"name": "Euskara",
 		"wpLocale": "eu",
 		"parentLangSlug": null,
-		"calypsoPercentTranslated": 5,
+		"calypsoPercentTranslated": 4,
 		"isTranslatedIncompletely": true,
 		"territories": [ "039" ]
 	},
@@ -442,8 +442,8 @@
 		"name": "\u0641\u0627\u0631\u0633\u06cc",
 		"wpLocale": "fa_IR",
 		"parentLangSlug": null,
-		"calypsoPercentTranslated": 64,
-		"isTranslatedIncompletely": true,
+		"calypsoPercentTranslated": 100,
+		"isTranslatedIncompletely": false,
 		"territories": [ "034" ],
 		"rtl": true
 	},
@@ -453,7 +453,7 @@
 		"name": "Suomi",
 		"wpLocale": "fi",
 		"parentLangSlug": null,
-		"calypsoPercentTranslated": 10,
+		"calypsoPercentTranslated": 9,
 		"isTranslatedIncompletely": true,
 		"territories": [ "154" ]
 	},
@@ -463,7 +463,7 @@
 		"name": "F\u00f8royskt",
 		"wpLocale": "fo",
 		"parentLangSlug": null,
-		"calypsoPercentTranslated": 2,
+		"calypsoPercentTranslated": 4,
 		"isTranslatedIncompletely": true,
 		"territories": [ "154" ]
 	},
@@ -534,7 +534,7 @@
 		"name": "Gaelige",
 		"wpLocale": "ga",
 		"parentLangSlug": null,
-		"calypsoPercentTranslated": 8,
+		"calypsoPercentTranslated": 5,
 		"isTranslatedIncompletely": true,
 		"territories": [ "154" ]
 	},
@@ -544,7 +544,7 @@
 		"name": "G\u00e0idhlig",
 		"wpLocale": "gd",
 		"parentLangSlug": null,
-		"calypsoPercentTranslated": 8,
+		"calypsoPercentTranslated": 5,
 		"isTranslatedIncompletely": true,
 		"territories": [ "154" ]
 	},
@@ -554,7 +554,7 @@
 		"name": "Galego",
 		"wpLocale": "gl_ES",
 		"parentLangSlug": null,
-		"calypsoPercentTranslated": 9,
+		"calypsoPercentTranslated": 7,
 		"isTranslatedIncompletely": true,
 		"territories": [ "039" ]
 	},
@@ -596,7 +596,7 @@
 		"name": "\u0939\u093f\u0928\u094d\u0926\u0940",
 		"wpLocale": "hi_IN",
 		"parentLangSlug": null,
-		"calypsoPercentTranslated": 8,
+		"calypsoPercentTranslated": 13,
 		"isTranslatedIncompletely": true,
 		"territories": [ "034" ]
 	},
@@ -606,7 +606,7 @@
 		"name": "Hrvatski",
 		"wpLocale": "hr",
 		"parentLangSlug": null,
-		"calypsoPercentTranslated": 10,
+		"calypsoPercentTranslated": 8,
 		"isTranslatedIncompletely": true,
 		"territories": [ "039" ]
 	},
@@ -616,7 +616,7 @@
 		"name": "Magyar",
 		"wpLocale": "hu_HU",
 		"parentLangSlug": null,
-		"calypsoPercentTranslated": 16,
+		"calypsoPercentTranslated": 11,
 		"isTranslatedIncompletely": true,
 		"territories": [ "151" ]
 	},
@@ -626,7 +626,7 @@
 		"name": "\u0540\u0561\u0575\u0565\u0580\u0565\u0576",
 		"wpLocale": "hy",
 		"parentLangSlug": null,
-		"calypsoPercentTranslated": 3,
+		"calypsoPercentTranslated": 2,
 		"isTranslatedIncompletely": true,
 		"territories": [ "145" ]
 	},
@@ -677,7 +677,7 @@
 		"name": "\u00cdslenska",
 		"wpLocale": "is_IS",
 		"parentLangSlug": null,
-		"calypsoPercentTranslated": 9,
+		"calypsoPercentTranslated": 6,
 		"isTranslatedIncompletely": true,
 		"territories": [ "154" ]
 	},
@@ -709,7 +709,7 @@
 		"name": "\u10e5\u10d0\u10e0\u10d7\u10e3\u10da\u10d8",
 		"wpLocale": "ka_GE",
 		"parentLangSlug": null,
-		"calypsoPercentTranslated": 6,
+		"calypsoPercentTranslated": 4,
 		"isTranslatedIncompletely": true,
 		"territories": [ "145" ]
 	},
@@ -719,7 +719,7 @@
 		"name": "Taqbaylit",
 		"wpLocale": "kab",
 		"parentLangSlug": null,
-		"calypsoPercentTranslated": 14,
+		"calypsoPercentTranslated": 9,
 		"isTranslatedIncompletely": true,
 		"territories": [ "002" ]
 	},
@@ -739,7 +739,7 @@
 		"name": "\u041a\u044b\u0440\u0433\u044b\u0437\u0447\u0430",
 		"wpLocale": "kir",
 		"parentLangSlug": null,
-		"calypsoPercentTranslated": 3,
+		"calypsoPercentTranslated": 2,
 		"isTranslatedIncompletely": true,
 		"territories": [ "143" ]
 	},
@@ -749,7 +749,7 @@
 		"name": "\u049a\u0430\u0437\u0430\u049b \u0442\u0456\u043b\u0456",
 		"wpLocale": "kk",
 		"parentLangSlug": null,
-		"calypsoPercentTranslated": 4,
+		"calypsoPercentTranslated": 3,
 		"isTranslatedIncompletely": true,
 		"territories": [ "143" ]
 	},
@@ -759,7 +759,7 @@
 		"name": "\u1797\u17b6\u179f\u17b6\u1781\u17d2\u1798\u17c2\u179a",
 		"wpLocale": "km",
 		"parentLangSlug": null,
-		"calypsoPercentTranslated": 5,
+		"calypsoPercentTranslated": 3,
 		"isTranslatedIncompletely": true,
 		"territories": [ "035" ]
 	},
@@ -769,7 +769,7 @@
 		"name": "\u0c95\u0ca8\u0ccd\u0ca8\u0ca1",
 		"wpLocale": "kn",
 		"parentLangSlug": null,
-		"calypsoPercentTranslated": 3,
+		"calypsoPercentTranslated": 2,
 		"isTranslatedIncompletely": true,
 		"territories": [ "034" ]
 	},
@@ -830,7 +830,7 @@
 		"name": "\u0e9e\u0eb2\u0eaa\u0eb2\u0ea5\u0eb2\u0ea7",
 		"wpLocale": "lo",
 		"parentLangSlug": null,
-		"calypsoPercentTranslated": 2,
+		"calypsoPercentTranslated": 4,
 		"isTranslatedIncompletely": true,
 		"territories": [ "035" ]
 	},
@@ -840,7 +840,7 @@
 		"name": "Lietuvi\u0173 kalba",
 		"wpLocale": "lt_LT",
 		"parentLangSlug": null,
-		"calypsoPercentTranslated": 12,
+		"calypsoPercentTranslated": 8,
 		"isTranslatedIncompletely": true,
 		"territories": [ "154" ]
 	},
@@ -850,7 +850,7 @@
 		"name": "Latvie\u0161u valoda",
 		"wpLocale": "lv",
 		"parentLangSlug": null,
-		"calypsoPercentTranslated": 20,
+		"calypsoPercentTranslated": 12,
 		"isTranslatedIncompletely": true,
 		"territories": [ "154" ]
 	},
@@ -860,7 +860,7 @@
 		"name": "\u041c\u0430\u043a\u0435\u0434\u043e\u043d\u0441\u043a\u0438 \u0458\u0430\u0437\u0438\u043a",
 		"wpLocale": "mk_MK",
 		"parentLangSlug": null,
-		"calypsoPercentTranslated": 5,
+		"calypsoPercentTranslated": 4,
 		"isTranslatedIncompletely": true,
 		"territories": [ "039" ]
 	},
@@ -880,7 +880,7 @@
 		"name": "\u041c\u043e\u043d\u0433\u043e\u043b",
 		"wpLocale": "mn",
 		"parentLangSlug": null,
-		"calypsoPercentTranslated": 14,
+		"calypsoPercentTranslated": 8,
 		"isTranslatedIncompletely": true,
 		"territories": [ "030" ]
 	},
@@ -890,7 +890,7 @@
 		"name": "\u092e\u0930\u093e\u0920\u0940",
 		"wpLocale": "mr",
 		"parentLangSlug": null,
-		"calypsoPercentTranslated": 4,
+		"calypsoPercentTranslated": 3,
 		"isTranslatedIncompletely": true,
 		"territories": [ "034" ]
 	},
@@ -900,7 +900,7 @@
 		"name": "Bahasa Melayu",
 		"wpLocale": "ms_MY",
 		"parentLangSlug": null,
-		"calypsoPercentTranslated": 4,
+		"calypsoPercentTranslated": 3,
 		"isTranslatedIncompletely": true,
 		"territories": [ "035" ]
 	},
@@ -950,8 +950,8 @@
 		"name": "Norsk bokm\u00e5l",
 		"wpLocale": "nb_NO",
 		"parentLangSlug": null,
-		"calypsoPercentTranslated": 32,
-		"isTranslatedIncompletely": true,
+		"calypsoPercentTranslated": 99,
+		"isTranslatedIncompletely": false,
 		"territories": [ "154" ]
 	},
 	"nds": {
@@ -980,7 +980,7 @@
 		"name": "Nederlands",
 		"wpLocale": "nl_NL",
 		"parentLangSlug": null,
-		"calypsoPercentTranslated": 99,
+		"calypsoPercentTranslated": 98,
 		"isTranslatedIncompletely": false,
 		"territories": [ "155" ],
 		"popular": 9
@@ -1011,7 +1011,7 @@
 		"name": "Norsk nynorsk",
 		"wpLocale": "nn_NO",
 		"parentLangSlug": null,
-		"calypsoPercentTranslated": 9,
+		"calypsoPercentTranslated": 6,
 		"isTranslatedIncompletely": true,
 		"territories": [ "154" ]
 	},
@@ -1041,7 +1041,7 @@
 		"name": "Occitan",
 		"wpLocale": "oci",
 		"parentLangSlug": null,
-		"calypsoPercentTranslated": 4,
+		"calypsoPercentTranslated": 3,
 		"isTranslatedIncompletely": true,
 		"territories": [ "155" ]
 	},
@@ -1071,7 +1071,7 @@
 		"name": "\u0a2a\u0a70\u0a1c\u0a3e\u0a2c\u0a40",
 		"wpLocale": "pa_IN",
 		"parentLangSlug": null,
-		"calypsoPercentTranslated": 14,
+		"calypsoPercentTranslated": 8,
 		"isTranslatedIncompletely": true,
 		"territories": [ "034" ]
 	},
@@ -1081,8 +1081,8 @@
 		"name": "Polski",
 		"wpLocale": "pl_PL",
 		"parentLangSlug": null,
-		"calypsoPercentTranslated": 16,
-		"isTranslatedIncompletely": true,
+		"calypsoPercentTranslated": 99,
+		"isTranslatedIncompletely": false,
 		"territories": [ "151" ]
 	},
 	"ps": {
@@ -1091,7 +1091,7 @@
 		"name": "\u067e\u069a\u062a\u0648",
 		"wpLocale": "ps",
 		"parentLangSlug": null,
-		"calypsoPercentTranslated": 2,
+		"calypsoPercentTranslated": 1,
 		"isTranslatedIncompletely": true,
 		"territories": [ "034" ],
 		"rtl": true
@@ -1102,7 +1102,7 @@
 		"name": "Portugu\u00eas",
 		"wpLocale": "pt_PT",
 		"parentLangSlug": null,
-		"calypsoPercentTranslated": 13,
+		"calypsoPercentTranslated": 9,
 		"isTranslatedIncompletely": true,
 		"territories": [ "039" ]
 	},
@@ -1112,7 +1112,7 @@
 		"name": "Portugu\u00eas do Brasil",
 		"wpLocale": "pt_BR",
 		"parentLangSlug": null,
-		"calypsoPercentTranslated": 99,
+		"calypsoPercentTranslated": 100,
 		"isTranslatedIncompletely": false,
 		"territories": [ "019" ],
 		"popular": 3
@@ -1133,7 +1133,7 @@
 		"name": "Rom\u00e2n\u0103",
 		"wpLocale": "ro_RO",
 		"parentLangSlug": null,
-		"calypsoPercentTranslated": 100,
+		"calypsoPercentTranslated": 99,
 		"isTranslatedIncompletely": false,
 		"territories": [ "151" ]
 	},
@@ -1174,7 +1174,7 @@
 		"name": "\u0dc3\u0dd2\u0d82\u0dc4\u0dbd",
 		"wpLocale": "si_LK",
 		"parentLangSlug": null,
-		"calypsoPercentTranslated": 3,
+		"calypsoPercentTranslated": 2,
 		"isTranslatedIncompletely": true,
 		"territories": [ "034" ]
 	},
@@ -1194,8 +1194,8 @@
 		"name": "Saraiki",
 		"wpLocale": "skr",
 		"parentLangSlug": null,
-		"calypsoPercentTranslated": 36,
-		"isTranslatedIncompletely": true,
+		"calypsoPercentTranslated": 99,
+		"isTranslatedIncompletely": false,
 		"territories": [ "034" ]
 	},
 	"sl": {
@@ -1204,7 +1204,7 @@
 		"name": "Sloven\u0161\u010dina",
 		"wpLocale": "sl_SI",
 		"parentLangSlug": null,
-		"calypsoPercentTranslated": 7,
+		"calypsoPercentTranslated": 5,
 		"isTranslatedIncompletely": true,
 		"territories": [ "039" ]
 	},
@@ -1214,7 +1214,7 @@
 		"name": "\u0633\u0646\u068c\u064a",
 		"wpLocale": "snd",
 		"parentLangSlug": null,
-		"calypsoPercentTranslated": 3,
+		"calypsoPercentTranslated": 2,
 		"isTranslatedIncompletely": true,
 		"territories": [ "034" ]
 	},
@@ -1224,7 +1224,7 @@
 		"name": "Afsoomaali",
 		"wpLocale": "so_SO",
 		"parentLangSlug": null,
-		"calypsoPercentTranslated": 2,
+		"calypsoPercentTranslated": 4,
 		"isTranslatedIncompletely": true,
 		"territories": [ "002" ]
 	},
@@ -1234,7 +1234,7 @@
 		"name": "Shqip",
 		"wpLocale": "sq",
 		"parentLangSlug": null,
-		"calypsoPercentTranslated": 37,
+		"calypsoPercentTranslated": 23,
 		"isTranslatedIncompletely": true,
 		"territories": [ "039" ]
 	},
@@ -1244,7 +1244,7 @@
 		"name": "\u0421\u0440\u043f\u0441\u043a\u0438 \u0458\u0435\u0437\u0438\u043a",
 		"wpLocale": "sr_RS",
 		"parentLangSlug": null,
-		"calypsoPercentTranslated": 11,
+		"calypsoPercentTranslated": 8,
 		"isTranslatedIncompletely": true,
 		"territories": [ "039" ]
 	},
@@ -1285,7 +1285,7 @@
 		"name": "\u0ba4\u0bae\u0bbf\u0bb4\u0bcd",
 		"wpLocale": "ta_IN",
 		"parentLangSlug": null,
-		"calypsoPercentTranslated": 4,
+		"calypsoPercentTranslated": 3,
 		"isTranslatedIncompletely": true,
 		"territories": [ "034", "035" ]
 	},
@@ -1295,7 +1295,7 @@
 		"name": "\u0c24\u0c46\u0c32\u0c41\u0c17\u0c41",
 		"wpLocale": "te",
 		"parentLangSlug": null,
-		"calypsoPercentTranslated": 10,
+		"calypsoPercentTranslated": 6,
 		"isTranslatedIncompletely": true,
 		"territories": [ "034" ]
 	},
@@ -1305,8 +1305,8 @@
 		"name": "\u0e44\u0e17\u0e22",
 		"wpLocale": "th",
 		"parentLangSlug": null,
-		"calypsoPercentTranslated": 6,
-		"isTranslatedIncompletely": true,
+		"calypsoPercentTranslated": 99,
+		"isTranslatedIncompletely": false,
 		"territories": [ "035" ]
 	},
 	"tir": {
@@ -1325,7 +1325,7 @@
 		"name": "Tagalog",
 		"wpLocale": "tl",
 		"parentLangSlug": null,
-		"calypsoPercentTranslated": 4,
+		"calypsoPercentTranslated": 3,
 		"isTranslatedIncompletely": true,
 		"territories": [ "035" ]
 	},
@@ -1386,7 +1386,7 @@
 		"name": "\u0423\u043a\u0440\u0430\u0457\u043d\u0441\u044c\u043a\u0430",
 		"wpLocale": "uk",
 		"parentLangSlug": null,
-		"calypsoPercentTranslated": 11,
+		"calypsoPercentTranslated": 8,
 		"isTranslatedIncompletely": true,
 		"territories": [ "151" ]
 	},
@@ -1396,7 +1396,7 @@
 		"name": "\u0627\u0631\u062f\u0648",
 		"wpLocale": "ur",
 		"parentLangSlug": null,
-		"calypsoPercentTranslated": 7,
+		"calypsoPercentTranslated": 5,
 		"isTranslatedIncompletely": true,
 		"territories": [ "034" ],
 		"rtl": true
@@ -1487,7 +1487,7 @@
 		"name": "\u7b80\u4f53\u4e2d\u6587",
 		"wpLocale": "zh_CN",
 		"parentLangSlug": null,
-		"calypsoPercentTranslated": 99,
+		"calypsoPercentTranslated": 98,
 		"isTranslatedIncompletely": false,
 		"territories": [ "030" ],
 		"popular": 13
@@ -1498,7 +1498,7 @@
 		"name": "\u9999\u6e2f\u4e2d\u6587\u7248",
 		"wpLocale": "zh_HK",
 		"parentLangSlug": null,
-		"calypsoPercentTranslated": 37,
+		"calypsoPercentTranslated": 21,
 		"isTranslatedIncompletely": true,
 		"territories": [ "030" ]
 	},
@@ -1508,7 +1508,7 @@
 		"name": "\u4e2d\u6587",
 		"wpLocale": "zh_SG",
 		"parentLangSlug": "zh-cn",
-		"calypsoPercentTranslated": 99,
+		"calypsoPercentTranslated": 98,
 		"isTranslatedIncompletely": false,
 		"territories": [ "035" ]
 	},
