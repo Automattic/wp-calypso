@@ -1,6 +1,6 @@
 import { decodeEntities } from '@wordpress/html-entities';
 import { __ } from '@wordpress/i18n';
-import { Button, ButtonLink, Dialog, Icon, Link, Stack, Text, Tooltip } from '@wordpress/ui';
+import { Button, ButtonLink, Card, Dialog, Icon, Link, Stack, Text, Tooltip } from '@wordpress/ui';
 import { useEffect, useRef, useState } from 'react';
 import { SocialLogoData } from 'social-logos';
 import FoilEdge from './foil-edge';
@@ -85,9 +85,13 @@ export default function CelebrationModal( {
 		return () => clearTimeout( timeout );
 	}, [ isCopied ] );
 
-	const handleCopy = () => {
-		navigator.clipboard.writeText( siteUrl ?? siteDomain );
-		setIsCopied( true );
+	const handleCopy = async () => {
+		try {
+			await navigator.clipboard.writeText( siteUrl ?? siteDomain );
+			setIsCopied( true );
+		} catch {
+			// The button keeps its label, and the address above can still be copied by hand.
+		}
 	};
 
 	return (
@@ -101,13 +105,16 @@ export default function CelebrationModal( {
 							<Dialog.Title className="site-launch-celebration-modal__title">
 								{ __( 'Your site is live!' ) }
 							</Dialog.Title>
-							<Text render={ <p /> } className="site-launch-celebration-modal__description">
+							<Dialog.Description>
 								{ __( 'Anyone can visit it now. Share it with the world.' ) }
-							</Text>
+							</Dialog.Description>
 						</Stack>
-						<div className="site-launch-celebration-modal__card">
+						<Card.Root className="site-launch-celebration-modal__card">
 							{ preview }
-							<Stack direction="column" gap="xs" className="site-launch-celebration-modal__details">
+							<Card.Content
+								className="site-launch-celebration-modal__details"
+								render={ <Stack direction="column" gap="xs" /> }
+							>
 								{ name && <Text variant="heading-lg">{ name }</Text> }
 								<Text render={ <div /> } className="site-launch-celebration-modal__address">
 									<span>{ siteDomain }</span>
@@ -121,8 +128,8 @@ export default function CelebrationModal( {
 										</Link>
 									) }
 								</Text>
-							</Stack>
-						</div>
+							</Card.Content>
+						</Card.Root>
 					</Stack>
 				</Dialog.Content>
 				<Dialog.Footer className="site-launch-celebration-modal__footer">

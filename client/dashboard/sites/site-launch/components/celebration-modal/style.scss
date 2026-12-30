@@ -11,6 +11,15 @@
 	// Above the masterbar, also in Calypso's customer home, which shows this modal too.
 	--wp-ui-dialog-z-index: 100000;
 
+	// The dialog is at least 320px wide, which leaves no margins on the smallest phones.
+	min-inline-size: 0;
+
+	// The dialog's border is transparent, so its background shows as a line around the gradient.
+	// High contrast mode still needs the border to mark the dialog's edge.
+	@media not ( forced-colors: active ) {
+		border-width: 0;
+	}
+
 	p {
 		margin: 0;
 	}
@@ -82,13 +91,16 @@
 	align-self: center;
 	inline-size: 100%;
 	max-inline-size: var( --wpds-dimension-surface-width-md );
-	overflow: hidden;
-	border-radius: var( --wpds-border-radius-lg );
-	background-color: var( --wpds-color-background-surface-neutral-strong );
 	box-shadow: var( --wpds-shadow-outer-lg );
 	text-align: start;
+
+	// The shadow sets the card apart, except in high contrast mode, which removes shadows.
+	@media not ( forced-colors: active ) {
+		border-width: 0;
+	}
 }
 
+// Tighter than the card's own padding, so the preview stays the focus.
 .site-launch-celebration-modal__details {
 	padding: var( --wpds-dimension-padding-md ) var( --wpds-dimension-padding-lg );
 	overflow-wrap: anywhere;
@@ -140,6 +152,11 @@
 }
 
 @media ( max-width: #{ $break-mobile } ) {
+	// Wraps the title before it reaches the close button.
+	.site-launch-celebration-modal__title.site-launch-celebration-modal__title {
+		padding-inline: var( --wpds-dimension-padding-xl );
+	}
+
 	.site-launch-celebration-modal__stage {
 		padding-inline: var( --wpds-dimension-padding-2xl );
 	}
