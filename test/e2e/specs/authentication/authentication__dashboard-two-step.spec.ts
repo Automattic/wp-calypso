@@ -356,7 +356,9 @@ test.describe(
 			} );
 
 			await test.step( 'Then the security key is added', async function () {
-				await expect( page.getByText( securityKeyName ).first() ).toBeVisible();
+				// The "added" notice contains the name too, but shows before the key list
+				// reloads. Only the exact name proves that the server returns the key.
+				await expect( page.getByText( securityKeyName, { exact: true } ) ).toBeVisible();
 			} );
 
 			await test.step( 'When I log out and log in again using the security key', async function () {
