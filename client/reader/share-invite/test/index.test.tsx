@@ -1,7 +1,7 @@
 /** @vitest-environment jsdom */
 import { webcrypto } from 'node:crypto';
 import { QueryClient } from '@tanstack/react-query';
-import { cleanup, screen, waitFor } from '@testing-library/react';
+import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import nock from 'nock';
 import AsyncLoad from 'calypso/components/async-load';
@@ -19,13 +19,10 @@ const eligible = {
 };
 let account = 100;
 const mount = () =>
-	renderWithProvider(
-		<ReaderShareInvite code={ code } blogId={ 7 } postId={ 8 } onOpenChange={ vi.fn() } />,
-		{
-			initialState: { currentUser: { id: ++account } },
-			queryClient: new QueryClient( { defaultOptions: { mutations: { retry: false } } } ),
-		}
-	);
+	renderWithProvider( <ReaderShareInvite code={ code } blogId={ 7 } postId={ 8 } />, {
+		initialState: { currentUser: { id: ++account } },
+		queryClient: new QueryClient( { defaultOptions: { mutations: { retry: false } } } ),
+	} );
 const resolve = ( response: unknown = eligible ) =>
 	nock( api )
 		.get( `/rest/v1.1/share-invite/${ code }` )
@@ -34,19 +31,22 @@ const resolve = ( response: unknown = eligible ) =>
 const markSeen = () =>
 	nock( api ).post( `/rest/v1.1/share-invite/${ code }/seen` ).reply( 200, {} );
 
+const mountEligible = ( response: unknown = eligible ) => {
+	resolve( response );
+	markSeen();
+	mount();
+};
+
 beforeAll( () => {
 	Object.defineProperty( window, 'crypto', { configurable: true, value: webcrypto } );
 } );
 afterEach( () => {
-	cleanup();
 	nock.cleanAll();
 	localStorage.clear();
 } );
 
 it( 'focuses the heading, subscribes with attribution, and confirms only a successful response', async () => {
 	const user = userEvent.setup();
-	resolve();
-	markSeen();
 	const follow = nock( api )
 		.post( '/rest/v1.1/read/following/mine/new', {
 			blog_id: 42,
@@ -55,7 +55,7 @@ it( 'focuses the heading, subscribes with attribution, and confirms only a succe
 			share_code: code,
 		} )
 		.reply( 200, { subscribed: true } );
-	mount();
+	mountEligible();
 	expect( await screen.findByRole( 'dialog' ) ).toBeVisible();
 	expect( screen.getByRole( 'heading', { name: 'June Ellis shared this post' } ) ).toHaveFocus();
 	await user.click( screen.getByRole( 'button', { name: 'Subscribe to June’s Notebook' } ) );
@@ -68,10 +68,8 @@ it( 'focuses the heading, subscribes with attribution, and confirms only a succe
 
 it( 'keeps the action and reports a rejected subscription instead of showing success', async () => {
 	const user = userEvent.setup();
-	resolve();
-	markSeen();
 	nock( api ).post( '/rest/v1.1/read/following/mine/new' ).reply( 200, { subscribed: false } );
-	mount();
+	mountEligible();
 	await user.click( await screen.findByRole( 'button', { name: 'Subscribe to June’s Notebook' } ) );
 	expect( await screen.findByRole( 'alert' ) ).toHaveTextContent(
 		'Couldn’t subscribe. Try again.'
@@ -89,9 +87,7 @@ it( 'does not render an ineligible invitation', async () => {
 
 it( 'blocks Reader shortcuts while open and releases them after Escape', async () => {
 	const user = userEvent.setup();
-	resolve();
-	markSeen();
-	mount();
+	mountEligible();
 	await screen.findByRole( 'dialog' );
 	const behind = vi.fn();
 	document.addEventListener( 'keydown', behind, true );
@@ -128,9 +124,7 @@ it( 'waits for a competing dialog and records seen only when the invitation open
 
 it( 'preserves the complete accessible blog name while shortening long visible labels', async () => {
 	const name = 'June’s Notebook of Everyday Discoveries and Unexpected Adventures';
-	resolve( { ...eligible, blog: { ...eligible.blog, name } } );
-	markSeen();
-	mount();
+	mountEligible( { ...eligible, blog: { ...eligible.blog, name } } );
 	const button = await screen.findByRole( 'button', { name: `Subscribe to ${ name }` } );
 	expect( button ).toHaveTextContent( 'June’s Notebook of Everyday Discoveries…' );
 	expect( button ).not.toHaveTextContent( 'Unexpected Adventures' );
@@ -138,12 +132,10 @@ it( 'preserves the complete accessible blog name while shortening long visible l
 
 it( 'does not show a confirmation when a subscription is pending verification', async () => {
 	const user = userEvent.setup();
-	resolve();
-	markSeen();
 	nock( api )
 		.post( '/rest/v1.1/read/following/mine/new' )
 		.reply( 200, { subscribed: true, pending_subscription: true } );
-	mount();
+	mountEligible();
 	await user.click( await screen.findByRole( 'button', { name: 'Subscribe to June’s Notebook' } ) );
 	expect( await screen.findByRole( 'alert' ) ).toBeVisible();
 	expect( screen.queryByRole( 'status' ) ).not.toBeInTheDocument();
@@ -160,7 +152,6 @@ it( 'loads the actual invitation through the AsyncLoad boundary', async () => {
 			code={ code }
 			blogId={ 7 }
 			postId={ 8 }
-			onOpenChange={ vi.fn() }
 		/>,
 		{ initialState: { currentUser: { id: ++account } }, queryClient: new QueryClient() }
 	);
@@ -168,15 +159,13 @@ it( 'loads the actual invitation through the AsyncLoad boundary', async () => {
 } );
 
 it( 'keeps the shared-post sentence visible for a long sharer and an absent avatar', async () => {
-	resolve( {
+	mountEligible( {
 		...eligible,
 		sharer: {
 			display_name: 'Maximiliana Alexandrovna Konstantinopoulou-Featherstonehaugh',
 			avatar_url: '',
 		},
 	} );
-	markSeen();
-	mount();
 	expect(
 		await screen.findByRole( 'heading', {
 			name: 'Maximiliana Alexandrovna Konstantinopoulou-Featherstonehaugh shared this post',

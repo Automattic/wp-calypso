@@ -22,15 +22,15 @@ export const readShareInviteQuery = ( request: ReadShareInviteRequest ) =>
 export const markReadShareInviteSeenMutation = () =>
 	mutationOptions( {
 		mutationFn: markReadShareInviteSeen,
-		meta: { statId: 'read-invite-seen-mark' },
+		meta: { statId: 'read-share-invite-seen-mark' },
 	} );
 
 export const subscribeReadShareInviteMutation = ( queryClient: QueryClient ) =>
 	mutationOptions( {
 		mutationFn: subscribeReadShareInvite,
-		meta: { statId: 'read-invite-subscribe' },
-		onSuccess: () => {
+		meta: { statId: 'read-share-invite-subscribe' },
+		onSuccess: ( _response, { blogId } ) => {
 			void queryClient.invalidateQueries( { queryKey: getSiteSubscriptionsQueryKey() } );
-			void queryClient.invalidateQueries( { queryKey: [ 'read', 'sites' ] } );
+			void queryClient.invalidateQueries( { queryKey: [ 'read', 'sites', blogId ] } );
 		},
 	} );

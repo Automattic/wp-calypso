@@ -28,12 +28,10 @@ export function ReaderShareInvite( {
 	code,
 	blogId,
 	postId,
-	onOpenChange,
 }: {
 	code: string;
 	blogId: number;
 	postId: number;
-	onOpenChange: ( open: boolean ) => void;
 } ) {
 	const translate = useTranslate();
 	const dispatch = useDispatch();
@@ -48,24 +46,15 @@ export function ReaderShareInvite( {
 	const [ closed, setClosed ] = useState( false );
 	const [ ready, setReady ] = useState( false );
 	const [ storageKey, setStorageKey ] = useState< string >();
-	const [ alreadySeen, setAlreadySeen ] = useState( true );
 	const { mutate: markSeen } = useMutation( markReadShareInviteSeenMutation() );
 	const subscribe = useMutation( subscribeReadShareInviteMutation( queryClient ) );
+	const canInvite = Boolean( userId ) && userId === originalUserId.current && ! closed;
 	const invite = useQuery( {
 		...readShareInviteQuery( { code, blogId, postId } ),
-		enabled: Boolean(
-			userId && userId === originalUserId.current && storageKey && ! alreadySeen && ! closed
-		),
+		enabled: canInvite && Boolean( storageKey ),
 	} );
 	const data = invite.data;
-	const open = Boolean(
-		userId &&
-		userId === originalUserId.current &&
-		! closed &&
-		ready &&
-		data?.eligible &&
-		data.signed_in
-	);
+	const open = Boolean( canInvite && ready && data?.eligible && data.signed_in );
 	const track = useCallback(
 		( suffix: string, properties: Record< string, string > = {} ) => {
 			dispatch(
@@ -102,7 +91,10 @@ export function ReaderShareInvite( {
 				} catch {
 					// In-memory suppression still works when browser storage is unavailable.
 				}
-				setAlreadySeen( persisted || seenInSession.has( key ) );
+				if ( persisted || seenInSession.has( key ) ) {
+					setClosed( true );
+					return;
+				}
 				setStorageKey( key );
 			} )
 			.catch( () => setClosed( true ) );
@@ -139,7 +131,6 @@ export function ReaderShareInvite( {
 		if ( ! open || ! storageKey ) {
 			return;
 		}
-		onOpenChange( true );
 		heading.current?.focus();
 		if ( ! recorded.current ) {
 			recorded.current = true;
@@ -152,8 +143,7 @@ export function ReaderShareInvite( {
 			markSeen( code );
 			track( 'shown' );
 		}
-		return () => onOpenChange( false );
-	}, [ open, storageKey, onOpenChange, code, track, markSeen ] );
+	}, [ open, storageKey, code, track, markSeen ] );
 
 	const close = useCallback(
 		( method: string ) => {
@@ -225,7 +215,7 @@ export function ReaderShareInvite( {
 			__experimentalHideHeader
 			focusOnMount={ false }
 			shouldCloseOnClickOutside={ false }
-			onRequestClose={ ( event ) => close( event?.type === 'keydown' ? 'escape' : 'close_button' ) }
+			onRequestClose={ () => close( 'close_button' ) }
 		>
 			<button
 				className="reader-share-invite__close"

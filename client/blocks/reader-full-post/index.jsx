@@ -77,11 +77,6 @@ export class FullPostView extends Component {
 
 	state = {
 		isSuggestedFollowsModalOpen: false,
-		isShareInviteOpen: false,
-	};
-
-	setShareInviteOpen = ( open ) => {
-		this.setState( { isShareInviteOpen: open } );
 	};
 
 	openSuggestedFollowsModal = ( followClicked ) => {
@@ -243,7 +238,7 @@ export class FullPostView extends Component {
 	};
 
 	handleKeydown = ( event ) => {
-		if ( this.props.notificationsOpen || this.state.isShareInviteOpen ) {
+		if ( this.props.notificationsOpen ) {
 			return;
 		}
 
@@ -755,7 +750,6 @@ export class FullPostView extends Component {
 						code={ this.props.shareInviteCode }
 						blogId={ +post.site_ID }
 						postId={ +post.ID }
-						onOpenChange={ this.setShareInviteOpen }
 					/>
 				) }
 				<ReaderMain className={ clsx( classes ) } forwardRef={ this.readerMainWrapper }>
