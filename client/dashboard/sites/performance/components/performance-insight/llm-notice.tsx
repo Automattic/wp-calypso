@@ -1,4 +1,3 @@
-import { __experimentalHStack as HStack } from '@wordpress/components';
 import { useViewportMatch } from '@wordpress/compose';
 import { __ } from '@wordpress/i18n';
 import { Stack } from '@wordpress/ui';
@@ -27,9 +26,11 @@ const LLMNotice = ( {
 	return (
 		<Card className="llm-notice-card" size="xSmall">
 			<CardBody>
-				<HStack
+				<Stack
 					direction={ isMediumScreen ? 'column' : 'row' }
-					alignment={ isMediumScreen ? 'flex-start' : 'center' }
+					gap="sm"
+					align={ isMediumScreen ? 'flex-start' : 'center' }
+					justify="center"
 				>
 					<Stack
 						gap="xs"
@@ -53,7 +54,7 @@ const LLMNotice = ( {
 							{ actions }
 						</ButtonStack>
 					) }
-				</HStack>
+				</Stack>
 			</CardBody>
 		</Card>
 	);

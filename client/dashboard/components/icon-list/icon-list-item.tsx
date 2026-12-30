@@ -1,7 +1,3 @@
-import {
-	__experimentalVStack as VStack,
-	__experimentalHStack as HStack,
-} from '@wordpress/components';
 import { Stack } from '@wordpress/ui';
 import clsx from 'clsx';
 import { forwardRef } from 'react';
@@ -13,25 +9,34 @@ import './icon-list-item.scss';
 const LAYOUT_CONFIG: Record<
 	ItemLayout,
 	{
-		Component: typeof HStack | typeof VStack;
+		direction: 'row' | 'column';
 		outerAlignment: string; // For Icon alignment within content
-		innerAlignment: string | undefined;
-		className?: string;
+		innerAlignment: string;
+		justify: string;
+		className: string;
 	}
 > = {
 	inline: {
-		Component: HStack,
+		direction: 'row',
 		outerAlignment: 'center',
-		innerAlignment: undefined,
-		className: undefined,
+		innerAlignment: 'center',
+		justify: 'space-between',
+		className: 'icon-list-item__content--inline',
 	},
 	stacked: {
-		Component: VStack,
+		direction: 'column',
 		outerAlignment: 'flex-start',
 		innerAlignment: 'flex-start',
+		justify: 'center',
 		className: 'icon-list-item__content--wrap',
 	},
 };
+
+const DENSITY_GAP = {
+	low: 'md',
+	medium: 'sm',
+	high: 'xs',
+} as const;
 
 function UnforwardedIconListItem(
 	{
@@ -47,23 +52,16 @@ function UnforwardedIconListItem(
 	}: IconListItemProps,
 	ref: React.ForwardedRef< HTMLSpanElement >
 ) {
-	const densitySpacingMap = {
-		low: 3,
-		medium: 2,
-		high: 1,
-	};
-
-	const iconSpacing = densitySpacingMap[ density ];
-	const textSpacing = densitySpacingMap[ density ] / 2;
-	const suffixGap = suffixSpacing ?? densitySpacingMap[ density ];
+	const iconGap = DENSITY_GAP[ density ];
+	const suffixGap = suffixSpacing ?? DENSITY_GAP[ density ];
 	const titleVariant = density === 'low' ? 'heading-lg' : 'heading-md';
 
 	const layoutConfig = LAYOUT_CONFIG[ layout ];
-	const { Component: LayoutComponent } = layoutConfig;
 
 	// Description forces top alignment regardless of layout
 	const outerAlignment = description ? 'flex-start' : layoutConfig.outerAlignment;
 	const innerAlignment = suffixAlignment === 'top' ? 'flex-start' : layoutConfig.innerAlignment;
+	const innerJustify = suffixAlignment === 'top' ? 'space-between' : layoutConfig.justify;
 
 	return (
 		<Stack
@@ -72,22 +70,29 @@ function UnforwardedIconListItem(
 			render={ <span ref={ ref } /> }
 			className={ clsx( 'icon-list-item', className ) }
 		>
-			<HStack spacing={ iconSpacing } alignment={ outerAlignment } as="span">
+			<Stack
+				gap={ iconGap }
+				align={ outerAlignment }
+				justify="center"
+				render={ <span /> }
+				className="icon-list-item__row"
+			>
 				{ !! decoration && <span className="icon-list-item__decoration">{ decoration }</span> }
-				<LayoutComponent
+				<Stack
+					direction={ layoutConfig.direction }
+					gap={ suffixGap }
+					align={ innerAlignment }
+					justify={ innerJustify }
+					render={ <span /> }
 					className={ layoutConfig.className }
-					alignment={ innerAlignment }
-					{ ...( suffixAlignment === 'top' && { justify: 'space-between' } ) }
-					spacing={ suffixGap }
-					as="span"
 				>
-					<VStack spacing={ textSpacing } as="span">
+					<Stack direction="column" gap="xs" render={ <span /> }>
 						<Text variant={ titleVariant }>{ title }</Text>
 						{ description && <Text tone="muted">{ description }</Text> }
-					</VStack>
+					</Stack>
 					{ suffix }
-				</LayoutComponent>
-			</HStack>
+				</Stack>
+			</Stack>
 		</Stack>
 	);
 }

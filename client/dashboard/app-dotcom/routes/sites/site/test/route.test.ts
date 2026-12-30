@@ -5,8 +5,10 @@
 import { screen, waitFor } from '@testing-library/react';
 import nock from 'nock';
 import { onTestFinished, vi } from 'vitest';
+import { loadExperimentAssignment } from 'calypso/lib/explat';
 import {
 	defaultUser,
+	queryClient,
 	mockSite,
 	mockSiteOverview,
 	mockSiteSettings,
@@ -21,6 +23,23 @@ import '../migration-overview';
 import '../site-building-in-progress';
 import '../trial-ended';
 import type { Site, User } from '@automattic/api-core';
+
+vi.mock( 'calypso/lib/explat', async ( importOriginal ) => ( {
+	...( await importOriginal< typeof import( 'calypso/lib/explat' ) >() ),
+	loadExperimentAssignment: vi.fn( async ( experimentName: string ) => ( {
+		experimentName,
+		variationName: null,
+		retrievedTimestamp: Date.now(),
+		ttl: 60,
+	} ) ),
+	useExperiment: vi.fn( () => [ false, null ] ),
+} ) );
+
+const mockLoadExperimentAssignment = vi.mocked( loadExperimentAssignment );
+const UPSELLS_EXPERIMENTS = [
+	'calypso_site_overview_free_plan_offer_202701_v1',
+	'calypso_site_overview_free_upgrade_button_202701_v1',
+];
 
 const freeSite = {
 	...testSite,
@@ -262,6 +281,85 @@ describe( '/sites/$siteSlug', () => {
 			expectOnlyPermissionError( errors );
 
 			expect( transferRequest.isDone() ).toBe( false );
+		} );
+	} );
+
+	describe( 'free-site upsells experiments', () => {
+		beforeEach( () => {
+			mockLoadExperimentAssignment.mockClear();
+			mockLoadExperimentAssignment.mockImplementation( async ( experimentName ) => ( {
+				experimentName,
+				variationName: null,
+				retrievedTimestamp: Date.now(),
+				ttl: 60,
+			} ) );
+		} );
+
+		test( 'loads both of a Free site’s assignments before showing the overview', async () => {
+			const answers: Array< () => void > = [];
+			mockLoadExperimentAssignment.mockImplementation(
+				( experimentName ) =>
+					new Promise( ( resolve ) =>
+						answers.push( () =>
+							resolve( {
+								experimentName,
+								variationName: null,
+								retrievedTimestamp: Date.now(),
+								ttl: 60,
+							} )
+						)
+					)
+			);
+			mockSite( freeSite );
+
+			renderRoute( `/sites/${ testSite.slug }` );
+
+			await waitFor( () => expect( answers ).toHaveLength( UPSELLS_EXPERIMENTS.length ) );
+			for ( const experiment of UPSELLS_EXPERIMENTS ) {
+				expect( mockLoadExperimentAssignment ).toHaveBeenCalledWith( experiment );
+			}
+			expect( screen.queryByRole( 'heading', { name: 'Test Site' } ) ).not.toBeInTheDocument();
+
+			answers.forEach( ( answer ) => answer() );
+
+			expect( await screen.findByRole( 'heading', { name: 'Test Site' } ) ).toBeVisible();
+		} );
+
+		test( 'doesn’t load an assignment for a paid site', async () => {
+			mockSite( {
+				...freeSite,
+				plan: { ...freeSite.plan, product_slug: 'personal-bundle', is_free: false },
+			} as unknown as Site );
+
+			renderRoute( `/sites/${ testSite.slug }` );
+
+			expect( await screen.findByRole( 'heading', { name: 'Test Site' } ) ).toBeVisible();
+			for ( const experiment of UPSELLS_EXPERIMENTS ) {
+				expect( mockLoadExperimentAssignment ).not.toHaveBeenCalledWith( experiment );
+			}
+		} );
+
+		test( 'doesn’t load an assignment when only preloading the overview', async () => {
+			mockSite( freeSite );
+			const { router } = renderRoute( `/sites/${ testSite.slug }` );
+			await screen.findByRole( 'heading', { name: 'Test Site' } );
+			mockLoadExperimentAssignment.mockClear();
+			queryClient.removeQueries( { queryKey: [ 'site-overview-upsell' ] } );
+			// A new import session id makes the router run the loader again instead of reusing it.
+			nock( 'https://public-api.wordpress.com' )
+				.get( '/wpcom/v2/static-site-import-session/preload-check' )
+				.query( true )
+				.reply( 404 );
+
+			await router.preloadRoute( {
+				to: '/sites/$siteSlug',
+				params: { siteSlug: testSite.slug },
+				search: { importSessionId: 'preload-check' },
+			} );
+
+			for ( const experiment of UPSELLS_EXPERIMENTS ) {
+				expect( mockLoadExperimentAssignment ).not.toHaveBeenCalledWith( experiment );
+			}
 		} );
 	} );
 } );

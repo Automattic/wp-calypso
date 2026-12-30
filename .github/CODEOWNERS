@@ -10,7 +10,7 @@
 # See https://help.github.com/en/articles/about-code-owners for details on the format of this file
 
 # Adding to the top as a fallback for all dashboard PRs
-/client/dashboard @fushar @StevenDufresne @arthur791004 @chriskmnds
+/client/dashboard @fushar @StevenDufresne @arthur791004 @chriskmnds @jkguidaven
 
 # Comments management
 /client/my-sites/comment* @Automattic/serenity

@@ -475,7 +475,7 @@ export function WooPaymentsLandingStory() {
 						'Every client you serve with WooPayments can help accelerate your agency’s revenue. Simply connect the Automattic for Agencies plugin once WooPayments is active, and we’ll take care of the rest.'
 					) }
 				</p>
-				<ButtonStack justify="flex-start" expanded={ false }>
+				<ButtonStack justify="flex-start" expanded={ false } style={ { marginBlockStart: '24px' } }>
 					<Button
 						__next40pxDefaultSize
 						variant="secondary"
@@ -521,7 +521,12 @@ export function WooPaymentsLandingStory() {
 						'Explore all of WooPayments’ benefits, browse the documentation, and let us know if you have any questions.'
 					) }
 				</p>
-				<ButtonStack justify="flex-start" expanded={ false } wrap>
+				<ButtonStack
+					justify="flex-start"
+					expanded={ false }
+					wrap
+					style={ { marginBlockStart: '24px' } }
+				>
 					<Button
 						__next40pxDefaultSize
 						variant="primary"

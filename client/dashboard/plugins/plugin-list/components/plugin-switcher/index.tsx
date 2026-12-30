@@ -103,7 +103,7 @@ export const PluginSwitcher = ( {
 
 		return (
 			<SwitcherItem
-				spacing={ 3 }
+				spacing="md"
 				media={ <PluginIcon item={ item } /> }
 				title={ decodeEntities( item.name ) }
 				description={ updatesText ? `${ sitesText }, ${ updatesText }` : sitesText }
@@ -133,7 +133,7 @@ export const PluginSwitcher = ( {
 					view={ view }
 					onChangeView={ onChangeView }
 					items={ pluginsWithIcon }
-					loading={ { itemCount: 10, hasMedia: true, hasDescription: true, spacing: 3 } }
+					loading={ { itemCount: 10, hasMedia: true, hasDescription: true, spacing: 'md' } }
 					resetScroll={ false }
 					getItemUrl={ ( item ) => `/plugins/manage/${ item.slug }` }
 					renderItem={ renderItem }

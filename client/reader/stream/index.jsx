@@ -29,6 +29,7 @@ import {
 	useInfiniteStream,
 } from 'calypso/reader/data/stream';
 import { isOrderedByPublishDate } from 'calypso/reader/data/stream/build-query-params';
+import { combineXPosts } from 'calypso/reader/data/stream/utils';
 import { isLikeable } from 'calypso/reader/post/capabilities';
 import { keysAreEqual, keyToString } from 'calypso/reader/post-key';
 import { MAX_POSTS_FOR_LOGGED_OUT_USERS } from 'calypso/reader/reader.const';
@@ -59,6 +60,8 @@ import {
 	injectCustomBlock,
 	injectPrompts,
 	injectRecommendations,
+	isCrossPostedComment,
+	removeCrossPostedComments,
 	startsNewDay,
 } from './utils';
 // minimal size for the two-column layout to show without cut off
@@ -705,7 +708,13 @@ class ReaderStream extends Component {
 			isRequesting = true;
 		}
 
-		const hasNoPosts = this.isMounted && items.length === 0 && ! isRequesting && ! this.props.error;
+		const hasNoPosts =
+			this.isMounted &&
+			items.length === 0 &&
+			! isRequesting &&
+			! this.props.error &&
+			// Compact hides some items, so an empty list may still have posts on its next page.
+			( lastPage || this.props.view !== 'compact' );
 
 		const streamType = getStreamType( streamKey );
 
@@ -877,7 +886,9 @@ function getStreamKey( state, streamKey ) {
 
 const withStreamPosts = ( WrappedComponent ) =>
 	function StreamPostsContainer( props ) {
-		const { view } = useReaderView();
+		const { view: selectedView } = useReaderView();
+		// Previews of a feed keep their own small cards.
+		const view = props.useCompactCards ? 'summary' : selectedView;
 		const { count: followsCount } = useSiteSubscriptions();
 		const streamPostsQuery = useInfiniteStream( {
 			streamKey: props.streamKey,
@@ -901,6 +912,18 @@ const withStreamPosts = ( WrappedComponent ) =>
 		useStreamRenderAnalytics( recsStreamPostsQuery.pages, props.recsStreamKey );
 		useStreamErrorReporting( streamPostsQuery.error, props.streamKey );
 
+		// Compact rows are too brief to tell a comment from a post.
+		const hideComments = view === 'compact';
+		const { items: combinedItems, uncombinedItems } = streamPostsQuery;
+		// Remove comments before combining, or a post combined into a comment would go with it.
+		const streamItems = React.useMemo(
+			() =>
+				hideComments
+					? combineXPosts( removeCrossPostedComments( uncombinedItems ) )
+					: combinedItems,
+			[ hideComments, combinedItems, uncombinedItems ]
+		);
+
 		// Depend on presence, not identity: the block is a JSX element and would
 		// otherwise rebuild the item list on every parent render.
 		const hasInStreamBlock = !! props.inStreamBlock;
@@ -908,11 +931,11 @@ const withStreamPosts = ( WrappedComponent ) =>
 			const withRecommendations =
 				props.recsStreamKey && recsStreamPostsQuery.items.length > 0
 					? injectRecommendations(
-							streamPostsQuery.items,
+							streamItems,
 							recsStreamPostsQuery.items,
 							getDistanceBetweenRecs( followsCount )
 						)
-					: streamPostsQuery.items;
+					: streamItems;
 
 			const withPrompts = injectPrompts(
 				withRecommendations,
@@ -928,7 +951,7 @@ const withStreamPosts = ( WrappedComponent ) =>
 			props.inStreamBlockPosition,
 			props.recsStreamKey,
 			recsStreamPostsQuery.items,
-			streamPostsQuery.items,
+			streamItems,
 		] );
 
 		const streamType = getStreamType( props.streamKey ?? '' );
@@ -948,6 +971,7 @@ const withStreamPosts = ( WrappedComponent ) =>
 			localeSlug: props.localeSlug,
 			startDate: props.startDate,
 			shouldPoll,
+			hideComments,
 			items: streamPostsQuery.items,
 		} );
 
@@ -985,8 +1009,17 @@ const withStreamPosts = ( WrappedComponent ) =>
 			localeSlug: props.localeSlug,
 			feedId: props.selectedFeedId,
 			startDate: props.startDate,
-			items: streamPostsQuery.items,
+			items: streamItems,
 		} );
+
+		// Otherwise the keyboard shortcuts would still act on a comment that isn't shown.
+		// Cleared rather than ignored, so that changing the view back doesn't scroll to it.
+		const isSelectionHidden = hideComments && isCrossPostedComment( selectedPostKey );
+		React.useEffect( () => {
+			if ( isSelectionHidden ) {
+				selectPostKey( null );
+			}
+		}, [ isSelectionHidden, selectPostKey ] );
 
 		// `<Stream>` reads the selected post body for keyboard actions from the
 		// canonical Reader post cache, then uses the post likes query as the
@@ -999,8 +1032,7 @@ const withStreamPosts = ( WrappedComponent ) =>
 		return (
 			<WrappedComponent
 				{ ...props }
-				// Previews of a feed keep their own small cards.
-				view={ props.useCompactCards ? 'summary' : view }
+				view={ view }
 				items={ items }
 				lastPage={ streamPostsQuery.lastPage }
 				followsCount={ followsCount }
