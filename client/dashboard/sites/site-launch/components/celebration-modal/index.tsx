@@ -98,36 +98,33 @@ export default function CelebrationModal( {
 		<Dialog.Root open onOpenChange={ ( isOpen ) => ! isOpen && onClose() }>
 			<Dialog.Popup className="site-launch-celebration-modal" initialFocus={ viewSiteRef }>
 				<FoilEdge />
-				<Dialog.CloseIconButton className="site-launch-celebration-modal__close" />
-				<Dialog.Content className="site-launch-celebration-modal__content">
-					<Stack direction="column" gap="2xl" className="site-launch-celebration-modal__stage">
-						<Stack direction="column" align="center" gap="xs">
-							<Dialog.Title className="site-launch-celebration-modal__title">
-								{ __( 'Your site is live!' ) }
-							</Dialog.Title>
-							<Dialog.Description>
-								{ __( 'Anyone can visit it now. Share it with the world.' ) }
-							</Dialog.Description>
-						</Stack>
-						<Card.Root className="site-launch-celebration-modal__card">
-							{ preview }
-							<Card.Content
-								className="site-launch-celebration-modal__details"
-								render={ <Stack direction="column" gap="xs" /> }
-							>
-								{ name && <Text variant="heading-lg">{ name }</Text> }
-								<Text render={ <div /> } className="site-launch-celebration-modal__address">
-									<span>{ siteDomain }</span>
-									{ ! hasCustomDomain && (
-										<Link
-											className="site-launch-celebration-modal__domain-link"
-											href={ upsellHref }
-											onClick={ onUpsellClick }
-										>
-											{ hasFreeDomainOffer ? __( 'Get a free domain' ) : __( 'Get your domain' ) }
-										</Link>
-									) }
-								</Text>
+				<Dialog.Header>
+					<Dialog.Title>{ __( 'Your site is live!' ) }</Dialog.Title>
+					<Dialog.CloseIconButton />
+				</Dialog.Header>
+				<Dialog.Content>
+					<Stack direction="column" gap="lg">
+						<Dialog.Description>
+							{ __( 'Anyone can visit it now. Share it with the world.' ) }
+						</Dialog.Description>
+						<Card.Root>
+							<Card.Content render={ <Stack direction="column" gap="xl" /> }>
+								{ preview && <Card.FullBleed>{ preview }</Card.FullBleed> }
+								<Stack direction="column" gap="xs">
+									{ name && <Text variant="heading-lg">{ name }</Text> }
+									<Stack wrap="wrap" align="baseline" justify="space-between" gap="xs">
+										<Text className="site-launch-celebration-modal__address">{ siteDomain }</Text>
+										{ ! hasCustomDomain && (
+											<Text>
+												<Link href={ upsellHref } onClick={ onUpsellClick }>
+													{ hasFreeDomainOffer
+														? __( 'Get a free domain' )
+														: __( 'Get your domain' ) }
+												</Link>
+											</Text>
+										) }
+									</Stack>
+								</Stack>
 							</Card.Content>
 						</Card.Root>
 					</Stack>

@@ -1,10 +1,19 @@
-// Covers the dialog, and sits behind its content.
+// Covers the dialog, border included, and sits behind its content.
 .site-launch-foil-edge {
 	position: absolute;
-	inset: 0;
+	inset: calc( -1 * var( --wpds-border-width-xs ) );
 	z-index: -1;
 	border-radius: var( --wpds-border-radius-lg );
 	pointer-events: none;
+
+	// Hides the foil and the glow inside the dialog, which has no background above them.
+	&::after {
+		content: '';
+		position: absolute;
+		inset: 0;
+		border-radius: inherit;
+		background-color: var( --wpds-color-background-surface-neutral-strong );
+	}
 
 	@media ( forced-colors: active ) {
 		display: none;
