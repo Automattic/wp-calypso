@@ -2,6 +2,7 @@ import { localize } from 'i18n-calypso';
 import QueryKeyringConnections from 'calypso/components/data/query-keyring-connections';
 import QueryKeyringServices from 'calypso/components/data/query-keyring-services';
 import QueryP2Connections from 'calypso/components/data/query-p2-connections';
+import QuerySiteKeyrings from 'calypso/components/data/query-site-keyrings';
 import { useRequestSiteChecklistTaskUpdate } from 'calypso/data/site-checklist';
 import PageViewTracker from 'calypso/lib/analytics/page-view-tracker';
 import GoogleAnalyticsSettings from 'calypso/my-sites/site-settings/analytics/form-google-analytics';
@@ -24,6 +25,7 @@ const SharingConnections = ( { translate, isP2Hub, siteId } ) => {
 
 			{ isP2Hub && <QueryP2Connections siteId={ siteId } /> }
 			{ ! isP2Hub && <QueryKeyringConnections /> }
+			{ ! isP2Hub && <QuerySiteKeyrings siteId={ siteId } /> }
 			{ ! isP2Hub && <SocialPlaceholder siteId={ siteId } /> }
 
 			<QueryKeyringServices />
