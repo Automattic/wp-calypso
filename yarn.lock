@@ -443,7 +443,7 @@ __metadata:
     autoprefixer: "npm:^10.4.0"
     clsx: "npm:^2.1.1"
     jsdom: "npm:^31.3.0"
-    marked: "npm:^18.4.4"
+    marked: "npm:^18.4.5"
     motion: "npm:^12.23.12"
     postcss: "npm:^8.5.35"
     react: "npm:^18.3.1"
@@ -18585,12 +18585,12 @@ __metadata:
   languageName: node
   linkType: hard
 
-"marked@npm:^18.0.3, marked@npm:^18.4.4":
-  version: 18.4.4
-  resolution: "marked@npm:18.4.4"
+"marked@npm:^18.0.3, marked@npm:^18.4.5":
+  version: 18.4.5
+  resolution: "marked@npm:18.4.5"
   bin:
     marked: bin/marked.js
-  checksum: 10c0/5601f49a977871485f63e164c7742d1ffbe266ac776981e4e7afcc8df50b8458d68f4cb049070171322f687a4f3d2bf4f6b4cdad60d33243fc61095f41ffaafa
+  checksum: 10c0/72147b4dd35c41fcabe00f5254cfe374baafec26a007e87a5c20ead14e151e53b0f8e76ae56d5bf073ce2272e7679b594b568f865e5d7f663e7a3237139166fc
   languageName: node
   linkType: hard
 
