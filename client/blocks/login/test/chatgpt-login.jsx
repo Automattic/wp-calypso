@@ -256,6 +256,7 @@ describe( 'ChatGPT website login', () => {
 
 		const button = await findSignupContinue();
 		expect( document.querySelector( '#usernameOrEmail' ) ).toBeNull();
+		expect( document.querySelector( '.calypso-notice' ) ).toBeNull();
 		expect( screen.getByText( /By continuing with any of the options below/i ) ).toBeVisible();
 		expect( mockWpcomPost ).not.toHaveBeenCalled();
 		assertGrantNotStored();

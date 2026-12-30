@@ -1,7 +1,7 @@
 import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
-import { RestAPIClient } from './rest-api-client';
+import { ATOMIC_TRANSFER_WAIT_MS, RestAPIClient } from './rest-api-client';
 import type { AccountClosureResponse, AccountDetails } from './types';
 
 const MAX_ERROR_LENGTH = 300;
@@ -20,8 +20,9 @@ const TOKEN_PROPAGATION_POLL_MS = 5 * 1000;
 // The reap runs in `globalTeardown`, which no Playwright timeout bounds, and
 // `sendRequest` issues bare `fetch` calls that can stall far longer than a poll
 // interval. Cap the whole thing so it cannot consume the build's remaining time
-// and starve the leak-check step that reports the outcome.
-const REAP_TOTAL_TIMEOUT_MS = ATOMIC_DEPROVISION_TIMEOUT_MS + 60 * 1000;
+// and starve the leak-check step that reports the outcome. It covers the re-cancel's
+// transfer wait too, so a reap that uses both waits can still write its marker.
+const REAP_TOTAL_TIMEOUT_MS = ATOMIC_TRANSFER_WAIT_MS + ATOMIC_DEPROVISION_TIMEOUT_MS + 60 * 1000;
 
 export interface PendingClose {
 	userID: number;
@@ -120,7 +121,7 @@ function isActiveAtomicSiteError( error: unknown ): boolean {
 
 /**
  * Matches only raw close responses. A thrown `invalid_token` came from the
- * preliminary `/me` request and is handled by the closed-account probe.
+ * preliminary `/me` request; see `isTransientInvalidTokenCloseError`.
  */
 function isTransientInvalidTokenCloseResponse( error: unknown ): boolean {
 	return (
@@ -129,6 +130,35 @@ function isTransientInvalidTokenCloseResponse( error: unknown ): boolean {
 		! ( error instanceof Error ) &&
 		( error as { error?: unknown } ).error === 'invalid_token'
 	);
+}
+
+/**
+ * Whether a thrown `invalid_token` from the close's `/me` precheck was transient.
+ * A fresh signup token can be rejected by one request and accepted by the next,
+ * so it only means the account is gone if `/me` keeps rejecting it.
+ *
+ * @param {RestAPIClient} client REST API client authenticated as the account.
+ * @param {unknown} error The close error.
+ * @param {boolean} wasAccepted Whether the token was already accepted since the first rejection.
+ * @returns {Promise<boolean>} True when the token was, or now is, accepted.
+ */
+async function isTransientInvalidTokenCloseError(
+	client: RestAPIClient,
+	error: unknown,
+	wasAccepted: boolean
+): Promise< boolean > {
+	if ( ! ( error instanceof Error ) || ! /invalid_token/.test( error.message ) ) {
+		return false;
+	}
+	if ( wasAccepted ) {
+		return true;
+	}
+	try {
+		await client.getMyAccountInformation();
+		return true;
+	} catch {
+		return false;
+	}
 }
 
 /**
@@ -544,12 +574,17 @@ export async function closeAccountAndRecordLeak(
 				break;
 			}
 			pollMs = ATOMIC_DEPROVISION_POLL_MS;
-		} else if ( isTransientInvalidTokenCloseResponse( closeError ) ) {
+		} else if (
+			isTransientInvalidTokenCloseResponse( closeError ) ||
+			( await isTransientInvalidTokenCloseError( client, closeError, tokenDeadline !== undefined ) )
+		) {
 			if ( tokenDeadline === undefined ) {
 				tokenDeadline = Date.now() + TOKEN_PROPAGATION_TIMEOUT_MS;
 			}
 			if ( Date.now() >= tokenDeadline ) {
-				break;
+				// The token was accepted, so the account is open: another rejection from
+				// the probe below must not clear the leak.
+				return recordAccountLeak( leakDir, { ...accountDetails, error: closeError } );
 			}
 			pollMs = TOKEN_PROPAGATION_POLL_MS;
 		} else {

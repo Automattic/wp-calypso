@@ -8,7 +8,11 @@ const require = createRequire( import.meta.url );
 const repoRoot = path.resolve( import.meta.dirname, '../../..' );
 const serverConfigDir = path.join( repoRoot, 'client/server/config' );
 
-require( 'dotenv' ).config( { path: path.join( repoRoot, '.env' ) } );
+try {
+	process.loadEnvFile( path.join( repoRoot, '.env' ) );
+} catch {
+	// `.env` is optional, and a sandbox can block reading it.
+}
 const { getWorktreePort } = require( path.join( serverConfigDir, 'default-port.js' ) );
 const parser = require( path.join( serverConfigDir, 'parser.js' ) );
 

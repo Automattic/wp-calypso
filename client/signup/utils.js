@@ -189,11 +189,6 @@ export function canResumeFlow( flowName, progress, isUserLoggedIn ) {
 	return flowStepsInProgressStore.length > 0 && ! flow.disallowResume;
 }
 
-export const shouldForceLogin = ( flowName, userLoggedIn ) => {
-	const flow = flows.getFlow( flowName, userLoggedIn );
-	return !! flow && flow.forceLogin;
-};
-
 /**
  * Derive if the "plans" step actually will be visible to the customer in a given flow after the domain step
  * i.e. the plans step can be skipped when the site already has a paid plan

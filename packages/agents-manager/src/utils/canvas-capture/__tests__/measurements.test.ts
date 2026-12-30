@@ -56,7 +56,8 @@ function mountCanvas( roots: CanvasBlock[] ) {
 	const mount = ( block: CanvasBlock, container: HTMLElement, parent?: string ) => {
 		const element = withRect( canvasDocument.createElement( 'div' ), block.rect );
 		element.setAttribute( 'data-block', block.clientId );
-		Object.assign( element.style, block.style );
+		// jsdom computes an unset shadow as `currentcolor none`; browsers as `none`.
+		Object.assign( element.style, { boxShadow: 'none' }, block.style );
 
 		if ( block.image ) {
 			element.append( withRect( canvasDocument.createElement( 'img' ), block.image ) );

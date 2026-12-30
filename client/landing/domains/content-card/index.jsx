@@ -1,27 +1,10 @@
 import { Button, CompactCard } from '@automattic/components';
 import clsx from 'clsx';
-import PropTypes from 'prop-types';
 import { Component } from 'react';
 
 import './style.scss';
 
 class DomainsLandingContentCard extends Component {
-	static propTypes = {
-		title: PropTypes.node.isRequired,
-		message: PropTypes.node,
-		messageAlignCenter: PropTypes.bool,
-		actionTitle: PropTypes.node,
-		actionCallback: PropTypes.func,
-		actionPrimary: PropTypes.bool,
-		actionBusy: PropTypes.bool,
-		alternateActionTitle: PropTypes.node,
-		alternateActionCallback: PropTypes.func,
-		alternateActionPrimary: PropTypes.bool,
-		alternateActionBusy: PropTypes.bool,
-		footer: PropTypes.node,
-		isLoading: PropTypes.bool,
-	};
-
 	static defaultProps = {
 		isLoading: false,
 		actionPrimary: true,

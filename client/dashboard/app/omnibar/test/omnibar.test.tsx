@@ -13,6 +13,7 @@ import { render } from '../../../test-utils';
 import { dashboardLink } from '../../../utils/link';
 import { APP_CONTEXT_DEFAULT_CONFIG } from '../../context';
 import { shoppingCartManagerClient } from '../../shopping-cart';
+import { omnibarEvents } from '../events';
 import OmnibarContainer from '../omnibar';
 import type { AppConfig } from '../../context';
 
@@ -592,6 +593,29 @@ describe( '<Omnibar>', () => {
 			'href',
 			dashboardLink( '/me/account' )
 		);
+	} );
+
+	test( 'hands link clicks over so they can be routed in the app', async () => {
+		const user = userEvent.setup();
+		mockAdminBar( '/dashboard/admin-bar', dashboardAdminBarNodes );
+		const onLinkClick = vi.fn( ( { event }: { event: React.MouseEvent } ) =>
+			event.preventDefault()
+		);
+		onTestFinished( omnibarEvents.linkClick.subscribe( onLinkClick ) );
+		const onClick = vi.fn( ( event: MouseEvent ) => event.defaultPrevented );
+		window.addEventListener( 'click', onClick );
+		onTestFinished( () => window.removeEventListener( 'click', onClick ) );
+		renderOmnibar();
+
+		await user.hover( await screen.findByRole( 'button', { name: 'WordPress.com' } ) );
+		await user.click( await screen.findByRole( 'menuitem', { name: 'Sites' } ) );
+
+		expect( onLinkClick ).toHaveBeenCalledWith(
+			expect.objectContaining( {
+				node: expect.objectContaining( { id: 'wpcom-sites', href: dashboardLink( '/sites' ) } ),
+			} )
+		);
+		expect( onClick ).toHaveReturnedWith( true );
 	} );
 
 	test( 'opens a menu with the keyboard instead of following its link', async () => {

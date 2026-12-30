@@ -5,7 +5,6 @@ import { isNewsletterFlow } from '@automattic/onboarding';
 import { Button } from '@wordpress/components';
 import clsx from 'clsx';
 import { localize, fixMe } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import React, { Component } from 'react';
 import { connect } from 'react-redux';
 import SignupForm from 'calypso/blocks/signup-form';
@@ -45,6 +44,7 @@ import {
 import { recordTracksEvent } from 'calypso/state/analytics/actions';
 import { isUserLoggedIn } from 'calypso/state/current-user/selectors';
 import { loginSocialUser } from 'calypso/state/login/actions';
+import { getRedirectToSanitized } from 'calypso/state/login/selectors';
 import { errorNotice } from 'calypso/state/notices/actions';
 import { fetchOAuth2ClientData } from 'calypso/state/oauth2-clients/actions';
 import { getCurrentOAuth2Client } from 'calypso/state/oauth2-clients/ui/selectors';
@@ -150,15 +150,6 @@ function isOauth2RedirectValid( oauth2Redirect ) {
 }
 
 export class UserStep extends Component {
-	static propTypes = {
-		flowName: PropTypes.string,
-		oauth2Client: PropTypes.object,
-		translate: PropTypes.func,
-		subHeaderText: PropTypes.string,
-		isSocialSignupEnabled: PropTypes.bool,
-		initialContext: PropTypes.object,
-	};
-
 	static defaultProps = {
 		isSocialSignupEnabled: false,
 	};
@@ -313,14 +304,19 @@ export class UserStep extends Component {
 		} );
 	};
 
-	submit = ( data ) => {
+	submit = ( { sanitizedRedirect, ...data } ) => {
 		const { flowName, stepName, oauth2Signup } = this.props;
 		const dependencies = {};
 		if ( oauth2Signup ) {
 			dependencies.oauth2_client_id = data.queryArgs.oauth2_client_id;
 			dependencies.oauth2_redirect = data.queryArgs.oauth2_redirect;
-		} else if ( data.queryArgs.redirect_to ) {
-			dependencies.redirect = data.queryArgs.redirect_to;
+		} else {
+			if ( data.queryArgs.redirect_to ) {
+				dependencies.redirect = data.queryArgs.redirect_to;
+			}
+			// Written even when empty, so a value from an earlier attempt can't stay in the
+			// dependency store.
+			dependencies.sanitizedRedirect = sanitizedRedirect;
 		}
 		this.props.submitSignupStep(
 			{
@@ -386,8 +382,15 @@ export class UserStep extends Component {
 	 * @param {string} id_token     (Optional) a JWT id_token which contains the signed user info
 	 *                              So our server doesn't have to request the user profile on its end.
 	 * @param {Object} userData     (Optional) extra user information that can be used to create a new account
+	 * @param {Object} attempt      The signup that initiated the request, for analytics only.
 	 */
-	handleSocialResponse = ( service, access_token, id_token = null, userData = null ) => {
+	handleSocialResponse = (
+		service,
+		access_token,
+		id_token = null,
+		userData = null,
+		attempt = null
+	) => {
 		const { translate, initialContext } = this.props;
 
 		if ( ! isOauth2RedirectValid( initialContext?.query?.oauth2_redirect ) ) {
@@ -409,15 +412,24 @@ export class UserStep extends Component {
 			id_token: id_token,
 		};
 
-		this.props.loginSocialUser( socialInfo, '' ).finally( () => {
-			this.submit( {
+		const submitSocial = ( sanitizedRedirect ) => {
+			this.props.startMcpSocialSignup?.( attempt, service );
+			return this.submit( {
 				service,
 				access_token,
 				id_token,
 				userData,
 				queryArgs: query,
+				sanitizedRedirect,
 			} );
-		} );
+		};
+
+		this.props.loginSocialUser( socialInfo, query.redirect_to ?? '' ).then(
+			// Existing users are logged in here, without passing through wp-login.php, so keep the
+			// `redirect_to` the endpoint validated, which can be a custom domain.
+			() => submitSocial( this.props.getSanitizedRedirectTo() ),
+			() => submitSocial()
+		);
 	};
 
 	userCreationComplete() {
@@ -593,7 +605,7 @@ export class UserStep extends Component {
 		return (
 			<>
 				<SignupForm
-					{ ...omit( this.props, [ 'translate' ] ) }
+					{ ...omit( this.props, [ 'translate', 'startMcpSocialSignup' ] ) }
 					step={ this.props.step }
 					email={ this.props.queryObject?.email_address || '' }
 					redirectToAfterLoginUrl={ getRedirectToAfterLoginUrl( this.props ) }
@@ -780,6 +792,7 @@ const ConnectedUser = connect(
 		saveSignupStep,
 		submitSignupStep,
 		loginSocialUser,
+		getSanitizedRedirectTo: () => ( dispatch, getState ) => getRedirectToSanitized( getState() ),
 	}
 )( localize( UserStep ) );
 

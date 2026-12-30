@@ -1,5 +1,4 @@
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { Component } from 'react';
 import { connect } from 'react-redux';
 import EmptyContent from 'calypso/components/empty-content';
@@ -37,18 +36,6 @@ const getEmailType = ( redirectTo ) => {
 };
 
 class EmailedLoginLinkExpired extends Component {
-	static propTypes = {
-		hideMagicLoginRequestForm: PropTypes.func.isRequired,
-		recordPageView: PropTypes.func.isRequired,
-		translate: PropTypes.func.isRequired,
-		redirectTo: PropTypes.string,
-		transition: PropTypes.bool,
-		token: PropTypes.string,
-		emailAddress: PropTypes.string,
-		activate: PropTypes.string,
-		isJetpack: PropTypes.bool,
-	};
-
 	constructor( props ) {
 		super( props );
 		this.state = {

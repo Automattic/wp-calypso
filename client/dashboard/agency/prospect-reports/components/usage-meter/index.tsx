@@ -2,8 +2,6 @@ import {
 	__experimentalDropdownContentWrapper as DropdownContentWrapper,
 	Button,
 	Dropdown,
-	__experimentalHStack as HStack,
-	__experimentalVStack as VStack,
 } from '@wordpress/components';
 import { createInterpolateElement } from '@wordpress/element';
 import { __, _n, sprintf } from '@wordpress/i18n';
@@ -120,11 +118,7 @@ function LimitsExplainer( {
 	useEffect( () => () => clearTimeout( closeTimer.current ), [] );
 	return (
 		<Stack gap="xs" align="center" justify="flex-start">
-			{ text && (
-				<Text size={ 13 } variant="muted">
-					{ text }
-				</Text>
-			) }
+			{ text && <Text tone="muted">{ text }</Text> }
 			<Dropdown
 				open={ !! openedBy }
 				onClose={ () => setOpenedBy( null ) }
@@ -153,17 +147,14 @@ function LimitsExplainer( {
 				renderContent={ () => (
 					<DropdownContentWrapper paddingSize="none">
 						<Stack direction="column" gap="md" style={ { width: '280px', padding: '12px' } }>
-							<Text size={ 13 } weight={ 600 }>
-								{ __( 'Monthly reports by tier' ) }
-							</Text>
-							<VStack spacing={ 0.5 }>
+							<Text variant="heading-md">{ __( 'Monthly reports by tier' ) }</Text>
+							<Stack direction="column" gap="xs" justify="center">
 								{ allowances
 									.map( ( tier, index ) => ( { ...tier, level: index + 1 } ) )
 									.reverse()
 									.map( ( tier ) => {
 										const isCurrent = !! tierId && tier.tiers.includes( tierId );
-										const variant = isCurrent ? undefined : 'muted';
-										const weight = isCurrent ? 600 : undefined;
+										const variant = isCurrent ? 'heading-md' : 'body-md';
 										return (
 											<Grid
 												key={ tier.label }
@@ -184,21 +175,19 @@ function LimitsExplainer( {
 													isCurrent={ isCurrent }
 												/>
 												<Stack direction="column">
-													<Text size={ 13 } lineHeight="17px" weight={ weight } variant={ variant }>
+													<Text variant={ variant } tone={ ! isCurrent ? 'muted' : undefined }>
 														{ tier.label }
 													</Text>
 													{ isCurrent && (
 														<Text
-															size={ 11 }
-															lineHeight="14px"
-															weight={ 500 }
-															color="var( --color-primary )"
+															variant="body-sm"
+															className="dashboard-amplify-usage__current-tier"
 														>
 															{ __( 'Your tier' ) }
 														</Text>
 													) }
 												</Stack>
-												<Text size={ 13 } weight={ weight } variant={ variant }>
+												<Text variant={ variant } tone={ ! isCurrent ? 'muted' : undefined }>
 													{ sprintf(
 														/* translators: %d: number of reports a month */
 														__( '%d/mo' ),
@@ -208,8 +197,8 @@ function LimitsExplainer( {
 											</Grid>
 										);
 									} ) }
-							</VStack>
-							<Text size={ 13 } lineHeight="20px">
+							</Stack>
+							<Text>
 								<Button
 									__next40pxDefaultSize
 									variant="link"
@@ -268,16 +257,17 @@ export function AmplifyScansLeft( {
 	const message = status === 'cap' ? limitMessage : null;
 	if ( message ) {
 		return (
-			<HStack
+			<Stack
+				gap="sm"
+				align="center"
+				justify="flex-start"
+				wrap="wrap"
 				className="dashboard-amplify-scans-left"
 				data-status={ status }
-				spacing={ 1.5 }
-				justify="flex-start"
-				alignment="center"
-				wrap
+				style={ { width: '100%' } }
 			>
-				<Text size={ 12 } lineHeight="18px" variant="muted">
-					<Text size={ 12 } lineHeight="18px" weight={ 500 }>
+				<Text variant="body-sm" tone="muted">
+					<Text variant="body-sm" className="dashboard-amplify-usage__message-title">
 						{ sprintf(
 							/* translators: %s: a short status, e.g. "You’ve used all 5 reports this month" */
 							__( '%s.' ),
@@ -288,7 +278,7 @@ export function AmplifyScansLeft( {
 				</Text>
 				{ message.action }
 				<LimitsExplainer tierId={ tierId } tiersLink={ tiersLink } />
-			</HStack>
+			</Stack>
 		);
 	}
 	if ( ! usage || usage.limit === null || ! hasAllowance( status ) ) {
@@ -296,20 +286,16 @@ export function AmplifyScansLeft( {
 	}
 	const left = Math.max( 0, usage.limit - usage.used );
 	return (
-		<HStack
+		<Stack
+			gap="sm"
+			align="center"
+			justify="flex-start"
+			wrap="wrap"
 			className="dashboard-amplify-scans-left"
 			data-status={ status }
-			spacing={ 1.5 }
-			justify="flex-start"
-			alignment="center"
-			wrap
+			style={ { width: '100%' } }
 		>
-			<Text
-				size={ 12 }
-				lineHeight="16px"
-				variant={ status === 'low' ? undefined : 'muted' }
-				intent={ status === 'low' ? 'warning' : undefined }
-			>
+			<Text variant="body-sm" tone={ status === 'low' ? 'warning' : 'muted' }>
 				{ sprintf(
 					/* translators: %d: number of reports left this month */
 					_n( '%d report left this month', '%d reports left this month', left ),
@@ -317,7 +303,7 @@ export function AmplifyScansLeft( {
 				) }
 			</Text>
 			<LimitsExplainer tierId={ tierId } tiersLink={ tiersLink } />
-		</HStack>
+		</Stack>
 	);
 }
 
@@ -347,7 +333,7 @@ export function AmplifyUsageMeter( {
 		<Stack direction="column" gap="md" className="dashboard-amplify-usage" data-status={ status }>
 			<Stack gap="sm" align="center" justify="space-between" wrap="wrap">
 				<Stack gap="sm" align="center" justify="space-between" wrap="wrap">
-					<Text weight={ 500 }>
+					<Text variant="heading-md">
 						{ sprintf(
 							/* translators: 1: reports created this month, 2: monthly report limit */
 							__( '%1$d of %2$d reports' ),
@@ -356,7 +342,7 @@ export function AmplifyUsageMeter( {
 						) }
 					</Text>
 					{ resetDate && (
-						<Text variant="muted">
+						<Text tone="muted">
 							<span aria-hidden="true">• </span>
 							{ sprintf(
 								/* translators: %s: date the limit resets, e.g. Nov 1 */
@@ -523,8 +509,8 @@ export function AmplifyUsageCard( {
 					{ message && (
 						<Stack gap="lg" align="center" justify="center" wrap="wrap">
 							<Stack direction="column" gap="xs" style={ { flex: '1 1 320px' } }>
-								<Text weight={ 500 }>{ message.title }</Text>
-								<Text variant="muted">{ message.body }</Text>
+								<Text variant="heading-md">{ message.title }</Text>
+								<Text tone="muted">{ message.body }</Text>
 							</Stack>
 							{ message.action }
 						</Stack>
@@ -585,10 +571,8 @@ export function AmplifyLimitReached( {
 			className="dashboard-amplify-limit-reached"
 		>
 			<Stack direction="column" gap="xs" align="center" justify="center">
-				<Text weight={ 500 } size={ 15 }>
-					{ message.title }
-				</Text>
-				<Text variant="muted">{ message.body }</Text>
+				<Text variant="heading-lg">{ message.title }</Text>
+				<Text tone="muted">{ message.body }</Text>
 			</Stack>
 			<Stack gap="md" align="center" justify="center" wrap="wrap">
 				{ message.action }

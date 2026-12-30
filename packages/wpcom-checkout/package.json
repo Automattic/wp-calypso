@@ -23,7 +23,8 @@
 	},
 	"files": [
 		"dist",
-		"src"
+		"src",
+		"!**/*.tsbuildinfo"
 	],
 	"keywords": [
 		"checkout",
@@ -51,20 +52,19 @@
 		"@automattic/composite-checkout": "workspace:^",
 		"@automattic/i18n-utils": "workspace:^",
 		"@automattic/js-utils": "workspace:^",
-		"@automattic/number-formatters": "^1.4.2",
+		"@automattic/number-formatters": "^1.5.0",
 		"@automattic/shopping-cart": "workspace:^",
 		"@emotion/styled": "^11.14.1",
 		"@fnando/cnpj": "2.0.0",
 		"@fnando/cpf": "1.0.2",
-		"@stripe/stripe-js": "^9.8.0",
+		"@stripe/stripe-js": "^9.17.0",
 		"@wordpress/components": "catalog:",
 		"@wordpress/data": "catalog:",
 		"@wordpress/i18n": "catalog:",
 		"@wordpress/react-i18n": "catalog:",
 		"debug": "^4.4.3",
 		"i18n-calypso": "workspace:^",
-		"postcss": "^8.5.35",
-		"prop-types": "^15.8.1"
+		"postcss": "^8.5.35"
 	},
 	"peerDependencies": {
 		"@emotion/react": "^11.14.0",
@@ -79,13 +79,12 @@
 		"@testing-library/jest-dom": "^8.0.0",
 		"@testing-library/react": "^16.3.3",
 		"@testing-library/user-event": "^14.6.15",
-		"@types/prop-types": "^15.7.15",
 		"@typescript/native": "npm:typescript@^7.1.2",
 		"react": "^18.3.1 || ^19.0.0",
 		"react-dom": "^18.3.1",
 		"typescript": "npm:@typescript/typescript6@^6.0.2",
-		"vite": "^8.4.4",
+		"vite": "^8.4.6",
 		"vitest": "^5.1.2",
-		"webpack": "^5.113.0"
+		"webpack": "^5.114.3"
 	}
 }

@@ -1,8 +1,9 @@
-import { __experimentalText as Text, Button } from '@wordpress/components';
+import { Button } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
 import { useEffect } from 'react';
 import { useAnalytics } from '../../../../app/analytics';
 import { Callout } from '../../../../components/callout';
+import { Text } from '../../../../components/text';
 import { ThemedIllustration } from '../../../../components/themed-illustration';
 import { useHostingFeatureActivation } from '../../hooks/use-hosting-feature-activation';
 import illustrationDarkUrl from '../../images/upsell-illustration-dark.svg';
@@ -22,8 +23,11 @@ export default function ActivationCallout( {
 	tracksFeatureId,
 }: ActivationCalloutProps ) {
 	const { recordTracksEvent } = useAnalytics();
-	const { canStartTransferDirectly, startTransfer, openModal, activationModal } =
-		useHostingFeatureActivation( { site, feature, tracksFeatureId } );
+	const { openModal, activationModal } = useHostingFeatureActivation( {
+		site,
+		feature,
+		tracksFeatureId,
+	} );
 
 	useEffect( () => {
 		recordTracksEvent( 'calypso_dashboard_hosting_feature_activation_impression', {
@@ -34,13 +38,7 @@ export default function ActivationCallout( {
 	const handleClick = () => {
 		recordTracksEvent( 'calypso_dashboard_hosting_feature_activation_click', {
 			feature_id: tracksFeatureId,
-			show_modal: ! canStartTransferDirectly,
 		} );
-
-		if ( canStartTransferDirectly ) {
-			startTransfer( {} );
-			return;
-		}
 
 		openModal();
 	};
@@ -51,7 +49,7 @@ export default function ActivationCallout( {
 			title={ __( 'Activate hosting features' ) }
 			description={
 				<>
-					<Text variant="muted">
+					<Text tone="muted">
 						{ __(
 							'Your plan includes a range of powerful hosting features. Activate them to get started.'
 						) }

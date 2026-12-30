@@ -1,5 +1,4 @@
 import i18n from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { Component } from 'react';
 import { createRoot } from 'react-dom/client';
 import Main from 'calypso/components/main';
@@ -11,11 +10,6 @@ import 'calypso/assets/stylesheets/style.scss';
 import './style.scss';
 
 class DomainsLandingPage extends Component {
-	static propTypes = {
-		action: PropTypes.string.isRequired,
-		query: PropTypes.object.isRequired,
-	};
-
 	renderRegistrantVerificationContent() {
 		// The reseller parameter is optional and contains the name of the DSAPI reseller that the domain was registered with
 		const { domain, email, reseller, token } = this.props.query;

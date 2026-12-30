@@ -3,7 +3,6 @@
 import { ScreenReaderText, FormLabel, Gridicon } from '@automattic/components';
 import clsx from 'clsx';
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { Component } from 'react';
 import { connect } from 'react-redux';
 import FormInputCheckbox from 'calypso/components/forms/form-checkbox';
@@ -44,22 +43,6 @@ const SharingConnectionKeyringUserLabel = localize(
 );
 
 class SharingConnection extends Component {
-	static propTypes = {
-		connection: PropTypes.object.isRequired, // The single connection object
-		isDisconnecting: PropTypes.bool, // Is a service disconnection request pending?
-		isRefreshing: PropTypes.bool, // Is a service refresh request pending?
-		onDisconnect: PropTypes.func, // Handler to invoke when disconnecting
-		onRefresh: PropTypes.func, // Handler to invoke when refreshing
-		onToggleSitewideConnection: PropTypes.func, // Handler to invoke when toggling sitewide connection
-		recordGoogleEvent: PropTypes.func,
-		service: PropTypes.object.isRequired, // The service to which the connection is made
-		showDisconnect: PropTypes.bool, // Display an inline disconnect button
-		siteId: PropTypes.number, // The Id of the current site.
-		translate: PropTypes.func,
-		userHasCaps: PropTypes.bool, // Whether the current users has the caps to delete a connection.
-		userId: PropTypes.number, // The Id of the current user.
-	};
-
 	static defaultProps = {
 		isDisconnecting: false,
 		isRefreshing: false,

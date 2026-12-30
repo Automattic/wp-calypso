@@ -3,12 +3,15 @@ import { Card } from '@automattic/components';
 import { Button, Spinner } from '@wordpress/components';
 import { useTranslate } from 'i18n-calypso';
 import { useEffect, useRef, useState } from 'react';
-import { useDispatch } from 'react-redux';
+import { useDispatch, useSelector } from 'react-redux';
 import { exchangeSocialAuthCode } from 'calypso/components/social-buttons/exchange-social-auth-code';
 import { keepRedirectInBrowser } from 'calypso/lib/login/keep-redirect-in-browser';
+import { recordMcpOAuthStep } from 'calypso/lib/login/mcp-oauth-step';
 import { useLoginContext } from 'calypso/login/login-context';
+import { getMcpOAuthLoginAttempt } from 'calypso/login/mcp-oauth-context';
 import { recordTracksEventWithClientId as recordTracksEvent } from 'calypso/state/analytics/actions';
 import { connectSocialUser } from 'calypso/state/login/actions';
+import getCurrentQueryArguments from 'calypso/state/selectors/get-current-query-arguments';
 import { clearStoredClaudeConnectorRedirect } from './utils/claude-connector';
 import {
 	awaitClaudeConnectReturn,
@@ -17,6 +20,14 @@ import {
 
 import './login-form.scss';
 import './social-connect-prompt.scss';
+
+function recordStep( currentQuery, event ) {
+	recordMcpOAuthStep( getMcpOAuthLoginAttempt( currentQuery ), {
+		method: 'claude',
+		path: 'linking',
+		...event,
+	} );
+}
 
 /**
  * The return from Claude after logging in to an existing account (see
@@ -27,6 +38,7 @@ export default function ClaudeConnectReturn( { code, state, redirectTo, startUrl
 	const translate = useTranslate();
 	const dispatch = useDispatch();
 	const { setHeaders } = useLoginContext();
+	const currentQuery = useSelector( getCurrentQueryArguments );
 	// Claude sends no code back with an error, such as after a cancel.
 	const [ hasFailed, setHasFailed ] = useState( ! code );
 	const hasStarted = useRef( false );
@@ -45,15 +57,32 @@ export default function ClaudeConnectReturn( { code, state, redirectTo, startUrl
 	}, [ hasFailed, setHeaders, translate ] );
 
 	useEffect( () => {
+		if ( ! code ) {
+			recordStep( currentQuery, { step: 'provider_return', result: 'failure' } );
+		}
+	}, [ code, currentQuery ] );
+
+	useEffect( () => {
+		if ( hasFailed ) {
+			recordStep( currentQuery, { step: 'link_choice', result: 'shown' } );
+		}
+	}, [ currentQuery, hasFailed ] );
+
+	useEffect( () => {
 		// The code works once.
 		if ( ! code || hasStarted.current ) {
 			return;
 		}
 		hasStarted.current = true;
+		recordStep( currentQuery, { step: 'provider_return', result: 'returned' } );
 
 		const connect = async () => {
+			let hasExchanged = false;
 			try {
 				const socialInfo = await exchangeSocialAuthCode( 'claude', code, state );
+				hasExchanged = true;
+				recordStep( currentQuery, { step: 'exchange', result: 'success' } );
+				recordStep( currentQuery, { step: 'link', result: 'started' } );
 				await dispatch( connectSocialUser( socialInfo, redirectTo ) );
 			} catch ( error ) {
 				dispatch(
@@ -62,6 +91,12 @@ export default function ClaudeConnectReturn( { code, state, redirectTo, startUrl
 						error_code: error?.code,
 						is_after_login: true,
 					} )
+				);
+				recordStep(
+					currentQuery,
+					hasExchanged
+						? { step: 'link', result: 'failure', reason: 'link_failed' }
+						: { step: 'exchange', result: 'failure', reason: 'exchange_failed' }
 				);
 				setHasFailed( true );
 				return;
@@ -73,11 +108,12 @@ export default function ClaudeConnectReturn( { code, state, redirectTo, startUrl
 					is_after_login: true,
 				} )
 			);
+			recordStep( currentQuery, { step: 'link', result: 'success' } );
 			leave( redirectTo );
 		};
 
 		connect();
-	}, [ code, dispatch, redirectTo, state ] );
+	}, [ code, currentQuery, dispatch, redirectTo, state ] );
 
 	if ( ! hasFailed ) {
 		return (
@@ -99,6 +135,8 @@ export default function ClaudeConnectReturn( { code, state, redirectTo, startUrl
 				social_account_type: 'claude',
 			} )
 		);
+		recordStep( currentQuery, { step: 'link_choice', result: 'selected' } );
+		recordStep( currentQuery, { step: 'provider_handoff', result: 'started', entry: 'manual' } );
 		awaitClaudeConnectReturn( redirectTo );
 		browserLocation.assign( startUrl );
 	};
@@ -109,6 +147,7 @@ export default function ClaudeConnectReturn( { code, state, redirectTo, startUrl
 				social_account_type: 'claude',
 			} )
 		);
+		recordStep( currentQuery, { step: 'link_choice', result: 'cancel' } );
 		leave( redirectTo );
 	};
 

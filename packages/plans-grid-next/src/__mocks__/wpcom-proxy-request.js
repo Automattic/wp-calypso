@@ -27,3 +27,7 @@ export function canAccessWpcomApis() {
 export function reloadProxy() {}
 
 export function requestAllBlogsAccess() {}
+
+export function isCookieAuthMissing() {
+	return false;
+}

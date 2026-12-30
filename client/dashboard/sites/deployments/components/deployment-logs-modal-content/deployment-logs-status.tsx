@@ -1,7 +1,8 @@
 import { DeploymentRunStatus } from '@automattic/api-core';
-import { __experimentalText as Text, __experimentalHStack as HStack } from '@wordpress/components';
 import { __, sprintf } from '@wordpress/i18n';
 import { Icon, published, scheduled, error, caution as warning, info } from '@wordpress/icons';
+import { Stack } from '@wordpress/ui';
+import { Text } from '../../../../components/text';
 
 function formatDuration( startedOn: string, completedOn: string | number | null ) {
 	if ( ! startedOn ) {
@@ -102,7 +103,7 @@ export function DeploymentLogsStatus( {
 }: DeploymentLogsStatusProps ) {
 	const statusIcon = getStatusIcon( status );
 	return (
-		<HStack spacing={ 1.5 } alignment="left">
+		<Stack gap="sm" align="center" justify="flex-start" style={ { width: '100%' } }>
 			{ statusIcon && (
 				<Icon
 					icon={ statusIcon.icon }
@@ -112,9 +113,9 @@ export function DeploymentLogsStatus( {
 					} }
 				/>
 			) }
-			<Text size="small" style={ { color: 'var(--dashboard__text-muted-color)' } }>
+			<Text variant="body-sm" style={ { color: 'var(--dashboard__text-muted-color)' } }>
 				{ getStatusText( status, startedOn, completedOn ) }
 			</Text>
-		</HStack>
+		</Stack>
 	);
 }

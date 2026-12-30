@@ -1,6 +1,7 @@
 @import '@wordpress/base-styles/variables';
 
 .sidebar-menu-switcher-item {
+	color: var( --wpds-color-foreground-content-neutral );
 	height: 40px;
 	padding-inline-start: $grid-unit-15;
 	// This makes it align with toggle carets in the sidebar.

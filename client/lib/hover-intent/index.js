@@ -1,4 +1,3 @@
-import PropTypes from 'prop-types';
 import { cloneElement, Component } from 'react';
 
 class HoverIntent extends Component {
@@ -76,15 +75,6 @@ HoverIntent.defaultProps = {
 	sensitivity: 7,
 	interval: 100,
 	timeout: 0,
-};
-
-HoverIntent.propTypes = {
-	sensitivity: PropTypes.number,
-	interval: PropTypes.number,
-	timeout: PropTypes.number,
-	onMouseOver: PropTypes.func,
-	onMouseOut: PropTypes.func,
-	children: PropTypes.node,
 };
 
 export default HoverIntent;

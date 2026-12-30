@@ -23,6 +23,38 @@ export function sameDay( postKey1, postKey2 ) {
 	return moment( postKey1.date ).isSame( postKey2.date, 'day' );
 }
 
+/**
+ * Whether an item is the first one of its day in the stream. Skips blocks without a date, such as
+ * recommendations.
+ * @param {Array} items Stream items.
+ * @param {number} index Position of the item to check.
+ * @returns {boolean} True if the item has a date, and the last dated item before it is from another day.
+ */
+export function startsNewDay( items, index ) {
+	const item = items[ index ];
+	if ( ! item?.date ) {
+		return false;
+	}
+	let previous = index - 1;
+	while ( previous >= 0 && ! items[ previous ].date ) {
+		previous--;
+	}
+	return previous < 0 || ! sameDay( items[ previous ], item );
+}
+
+export function isCrossPostedComment( item ) {
+	return !! item?.xPostMetadata?.commentURL;
+}
+
+/**
+ * Removes comments that were cross-posted from another site. Cross-posted posts stay.
+ * @param {Array} items Stream items.
+ * @returns {Array} The items without cross-posted comments.
+ */
+export function removeCrossPostedComments( items ) {
+	return items.filter( ( item ) => ! isCrossPostedComment( item ) );
+}
+
 export function sameXPost( postKey1, postKey2 ) {
 	return (
 		postKey1 &&

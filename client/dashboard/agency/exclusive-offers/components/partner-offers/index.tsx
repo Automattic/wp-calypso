@@ -2,10 +2,8 @@ import {
 	Button,
 	SelectControl,
 	__experimentalHeading as Heading,
-	__experimentalText as Text,
 	__experimentalToggleGroupControl as ToggleGroupControl,
 	__experimentalToggleGroupControlOption as ToggleGroupControlOption,
-	__experimentalVStack as VStack,
 } from '@wordpress/components';
 import { useViewportMatch } from '@wordpress/compose';
 import { __ } from '@wordpress/i18n';
@@ -17,6 +15,7 @@ import { Card, CardBody } from '../../../../components/card';
 import Grid from '../../../../components/grid';
 import RouterLinkButton from '../../../../components/router-link-button';
 import { SectionHeader } from '../../../../components/section-header';
+import { Text } from '../../../../components/text';
 import { isDashboardPath } from '../../../../utils/link';
 import NewTabLabel from '../../../components/new-tab-label';
 import { getPartnerOffers, getTrustedPartners } from '../../utils';
@@ -83,7 +82,7 @@ function PartnerOfferCard( {
 						<Heading id={ titleId } level={ 3 } size={ isPartner ? 15 : 20 } weight={ 500 }>
 							{ item.title }
 						</Heading>
-						<Text variant="muted">{ item.description }</Text>
+						<Text tone="muted">{ item.description }</Text>
 					</Stack>
 				</Stack>
 				{ item.cta && (
@@ -208,7 +207,7 @@ export default function PartnerOffers( {
 	return (
 		<Stack direction="column" gap="2xl">
 			<Stack gap="xl" align="center" justify="space-between" wrap="wrap">
-				<Text size={ 15 } style={ { maxWidth: '600px' } }>
+				<Text variant="body-lg" style={ { maxWidth: '600px' } }>
 					{ __(
 						'Discover exclusive offers, events, training, and tools from Automattic and our partners. Everything you need to help your agency grow and support your clients.'
 					) }
@@ -232,7 +231,8 @@ export default function PartnerOffers( {
 						label={ __( 'Offer type' ) }
 						value={ filter }
 						hideLabelFromVision
-						isBlock={ false }
+						isBlock
+						isAdaptiveWidth
 						__next40pxDefaultSize
 						__nextHasNoMarginBottom
 						onChange={ handleFilterChange }
@@ -247,7 +247,7 @@ export default function PartnerOffers( {
 					</ToggleGroupControl>
 				) }
 			</Stack>
-			<VStack spacing={ 12 }>
+			<Stack direction="column" gap="3xl" justify="center">
 				{ visibleSections.map( ( section ) => (
 					<Stack direction="column" gap="xl" key={ section.id }>
 						<SectionHeader title={ section.title } description={ section.description } />
@@ -265,7 +265,7 @@ export default function PartnerOffers( {
 						</Grid>
 					</Stack>
 				) ) }
-			</VStack>
+			</Stack>
 		</Stack>
 	);
 }

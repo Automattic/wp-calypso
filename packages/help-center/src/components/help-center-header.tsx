@@ -3,6 +3,7 @@ import { useGetHistoryChats } from '@automattic/help-center/src/hooks/use-get-hi
 import { useHasEnTranslation } from '@automattic/i18n-utils';
 import { isPlansPresalesExperience } from '@automattic/odie-client/src/constants';
 import { useCurrentSupportInteraction } from '@automattic/odie-client/src/data/use-current-support-interaction';
+import { useLoadedPost } from '@automattic/support-articles';
 import {
 	CardHeader,
 	Button,
@@ -11,6 +12,7 @@ import {
 	DropdownMenu,
 	MenuGroup,
 	MenuItem,
+	VisuallyHidden,
 } from '@wordpress/components';
 import { useSelect, useDispatch } from '@wordpress/data';
 import { useMemo } from '@wordpress/element';
@@ -23,10 +25,13 @@ import {
 	comment,
 	bell,
 	backup,
+	external,
+	fullscreen,
+	fullscreenExit,
 } from '@wordpress/icons';
 import { useI18n } from '@wordpress/react-i18n';
 import clsx from 'clsx';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { useFeatureConfig, useHelpCenterContext } from '../contexts/HelpCenterContext';
 import { useHelpCenterTracksEvent } from '../hooks/use-help-center-tracks-event';
 import { HELP_CENTER_STORE } from '../stores';
@@ -202,7 +207,7 @@ const useHeaderText = () => {
 	}, [ __, isConversationWithZendesk, isDirectChat, isPlansPresales, pathname ] );
 };
 
-const HeaderText = () => {
+const HeaderText = ( { isHidden = false }: { isHidden?: boolean } ) => {
 	const headerText = useHeaderText();
 	const { unreadCount, isMinimized } = useSelect( ( select ) => {
 		return {
@@ -215,7 +220,7 @@ const HeaderText = () => {
 
 	return (
 		<span id="header-text" role="presentation" className="help-center-header__text">
-			{ headerText }
+			{ isHidden ? <VisuallyHidden as="span">{ headerText }</VisuallyHidden> : headerText }
 			{ unreadCount > 0 && isMinimized && (
 				<span className="help-center-header__unread-count">{ formattedUnreadCount }</span>
 			) }
@@ -223,7 +228,48 @@ const HeaderText = () => {
 	);
 };
 
-const HelpCenterHeader = ( { onDismiss, hasPanelControls = true }: Header ) => {
+const GuideControls = ( {
+	isGuideExpanded,
+	onToggleGuideExpanded,
+}: Pick< Header, 'isGuideExpanded' | 'onToggleGuideExpanded' > ) => {
+	const { __ } = useI18n();
+	const [ searchParams ] = useSearchParams();
+	const { article } = useFeatureConfig();
+	// The loaded guide's own address, not the route's `link`, which can hold anything.
+	const pageUrl = useLoadedPost( searchParams.get( 'link' ) ?? '' )?.URL;
+
+	return (
+		<>
+			{ article.openPageInHeader && pageUrl && (
+				<Button
+					label={ __( 'Open support page in a new tab', __i18n_text_domain__ ) }
+					icon={ external }
+					href={ pageUrl }
+					target="_blank"
+					rel="noopener noreferrer"
+				/>
+			) }
+			{ article.expandable && onToggleGuideExpanded && (
+				<Button
+					label={
+						isGuideExpanded
+							? __( 'Shrink window', __i18n_text_domain__ )
+							: __( 'Expand window', __i18n_text_domain__ )
+					}
+					icon={ isGuideExpanded ? fullscreenExit : fullscreen }
+					onClick={ onToggleGuideExpanded }
+				/>
+			) }
+		</>
+	);
+};
+
+const HelpCenterHeader = ( {
+	onDismiss,
+	hasPanelControls = true,
+	isGuideExpanded,
+	onToggleGuideExpanded,
+}: Header ) => {
 	const { __ } = useI18n();
 	const location = useLocation();
 	const { setIsMinimized } = useDispatch( HELP_CENTER_STORE );
@@ -255,6 +301,7 @@ const HelpCenterHeader = ( { onDismiss, hasPanelControls = true }: Header ) => {
 	const isOdieRoute = pathname.startsWith( '/odie' );
 	const userAskingSupport = isOdieRoute || pathname.startsWith( '/contact-form' );
 	const isHelpCenterHome = pathname === '/';
+	const isGuide = /^\/post\/?$/.test( pathname );
 	// Show the back button if it's not the help center home page and:
 	// - it's a chat and the hideBackButton option is not set
 	// - it's not a chat
@@ -285,8 +332,14 @@ const HelpCenterHeader = ( { onDismiss, hasPanelControls = true }: Header ) => {
 		<CardHeader className={ classNames }>
 			<Flex>
 				{ shouldShowBackButton ? <BackButton /> : null }
-				<HeaderText />
+				<HeaderText isHidden={ isGuide && ! featureConfig.article.headerTitle } />
 				{ isOdieRoute && <ZendeskStagingBadge /> }
+				{ isGuide && (
+					<GuideControls
+						isGuideExpanded={ isGuideExpanded }
+						onToggleGuideExpanded={ onToggleGuideExpanded }
+					/>
+				) }
 				{ featureConfig.header.ellipsisMenu && <EllipsisMenu canMinimize={ hasPanelControls } /> }
 				{ ! featureConfig.header.ellipsisMenu && hasPanelControls && (
 					<Button

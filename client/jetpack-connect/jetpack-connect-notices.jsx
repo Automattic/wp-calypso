@@ -1,6 +1,5 @@
 import { localizeUrl } from '@automattic/i18n-utils';
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { Component } from 'react';
 import Notice from 'calypso/components/notice';
 import NoticeAction from 'calypso/components/notice/notice-action';
@@ -8,13 +7,11 @@ import {
 	ALREADY_CONNECTED,
 	ALREADY_CONNECTED_BY_OTHER_USER,
 	DEFAULT_AUTHORIZE_ERROR,
-	INSTALL_RESPONSE_ERROR,
 	INVALID_CREDENTIALS,
 	IS_DOT_COM,
 	JETPACK_IS_DISCONNECTED,
 	JETPACK_IS_VALID,
 	NOT_ACTIVE_JETPACK,
-	NOT_CONNECTED_JETPACK,
 	NOT_EXISTS,
 	NOT_JETPACK,
 	NOT_WORDPRESS,
@@ -26,43 +23,9 @@ import {
 	USER_IS_ALREADY_CONNECTED_TO_SITE,
 	WORDPRESS_DOT_COM,
 	XMLRPC_ERROR,
-	NOT_CONNECTED_USER,
 } from './connection-notice-types';
 
 export class JetpackConnectNotices extends Component {
-	static propTypes = {
-		// Supply a function that will be called for flow-ending error cases
-		// instead of showing a notice.
-		onActionClick: PropTypes.func,
-		onTerminalError: PropTypes.func,
-		noticeType: PropTypes.oneOf( [
-			ALREADY_CONNECTED,
-			ALREADY_CONNECTED_BY_OTHER_USER,
-			DEFAULT_AUTHORIZE_ERROR,
-			INSTALL_RESPONSE_ERROR,
-			INVALID_CREDENTIALS,
-			IS_DOT_COM,
-			JETPACK_IS_DISCONNECTED,
-			JETPACK_IS_VALID,
-			NOT_ACTIVE_JETPACK,
-			NOT_CONNECTED_JETPACK,
-			NOT_EXISTS,
-			NOT_JETPACK,
-			NOT_WORDPRESS,
-			OUTDATED_JETPACK,
-			RETRY_AUTH,
-			RETRYING_AUTH,
-			SECRET_EXPIRED,
-			SITE_BLOCKED,
-			USER_IS_ALREADY_CONNECTED_TO_SITE,
-			WORDPRESS_DOT_COM,
-			XMLRPC_ERROR,
-			NOT_CONNECTED_USER,
-		] ).isRequired,
-		translate: PropTypes.func.isRequired,
-		url: PropTypes.string,
-	};
-
 	getNoticeValues() {
 		const { noticeType, onDismissClick, translate } = this.props;
 

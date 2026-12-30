@@ -99,7 +99,7 @@ export default function EmailsMailboxesReadyScreen() {
 			size="small"
 		>
 			{ status === 'ready' && (
-				<Text size={ 16 }>
+				<Text variant="body-lg">
 					{ 1 === emails.length
 						? __( 'You can now access, set up, and manage your new mailbox.' )
 						: __( 'You can now access, set up, and manage your new mailboxes.' ) }

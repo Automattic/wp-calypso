@@ -1,7 +1,6 @@
 import { FormLabel } from '@automattic/components';
 import { localizeUrl } from '@automattic/i18n-utils';
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { Component, Fragment } from 'react';
 import { connect } from 'react-redux';
 import { compose } from 'redux';
@@ -24,19 +23,6 @@ import { getSelectedSiteId } from 'calypso/state/ui/selectors';
 const isPublicPostType = ( postType ) => postType?.public;
 
 class SharingButtonsOptions extends Component {
-	static propTypes = {
-		buttons: PropTypes.array,
-		initialized: PropTypes.bool,
-		isJetpack: PropTypes.bool,
-		onChange: PropTypes.func,
-		postTypes: PropTypes.array,
-		recordGoogleEvent: PropTypes.func,
-		saving: PropTypes.bool,
-		siteId: PropTypes.number,
-		translate: PropTypes.func,
-		settings: PropTypes.object,
-	};
-
 	static defaultProps = {
 		settings: Object.freeze( {} ),
 		onChange: () => {},

@@ -1,8 +1,8 @@
 import { SiteResetContentSummary } from '@automattic/api-core';
 import { formatNumber } from '@automattic/number-formatters';
-import { __experimentalText as Text } from '@wordpress/components';
 import { __, _n, sprintf } from '@wordpress/i18n';
 import { Link } from '@wordpress/ui';
+import { Text } from '../../../../components/text';
 import { wpcomLink } from '../../../../utils/link';
 
 interface ContentItem {

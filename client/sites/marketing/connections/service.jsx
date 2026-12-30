@@ -5,7 +5,6 @@ import requestExternalAccess from '@automattic/request-external-access';
 import clsx from 'clsx';
 import isEqual from 'fast-deep-equal/es6';
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { Component, cloneElement } from 'react';
 import { connect } from 'react-redux';
 import Notice from 'calypso/components/notice';
@@ -58,29 +57,6 @@ const isConnectionInvalidOrMustReauth = ( connection ) =>
 	[ 'must_reauth', 'invalid' ].includes( connection.status );
 
 export class SharingService extends Component {
-	static propTypes = {
-		availableExternalAccounts: PropTypes.arrayOf( PropTypes.object ),
-		brokenConnections: PropTypes.arrayOf( PropTypes.object ),
-		createSiteConnection: PropTypes.func,
-		deleteSiteConnection: PropTypes.func,
-		errorNotice: PropTypes.func,
-		fetchConnection: PropTypes.func,
-		keyringConnections: PropTypes.arrayOf( PropTypes.object ),
-		recordGoogleEvent: PropTypes.func,
-		recordTracksEvent: PropTypes.func,
-		removableConnections: PropTypes.arrayOf( PropTypes.object ),
-		service: PropTypes.object.isRequired, // The single service object
-		siteId: PropTypes.number, // The site ID for which connections are created
-		siteUserConnections: PropTypes.arrayOf( PropTypes.object ),
-		translate: PropTypes.func,
-		updateSiteConnection: PropTypes.func,
-		warningNotice: PropTypes.func,
-		isP2HubSite: PropTypes.bool,
-		isJetpack: PropTypes.bool,
-		hasMultiConnections: PropTypes.bool,
-		isNew: PropTypes.bool,
-	};
-
 	static defaultProps = {
 		availableExternalAccounts: [],
 		brokenConnections: [],
@@ -142,12 +118,6 @@ export class SharingService extends Component {
 	};
 
 	/**
-	 * Handle external access provided by the user.
-	 * @param {number} keyringConnectionId Keyring connection ID.
-	 */
-	externalAccessProvided = ( keyringConnectionId ) => {}; // eslint-disable-line no-unused-vars
-
-	/**
 	 * Establishes a new connection.
 	 * @param {Object} service             Service to connect to.
 	 * @param {number} keyringConnectionId Keyring conneciton ID.
@@ -175,7 +145,7 @@ export class SharingService extends Component {
 			} else {
 				// Attempt to create a new connection. If a Keyring connection ID
 				// is not provided, the user will need to authorize the app
-				requestExternalAccess( service.connect_URL, ( { keyring_id: newKeyringId } ) => {
+				requestExternalAccess( service.connect_URL, () => {
 					if ( this.props.isP2HubSite ) {
 						this.props.requestP2KeyringConnections( this.props.siteId );
 					} else {
@@ -187,8 +157,6 @@ export class SharingService extends Component {
 					// In the case that a Keyring connection doesn't exist, wait for app
 					// authorization to occur, then display with the available connections
 					this.setState( { isAwaitingConnections: true } );
-
-					this.externalAccessProvided( newKeyringId );
 				} );
 			}
 		} else {
@@ -649,7 +617,6 @@ export class SharingService extends Component {
 					service={ this.props.service }
 					accounts={ accounts }
 					onAccountSelected={ this.addConnection }
-					disclaimerText={ this.getDisclamerText && this.getDisclamerText() }
 				/>
 				<FoldableCard
 					className={ classNames }

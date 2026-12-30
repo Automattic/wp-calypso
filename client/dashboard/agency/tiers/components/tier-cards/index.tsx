@@ -1,10 +1,5 @@
 import { formatCurrency } from '@automattic/number-formatters';
-import {
-	Button,
-	Modal,
-	__experimentalText as Text,
-	__experimentalHeading as Heading,
-} from '@wordpress/components';
+import { Button, Modal, __experimentalHeading as Heading } from '@wordpress/components';
 import { createInterpolateElement } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
 import { Badge, Stack } from '@wordpress/ui';
@@ -12,14 +7,13 @@ import clsx from 'clsx';
 import { useState, useEffect } from 'react';
 import { ButtonStack } from '../../../../components/button-stack';
 import { Card, CardBody } from '../../../../components/card';
+import { Text } from '../../../../components/text';
 import { useRowScroll } from '../../../components/showcase/row-arrows';
 import { getAllTiers, TARGET_INFLUENCED_REVENUE } from '../../constants';
 import getCurrentAgencyTier from '../../utils';
 import type { AgencyTierType, AgencyTierStatus, RecordTracksEvent } from '../../types';
 
 import '../../style.scss';
-
-const TEXT_COLOR = 'var(--color-gray-700)';
 
 export default function TierCards( {
 	currentAgencyTierId,
@@ -144,9 +138,9 @@ export default function TierCards( {
 									children={ __( 'Your tier — Early access' ) }
 								/>
 							) }
-							<Text color={ TEXT_COLOR }>{ tier.description }</Text>
+							<Text tone="muted">{ tier.description }</Text>
 							{ isCurrentTier && isEarlyAccess && (
-								<Text color={ TEXT_COLOR } style={ { fontStyle: 'italic' } } weight={ 700 }>
+								<Text variant="heading-md" tone="muted" style={ { fontStyle: 'italic' } }>
 									{ createInterpolateElement( __( 'You’re in early. <a>Learn more</a>' ), {
 										a: (
 											<Button onClick={ handleViewEarlyAccessInfo } variant="link">
@@ -157,7 +151,7 @@ export default function TierCards( {
 								</Text>
 							) }
 							{ isCurrentTier && isTierProtected && (
-								<Text color={ TEXT_COLOR } style={ { fontStyle: 'italic' } } weight={ 700 }>
+								<Text variant="heading-md" tone="muted" style={ { fontStyle: 'italic' } }>
 									{ createInterpolateElement(
 										__( 'Your tier level is protected. <a>Learn more</a>' ),
 										{
@@ -177,10 +171,10 @@ export default function TierCards( {
 							justify="flex-start"
 							style={ { flex: 1, marginBlockStart: '8px' } }
 						>
-							<Text color={ TEXT_COLOR } weight={ 700 }>
+							<Text variant="heading-md" tone="muted">
 								{ tier.heading }
 							</Text>
-							<Text color={ TEXT_COLOR }>{ tier.subheading }</Text>
+							<Text tone="muted">{ tier.subheading }</Text>
 						</Stack>
 						<Button
 							onClick={ () => handleViewBenefits( tier.id as string ) }

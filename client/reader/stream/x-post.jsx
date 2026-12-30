@@ -3,8 +3,8 @@ import { Card } from '@automattic/components';
 import { uniqBy } from '@automattic/js-utils';
 import clsx from 'clsx';
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { PureComponent } from 'react';
+import { HeadlineTime } from 'calypso/blocks/reader-post-card/headline-post';
 import UnreadIndicator from 'calypso/blocks/reader-post-card/unread-indicator';
 import UserAvatar from 'calypso/blocks/user-avatar';
 import { useFeedQuery } from 'calypso/reader/data/feed';
@@ -18,21 +18,6 @@ import { useSite } from 'calypso/reader/data/site';
 
 /* eslint-disable wpcalypso/jsx-classname-namespace */
 export class CrossPost extends PureComponent {
-	static propTypes = {
-		post: PropTypes.object.isRequired,
-		isSelected: PropTypes.bool.isRequired,
-		xMetadata: PropTypes.object.isRequired,
-		xPostedTo: PropTypes.array,
-		handleClick: PropTypes.func.isRequired,
-		translate: PropTypes.func.isRequired,
-		postKey: PropTypes.object,
-		site: PropTypes.object,
-		feed: PropTypes.object,
-		canMarkSeen: PropTypes.bool,
-		isUnread: PropTypes.bool,
-		requestMarkAsSeen: PropTypes.func.isRequired,
-	};
-
 	handleCardClick = ( event ) => {
 		if ( event.target.closest( '.should-scroll' ) ) {
 			setTimeout( function () {
@@ -163,6 +148,7 @@ export class CrossPost extends PureComponent {
 		const articleClasses = clsx( {
 			reader__card: true,
 			'is-x-post': true,
+			'is-headline': this.props.view === 'compact',
 			'is-selected': this.props.isSelected,
 			'is-unread': this.props.isUnread,
 		} );
@@ -185,7 +171,11 @@ export class CrossPost extends PureComponent {
 			>
 				<div className="reader__x-post-avatar">
 					{ this.props.isUnread && <UnreadIndicator /> }
-					<UserAvatar user={ post.author } size={ 40 } />
+					{ this.props.view === 'compact' ? (
+						<HeadlineTime date={ post.date } streamKey={ this.props.streamKey } />
+					) : (
+						<UserAvatar user={ post.author } size={ 40 } />
+					) }
 				</div>
 
 				<div className="reader__x-post">

@@ -1,5 +1,4 @@
 import { Button } from '@automattic/components';
-import PropTypes from 'prop-types';
 import { Component } from 'react';
 import { connect } from 'react-redux';
 import { getSiteSlug } from 'calypso/state/sites/selectors';
@@ -7,13 +6,6 @@ import { getSelectedSiteId } from 'calypso/state/ui/selectors';
 import { TourContext } from '../context';
 
 class SiteLink extends Component {
-	static propTypes = {
-		href: PropTypes.string,
-		isButton: PropTypes.bool,
-		isPrimaryButton: PropTypes.bool,
-		newWindow: PropTypes.bool,
-	};
-
 	static defaultProps = {
 		isButton: false,
 		isPrimaryButton: true,

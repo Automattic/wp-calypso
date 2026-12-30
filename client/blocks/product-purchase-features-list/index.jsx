@@ -45,7 +45,6 @@ import CustomDomain from './custom-domain';
 import CustomizeTheme from './customize-theme';
 import FindNewTheme from './find-new-theme';
 import GoogleAnalyticsStats from './google-analytics-stats';
-import GoogleMyBusiness from './google-my-business';
 import HappinessSupportCard from './happiness-support-card';
 import JetpackPublicize from './jetpack-publicize';
 import MobileApps from './mobile-apps';
@@ -82,7 +81,6 @@ export class ProductPurchaseFeaturesList extends Component {
 					<CustomDomain selectedSite={ selectedSite } hasDomainCredit={ planHasDomainCredit } />
 				) }
 				<GoogleAnalyticsStats selectedSite={ selectedSite } />
-				<GoogleMyBusiness selectedSite={ selectedSite } />
 				<AdvertisingRemoved isEligiblePlan selectedSite={ selectedSite } />
 				<CustomizeTheme selectedSite={ selectedSite } />
 				<VideoAudioPosts
@@ -147,7 +145,6 @@ export class ProductPurchaseFeaturesList extends Component {
 				) }
 				{ canActivateWordadsInstant && <MonetizeSite selectedSite={ selectedSite } /> }
 				<GoogleAnalyticsStats selectedSite={ selectedSite } />
-				<GoogleMyBusiness selectedSite={ selectedSite } />
 				<AdvertisingRemoved isEligiblePlan selectedSite={ selectedSite } />
 				<CustomizeTheme selectedSite={ selectedSite } />
 				<CustomCSS selectedSite={ selectedSite } />
@@ -256,7 +253,6 @@ export class ProductPurchaseFeaturesList extends Component {
 				<CustomDomain selectedSite={ selectedSite } hasDomainCredit={ planHasDomainCredit } />
 				{ canActivateWordadsInstant && <MonetizeSite selectedSite={ selectedSite } /> }
 				<GoogleAnalyticsStats selectedSite={ selectedSite } />
-				<GoogleMyBusiness selectedSite={ selectedSite } />
 				<AdvertisingRemoved isEligiblePlan selectedSite={ selectedSite } />
 				<CustomizeTheme selectedSite={ selectedSite } />
 				<CustomCSS selectedSite={ selectedSite } />
@@ -333,7 +329,6 @@ export class ProductPurchaseFeaturesList extends Component {
 				<JetpackPublicize selectedSite={ selectedSite } />
 				<SellOnlinePaypal isJetpack />
 				<GoogleAnalyticsStats selectedSite={ selectedSite } />
-				<GoogleMyBusiness selectedSite={ selectedSite } />
 
 				{ isEnabled( 'jetpack/concierge-sessions' ) && (
 					<BusinessOnboarding

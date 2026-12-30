@@ -244,8 +244,9 @@ describe( 'Content Sanitizer with markup that shadows DOM properties', () => {
 	class ShadowingParser {
 		parseFromString( html, type ) {
 			const doc = new window.DOMParser().parseFromString( html, type );
-			for ( const element of doc.querySelectorAll( '[name]' ) ) {
-				Object.defineProperty( element.form ?? doc, element.getAttribute( 'name' ), {
+			// jsdom shadows the document's properties itself, but not a form's.
+			for ( const element of doc.querySelectorAll( 'form [name]' ) ) {
+				Object.defineProperty( element.form, element.getAttribute( 'name' ), {
 					value: element,
 					configurable: true,
 				} );

@@ -76,6 +76,24 @@
 	transform-origin: top left;
 }
 
+// Over the top of the site, clear of the toolbar at the bottom.
+.site-starter-preview-modal__store-notice.components-notice {
+	position: absolute;
+	inset-block-start: 16px;
+	inset-inline: 0;
+	z-index: 1;
+	width: fit-content;
+	max-width: calc( 100% - 48px );
+	margin: 0 auto;
+	box-sizing: border-box;
+	background: var( --studio-white );
+	box-shadow: 0 8px 32px color-mix( in srgb, var( --studio-black ) 18%, transparent );
+
+	@media ( max-width: $break-small ) {
+		max-width: calc( 100% - 24px );
+	}
+}
+
 // Both preview controls sit at the same bottom corner.
 .site-starter-preview-modal__dock.site-starter-preview-dock {
 	max-width: calc( 100% - 48px );

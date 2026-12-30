@@ -80,11 +80,6 @@ describe( 'SeoForm basic tests', () => {
 		expect( screen.queryByRole( 'status', { name: 'Notice' } ) ).not.toBeInTheDocument();
 	} );
 
-	test( 'should not render Jetpack unsupported notice when is not jetpack site or supports seo', () => {
-		render( <SeoForm { ...props } /> );
-		expect( screen.queryByRole( 'status', { name: 'Notice' } ) ).not.toBeInTheDocument();
-	} );
-
 	test( 'should render optimize SEO nudge when has no SEO features', () => {
 		render(
 			<SeoForm

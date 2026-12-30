@@ -1,7 +1,8 @@
-import { __experimentalVStack as VStack, privateApis } from '@wordpress/components';
+import { privateApis } from '@wordpress/components';
 import { useViewportMatch } from '@wordpress/compose';
 import { __ } from '@wordpress/i18n';
 import { __dangerousOptInToUnstableAPIsOnlyForCoreModules } from '@wordpress/private-apis';
+import { Stack } from '@wordpress/ui';
 import { Text } from '../../../../components/text';
 import { VIEWPORT_BREAKPOINTS } from '../../../performance/constants';
 import { BACKEND_THRESHOLDS_MS, bucketByMs, formatMs, type Intent } from '../../utils/format';
@@ -34,14 +35,14 @@ function Tab( {
 
 	return (
 		<Tabs.Tab tabId={ tabId } style={ { height: '100%' } }>
-			<VStack alignment={ isDesktop ? 'flex-start' : 'center' } spacing={ 0 }>
-				<Text size={ 11 } lineHeight="24px" upperCase variant="muted">
+			<Stack direction="column" align={ isDesktop ? 'flex-start' : 'center' } justify="center">
+				<Text variant="heading-sm" tone="muted">
 					{ label }
 				</Text>
-				<Text size={ 16 } weight={ 500 } lineHeight="32px" intent={ intent }>
+				<Text variant="heading-lg" tone={ intent }>
 					{ value }
 				</Text>
-			</VStack>
+			</Stack>
 		</Tabs.Tab>
 	);
 }

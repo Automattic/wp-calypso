@@ -12,7 +12,7 @@ import CrossoverModalHost from '../../../../agency/crossover/components/crossove
 import { pressableLicensesQuery } from '../../../../agency/pressable/utils/products';
 import { CheckoutSuccessFlashMessage } from '../../../../app/checkout-success-flash/checkout-success-flash-message';
 import Snackbars from '../../../../app/snackbars';
-import { render, queryClient as apiQueryClient } from '../../../../test-utils';
+import { queryClient as apiQueryClient, render, renderLoaded } from '../../../../test-utils';
 import PurchasesScreen from '../index';
 
 const API = 'https://public-api.wordpress.com';
@@ -293,7 +293,7 @@ describe( '<PurchasesScreen>', () => {
 		mockPendingSites( 'pending' );
 		sessionStorage.setItem( 'shopping-card-selected-items', 'jetpack-backup-t1:1' );
 
-		render( <PurchasesScreen /> );
+		await renderLoaded( <PurchasesScreen /> );
 		await screen.findByText( 'Not assigned' );
 
 		expect( sessionStorage.getItem( 'shopping-card-selected-items' ) ).toBe(
@@ -307,7 +307,7 @@ describe( '<PurchasesScreen>', () => {
 		mockLicenses();
 		mockPendingSites( 'provisioning' );
 
-		render( <PurchasesScreen /> );
+		await renderLoaded( <PurchasesScreen /> );
 
 		expect( await screen.findByText( 'Being created…' ) ).toBeVisible();
 	} );
@@ -318,7 +318,7 @@ describe( '<PurchasesScreen>', () => {
 		mockLicenses();
 		mockPendingSites( 'provisioning' );
 
-		render( <PurchasesScreen /> );
+		await renderLoaded( <PurchasesScreen /> );
 		await screen.findByText( 'Being created…' );
 		await openRowActions();
 
@@ -336,7 +336,7 @@ describe( '<PurchasesScreen>', () => {
 		mockLicenses();
 		mockPendingSites( 'pending' );
 
-		render( <PurchasesScreen /> );
+		await renderLoaded( <PurchasesScreen /> );
 		await screen.findByText( 'Not assigned' );
 		await openRowActions();
 
@@ -357,7 +357,7 @@ describe( '<PurchasesScreen>', () => {
 		] );
 		mockPendingSites( 'pending' );
 
-		render( <PurchasesScreen /> );
+		await renderLoaded( <PurchasesScreen /> );
 
 		expect( await screen.findByText( /owns this/ ) ).toHaveTextContent(
 			'owner@example.com owns this'
@@ -371,7 +371,7 @@ describe( '<PurchasesScreen>', () => {
 		mockLicenses();
 		mockPendingSites( 'pending' );
 
-		render( <PurchasesScreen /> );
+		await renderLoaded( <PurchasesScreen /> );
 		await screen.findByText( 'Not assigned' );
 
 		expect( screen.queryByText( /owns this/ ) ).not.toBeInTheDocument();
@@ -385,7 +385,7 @@ describe( '<PurchasesScreen>', () => {
 		mockAssignableSites();
 		mockAssign();
 
-		render(
+		await renderLoaded(
 			<>
 				<PurchasesScreen />
 				<Snackbars />
@@ -439,7 +439,7 @@ describe( '<PurchasesScreen>', () => {
 			mockPendingSites( 'pending' );
 
 			const open = vi.spyOn( window, 'open' ).mockImplementation( () => null );
-			render(
+			await renderLoaded(
 				<>
 					<PurchasesScreen />
 					<CrossoverModalHost />

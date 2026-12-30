@@ -22,7 +22,7 @@ import {
 	getWooHumanSupportRoute,
 	getWooHumanSupportRouteFromFlags,
 } from '../human-routing/woo-human-routing';
-import { getWooTicketPlan } from '../human-routing/woo-ticket';
+import { getWooTicketPlan, withPastedSsr } from '../human-routing/woo-ticket';
 import {
 	WOO_CONTACT_URL,
 	WooHumanSupportRouteOutcome,
@@ -93,12 +93,20 @@ export function WooHumanSupportRoutingStep( {
 			} );
 			recordSentTicket( chat.odieId, vendorName );
 		},
-		onError: ( _error, { plan, rowId } ) =>
+		onError: ( _error, { plan, rowId, vendorName } ) => {
 			recordTracksEvent( 'calypso_helpcenter_human_support_ticket_failed', {
 				row_id: rowId,
 				help_category: plan.request.helpCategory,
-			} ),
+			} );
+			// Back to the vendor question, which shows why, so the merchant can fix a report WooCommerce.com
+			// couldn't read rather than send it again as it is.
+			if ( vendorName ) {
+				setTicket( ( current ) => current && { ...current, isConfirmed: false } );
+			}
+		},
 	} );
+	const [ pastedSsr, setPastedSsr ] = useState( '' );
+	const [ isSiteOffline, setIsSiteOffline ] = useState( false );
 	const [ pickedQuestion, setQuestion ] = useState< HumanSupportQuestionType | null >( null );
 	const [ productSlug, setProductSlug ] = useState< string | null >( null );
 	const [ storeChoice, setStoreChoice ] = useState< string | null >( null );
@@ -339,11 +347,20 @@ export function WooHumanSupportRoutingStep( {
 				<WooHumanSupportTicket
 					status={ status }
 					vendorName={ ticket.vendorName }
-					errorMessage={ status === 'failed' ? getWooTicketErrorMessage( sendError ) : null }
+					errorMessage={ sendStatus === 'error' ? getWooTicketErrorMessage( sendError ) : null }
+					// A vendor's technical ticket needs the store's report, unless the bot flagged the site as down.
+					pastedSsr={ ticket.vendorName && ticket.plan.request.isSsrUnavailable ? pastedSsr : null }
+					onPastedSsrChange={ setPastedSsr }
+					isSiteOffline={ isSiteOffline }
+					onSiteOfflineChange={ setIsSiteOffline }
 					// Sends after the vendor question, and again after a failure, refreshing the SSR again.
 					onSend={ () => {
 						setTicket( { ...ticket, isConfirmed: true } );
-						sendTicket( { plan: ticket.plan, rowId: ticket.rowId, vendorName: ticket.vendorName } );
+						sendTicket( {
+							plan: withPastedSsr( ticket.plan, { pastedSsr, isSiteOffline } ),
+							rowId: ticket.rowId,
+							vendorName: ticket.vendorName,
+						} );
 					} }
 					onCancel={ dismiss }
 				/>

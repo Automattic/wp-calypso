@@ -3,17 +3,15 @@ import { vi } from 'vitest';
 import { queryClient } from '../query-client';
 import {
 	EDGE_RULES_PENDING_POLL_INTERVAL,
-	siteEdgeRuleCatalogQuery,
 	siteEdgeRuleCreateMutation,
 	siteEdgeRuleDeleteMutation,
 	siteEdgeRuleDisableMutation,
 	siteEdgeRuleEnableMutation,
 	siteEdgeRuleQuery,
 	siteEdgeRulesQuery,
-	siteEdgeRulesRestoreAllMutation,
-	siteEdgeRulesSuspendAllMutation,
+	siteEdgeRulesPauseAllMutation,
+	siteEdgeRulesResumeAllMutation,
 	siteEdgeRuleUpdateMutation,
-	siteEdgeRuleValidateMutation,
 } from '../site-edge-rules';
 import type { EdgeRule, EdgeRulesResponse } from '@automattic/api-core';
 import type { MutationOptions } from '@tanstack/react-query';
@@ -87,18 +85,6 @@ describe( 'site edge rules queries', () => {
 	} );
 
 	describe( 'siteEdgeRulesQuery', () => {
-		it( 'asks for the cached edge state', async () => {
-			nock( BASE )
-				.get( RULES_PATH )
-				.query( { verify: 'cached' } )
-				.reply( 200, listResponse( [ rule() ] ) );
-
-			const data = await queryClient.fetchQuery( siteEdgeRulesQuery( SITE_ID ) );
-
-			expect( data.rules ).toHaveLength( 1 );
-			expect( nock.isDone() ).toBe( true );
-		} );
-
 		it( 'polls while a rule is pending', () => {
 			expect(
 				refetchIntervalFor(
@@ -124,39 +110,11 @@ describe( 'site edge rules queries', () => {
 	} );
 
 	describe( 'siteEdgeRuleQuery', () => {
-		it( 'passes verify through and keys the cache by it', async () => {
-			nock( BASE )
-				.get( `${ RULES_PATH }/block-crawlers` )
-				.query( { verify: 'skip' } )
-				.reply( 200, rule( { edge_state: undefined } ) );
-
-			const query = siteEdgeRuleQuery( SITE_ID, 'block-crawlers', 'skip' );
-			const data = await queryClient.fetchQuery( query );
-
-			expect( data.rule_name ).toBe( 'block-crawlers' );
-			expect( query.queryKey ).not.toEqual(
-				siteEdgeRuleQuery( SITE_ID, 'block-crawlers', 'cached' ).queryKey
-			);
-		} );
-
 		it( 'polls while the rule is pending', () => {
 			expect( ruleRefetchIntervalFor( rule( { edge_state: 'pending' } ) ) ).toBe(
 				EDGE_RULES_PENDING_POLL_INTERVAL
 			);
 			expect( ruleRefetchIntervalFor( rule() ) ).toBe( false );
-		} );
-	} );
-
-	describe( 'siteEdgeRuleCatalogQuery', () => {
-		it( 'passes the scope through', async () => {
-			nock( BASE )
-				.get( `${ RULES_PATH }/catalog` )
-				.query( { scope: 'site' } )
-				.reply( 200, { catalog: [ { rule_key: 'managed.block_ai_crawlers' } ], matchers: null } );
-
-			const data = await queryClient.fetchQuery( siteEdgeRuleCatalogQuery( SITE_ID, 'site' ) );
-
-			expect( data.catalog ).toHaveLength( 1 );
 		} );
 	} );
 
@@ -281,7 +239,7 @@ describe( 'site edge rules queries', () => {
 			expect( queryClient.getQueryData( listKey ) ).toBeUndefined();
 		} );
 
-		it( 'enables a rule and refetches the list after restoring all rules', async () => {
+		it( 'enables a rule and refetches the list after resuming all rules', async () => {
 			queryClient.setQueryData(
 				listKey,
 				listResponse( [ rule( { desired_state: 'disabled' } ) ] )
@@ -297,32 +255,12 @@ describe( 'site edge rules queries', () => {
 			await runMutation( siteEdgeRuleEnableMutation( SITE_ID ), 'block-crawlers' );
 			expect( queryClient.getQueryData( listKey )?.rules[ 0 ].desired_state ).toBe( 'enabled' );
 
-			await runMutation( siteEdgeRulesRestoreAllMutation( SITE_ID ), undefined );
+			await runMutation( siteEdgeRulesResumeAllMutation( SITE_ID ), undefined );
 			expect( queryClient.getQueryState( listKey )?.isInvalidated ).toBe( true );
 			expect( nock.isDone() ).toBe( true );
 		} );
 
-		it( 'validates a rule without touching the list', async () => {
-			queryClient.setQueryData( listKey, listResponse( [ rule() ] ) );
-
-			nock( BASE )
-				.post( `${ RULES_PATH }/validate` )
-				.reply( 200, {
-					valid: true,
-					normalized_rule_definition: { version: 1, input: {} },
-					warnings: [],
-				} );
-
-			const result = await runMutation( siteEdgeRuleValidateMutation( SITE_ID ), {
-				rule_key: 'managed.block_ai_crawlers',
-				rule_definition: { version: 1, input: {} },
-			} );
-
-			expect( result.valid ).toBe( true );
-			expect( queryClient.getQueryState( listKey )?.isInvalidated ).toBe( false );
-		} );
-
-		it( 'refetches the list after suspending all rules', async () => {
+		it( 'refetches the list after pausing all rules', async () => {
 			queryClient.setQueryData( listKey, listResponse( [ rule() ] ) );
 
 			nock( BASE ).post( `${ RULES_PATH }/suspend-all` ).reply( 202, {
@@ -332,7 +270,7 @@ describe( 'site edge rules queries', () => {
 				skipped_wpcloud: 0,
 			} );
 
-			await runMutation( siteEdgeRulesSuspendAllMutation( SITE_ID ), undefined );
+			await runMutation( siteEdgeRulesPauseAllMutation( SITE_ID ), undefined );
 
 			expect( queryClient.getQueryState( listKey )?.isInvalidated ).toBe( true );
 		} );

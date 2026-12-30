@@ -3,8 +3,8 @@ import type { trackScrollPage } from 'calypso/reader/controller-helper';
 import type { ComponentType } from 'react';
 
 /**
- * The `Stream` props TypeScript callers use. `Stream` is still a JS module with
- * PropTypes, so this is the one place its prop list is hand-typed.
+ * The `Stream` props TypeScript callers use. `Stream` is still a JS module, so this
+ * is the one place its prop list is hand-typed.
  */
 export interface StreamProps {
 	streamKey: string;

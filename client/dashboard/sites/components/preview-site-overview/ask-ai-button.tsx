@@ -1,11 +1,5 @@
 import { localizeUrl } from '@automattic/i18n-utils';
-import {
-	__experimentalText as Text,
-	Button,
-	Dropdown,
-	MenuItem,
-	NavigableMenu,
-} from '@wordpress/components';
+import { Button, Dropdown, MenuItem, NavigableMenu } from '@wordpress/components';
 import { useDispatch } from '@wordpress/data';
 import { __, sprintf } from '@wordpress/i18n';
 import { Icon, chevronDown, copy } from '@wordpress/icons';
@@ -20,6 +14,7 @@ import {
 	MCP_SERVER_URL,
 	getConnectAgents,
 } from '../../../account/mcp/utils/connect-agents';
+import { Text } from '../../../components/text';
 import { dashboardLink } from '../../../utils/link';
 
 const logoOf = ( key: string ) => getConnectAgents().find( ( agent ) => agent.key === key )?.logo;
@@ -182,10 +177,10 @@ export default function AskAiButton( {
 			renderContent={ ( { onClose } ) => (
 				<div className="preview-site-overview__ask-ai">
 					<Stack direction="column" className="preview-site-overview__ask-ai-intro">
-						<Text id={ titleId } weight={ 600 }>
+						<Text id={ titleId } variant="heading-md">
 							{ __( 'Choose your AI tool' ) }
 						</Text>
-						<Text id={ introId } variant="muted">
+						<Text id={ introId } tone="muted">
 							{ __(
 								'We copy a short starter message. Your AI tool asks what you want to do, then does the steps for you.'
 							) }
@@ -219,8 +214,8 @@ export default function AskAiButton( {
 									</span>
 								) }
 								<span className="preview-site-overview__ask-ai-tool">
-									<Text weight={ 600 }>{ tool.name }</Text>
-									<Text variant="muted">{ tool.description }</Text>
+									<Text variant="heading-md">{ tool.name }</Text>
+									<Text tone="muted">{ tool.description }</Text>
 								</span>
 							</MenuItem>
 						) ) }

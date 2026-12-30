@@ -3,11 +3,11 @@ import { useQuery } from '@tanstack/react-query';
 import {
 	__experimentalInputControl as InputControl,
 	__experimentalInputControlSuffixWrapper as InputControlSuffixWrapper,
-	__experimentalVStack as VStack,
 	Button,
 } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
 import { closeSmall } from '@wordpress/icons';
+import { Stack } from '@wordpress/ui';
 import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Text } from '../../../../components/text';
@@ -268,10 +268,9 @@ export function WebsiteAddressPicker( {
 		>
 			{ statusMessage ? (
 				<Text
-					as="p"
+					tone="muted"
+					render={ <p /> }
 					role="status"
-					size={ 13 }
-					variant="muted"
 					className="dashboard-amplify-scan-form__suggestions-status"
 				>
 					{ statusMessage }
@@ -298,14 +297,19 @@ export function WebsiteAddressPicker( {
 							<span className="dashboard-amplify-scan-form__suggestion-thumbnail">
 								<SiteScreenshot url={ site.url } alt="" compact decorative fill />
 							</span>
-							<VStack spacing={ 0.5 } className="dashboard-amplify-scan-form__suggestion-details">
-								<Text weight={ 600 } truncate>
+							<Stack
+								direction="column"
+								gap="xs"
+								justify="center"
+								className="dashboard-amplify-scan-form__suggestion-details"
+							>
+								<Text variant="heading-md" truncate>
 									{ site.label }
 								</Text>
-								<Text size={ 12 } variant="muted" truncate className="dashboard-amplify-url">
+								<Text variant="body-sm" tone="muted" truncate className="dashboard-amplify-url">
 									{ site.hostname }
 								</Text>
-							</VStack>
+							</Stack>
 						</div>
 					) ) }
 				</div>

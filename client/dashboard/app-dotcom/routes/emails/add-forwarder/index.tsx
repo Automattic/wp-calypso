@@ -296,7 +296,7 @@ export default function EmailsAddForwarderScreen() {
 			) }
 			{ eligibleDomains.length === 0 ? (
 				<>
-					<Text size={ 16 }>
+					<Text variant="body-lg">
 						{ __( 'You do not have any domains eligible for email forwarding.' ) }
 					</Text>
 					<AddNewDomain origin="add-forwarder" />
@@ -346,7 +346,7 @@ export default function EmailsAddForwarderScreen() {
 								</div>
 
 								{ untokenizedInput.trim() !== '' && ! isUntokenizedInputValidEmail && (
-									<Text intent="error">{ __( 'Please enter a valid email address.' ) }</Text>
+									<Text tone="error">{ __( 'Please enter a valid email address.' ) }</Text>
 								) }
 
 								{ unverifiedAddresses.length > 0 && (
@@ -436,7 +436,7 @@ export default function EmailsAddForwarderScreen() {
 								) }
 
 								{ ! allFieldsSet && (
-									<Text variant="muted">
+									<Text tone="muted">
 										{ __(
 											'Enter an email address, select a domain, and add at least one forwarding address to continue.'
 										) }

@@ -1,11 +1,11 @@
 import { activeAgencyQuery } from '@automattic/api-queries';
 import { useQuery } from '@tanstack/react-query';
-import { __experimentalText as Text } from '@wordpress/components';
 import { __, _n, sprintf } from '@wordpress/i18n';
 import { Link, Stack } from '@wordpress/ui';
 import { useIntlLocale } from '../../../../app/locale';
 import { Card, CardBody, CardDivider, CardHeader } from '../../../../components/card';
 import { SectionHeader } from '../../../../components/section-header';
+import { Text } from '../../../../components/text';
 import { crossoverLinkProps } from '../../../crossover/utils/store';
 import { OWNER_ROLE } from '../../../team/constants';
 import { useAgencyPressablePlan } from '../../hooks/use-agency-pressable-plan';
@@ -69,8 +69,8 @@ export default function PressableUsageCard( { existingPlan }: { existingPlan: Ag
 					{ activeTitanOrders.length > 0 && (
 						<Stack direction="column" gap="lg">
 							<Stack gap="sm" align="flex-start" justify="space-between" wrap="wrap">
-								<Text weight={ 500 }>{ __( 'Titan Email' ) }</Text>
-								<Text variant="muted">
+								<Text variant="heading-md">{ __( 'Titan Email' ) }</Text>
+								<Text tone="muted">
 									{ sprintf(
 										/* translators: %1$s is a number of inboxes, e.g. "7 inboxes"; %2$s is a number of domains, e.g. "2 domains". */
 										__( '%1$s across %2$s' ),
@@ -86,9 +86,9 @@ export default function PressableUsageCard( { existingPlan }: { existingPlan: Ag
 							{ activeTitanOrders.map( ( order ) => (
 								<Stack gap="sm" align="flex-start" justify="space-between" key={ order.domain }>
 									<Stack gap="sm" align="center" justify="flex-start" wrap="wrap">
-										<Text weight={ 500 }>{ order.domain }</Text>
+										<Text variant="heading-md">{ order.domain }</Text>
 										{ order.trial_end_at && (
-											<Text variant="muted">
+											<Text tone="muted">
 												{ sprintf(
 													/* translators: %s is the trial end date, e.g. "October 3". */
 													__( 'Trial ends %s' ),
@@ -97,7 +97,7 @@ export default function PressableUsageCard( { existingPlan }: { existingPlan: Ag
 											</Text>
 										) }
 									</Stack>
-									<Text variant="muted">{ formatInboxCount( order.billable_inboxes ) }</Text>
+									<Text tone="muted">{ formatInboxCount( order.billable_inboxes ) }</Text>
 								</Stack>
 							) ) }
 						</Stack>

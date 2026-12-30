@@ -55,7 +55,7 @@
 		"@wordpress/ui": "catalog:",
 		"@wordpress/url": "catalog:",
 		"clsx": "^2.1.1",
-		"social-logos": "^3.4.4",
+		"social-logos": "^3.4.6",
 		"tslib": "^2.9.1",
 		"wpcom-proxy-request": "workspace:^"
 	},
@@ -64,8 +64,8 @@
 		"@automattic/calypso-color-schemes": "workspace:^",
 		"@automattic/calypso-storybook": "workspace:^",
 		"@automattic/calypso-typescript-config": "workspace:^",
-		"@storybook/addon-a11y": "^11.0.7",
-		"@storybook/react": "^11.0.7",
+		"@storybook/addon-a11y": "^11.1.0",
+		"@storybook/react": "^11.1.0",
 		"@testing-library/dom": "^10.4.2",
 		"@testing-library/jest-dom": "^8.0.0",
 		"@testing-library/react": "^16.3.3",
@@ -74,11 +74,11 @@
 		"postcss": "^8.5.35",
 		"react": "^18.3.1",
 		"react-dom": "^18.3.1",
-		"storybook": "^11.0.7",
+		"storybook": "^11.1.0",
 		"typescript": "npm:@typescript/typescript6@^6.0.2",
-		"vite": "^8.4.4",
+		"vite": "^8.4.6",
 		"vitest": "^5.1.2",
-		"webpack": "^5.113.0"
+		"webpack": "^5.114.3"
 	},
 	"peerDependencies": {
 		"@wordpress/i18n": "^7.4.1",

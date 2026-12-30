@@ -9,6 +9,7 @@
 }
 
 .gift-claim__banner {
+	box-sizing: border-box;
 	padding: 12px 16px;
 	border: 1px dashed var( --color-neutral-20 );
 	border-radius: 4px;

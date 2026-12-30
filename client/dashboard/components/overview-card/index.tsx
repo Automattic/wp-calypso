@@ -47,6 +47,12 @@ export interface OverviewCardProps {
 
 	upsellFeatureId?: string;
 
+	/**
+	 * Extra properties for the card's impression and click events, for example an experiment
+	 * variation. They cannot replace the card's own IDs.
+	 */
+	tracksProperties?: Record< string, string | number | boolean >;
+
 	/** Set to false in apps outside the dashboard's TanStack Router, so relative links render as plain anchors. */
 	shouldUseRouterLink?: boolean;
 
@@ -67,6 +73,7 @@ export default function OverviewCard( {
 	externalLink: externalLinkProp,
 	tracksId,
 	upsellFeatureId,
+	tracksProperties,
 	shouldUseRouterLink = true,
 	bottom,
 	onClick,
@@ -123,14 +130,7 @@ export default function OverviewCard( {
 				<Stack gap="sm" align="center" justify="space-between">
 					<Stack gap="sm" align="center" justify="center">
 						{ icon && <Icon className="dashboard-overview-card__icon" icon={ icon } /> }
-						<Text
-							className="dashboard-overview-card__title"
-							variant="muted"
-							lineHeight="16px"
-							size={ 11 }
-							weight={ 500 }
-							upperCase
-						>
+						<Text variant="heading-sm" tone="muted" className="dashboard-overview-card__title">
 							{ title }
 						</Text>
 					</Stack>
@@ -165,11 +165,9 @@ export default function OverviewCard( {
 							</TextBlur>
 						</Heading>
 						<Text
+							variant="body-sm"
 							id={ descriptionId }
-							intent={ intent === 'warning' || intent === 'error' ? intent : undefined }
-							variant={ intent === 'warning' || intent === 'error' ? undefined : 'muted' }
-							lineHeight="16px"
-							size={ 12 }
+							tone={ intent === 'warning' || intent === 'error' ? intent : 'muted' }
 						>
 							<TextBlur isBlurred={ !! isLoading } length={ 20 }>
 								{ description }
@@ -188,11 +186,7 @@ export default function OverviewCard( {
 					strokeColor="var(--wp-admin-theme-color)"
 					strokeWidth={ 1.5 }
 					variant={ progress.variant }
-					customText={
-						<Text lineHeight="20px" size={ 15 } weight={ 500 }>
-							{ progress.label }
-						</Text>
-					}
+					customText={ <Text variant="heading-lg">{ progress.label }</Text> }
 				/>
 			) }
 		</Stack>
@@ -204,11 +198,13 @@ export default function OverviewCard( {
 		if ( tracksId ) {
 			if ( intent === 'upsell' ) {
 				recordTracksEvent( 'calypso_dashboard_upsell_click', {
+					...tracksProperties,
 					upsell_id: tracksId,
 					upsell_feature_id: upsellFeatureId,
 				} );
 			} else {
 				recordTracksEvent( 'calypso_dashboard_overview_card_click', {
+					...tracksProperties,
 					card_id: tracksId,
 					intent,
 				} );
@@ -281,6 +277,7 @@ export default function OverviewCard( {
 						<ComponentViewTracker
 							eventName="calypso_dashboard_upsell_impression"
 							properties={ {
+								...tracksProperties,
 								upsell_id: tracksId,
 								upsell_feature_id: upsellFeatureId,
 							} }
@@ -288,7 +285,7 @@ export default function OverviewCard( {
 					) : (
 						<ComponentViewTracker
 							eventName="calypso_dashboard_overview_card_impression"
-							properties={ { card_id: tracksId, intent } }
+							properties={ { ...tracksProperties, card_id: tracksId, intent } }
 						/>
 					) ) }
 				{ renderContent() }

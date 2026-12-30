@@ -2309,18 +2309,6 @@ describe( 'selectors', () => {
 
 			expect( dashboardUrl ).toBeNull();
 		} );
-		test( "should return null if we can't find the adminUrl", () => {
-			const dashboardUrl = getJetpackSearchDashboardUrl(
-				{
-					sites: {
-						items: {},
-					},
-				},
-				2916284
-			);
-
-			expect( dashboardUrl ).toBeNull();
-		} );
 		test( 'should return default dashboard for old JP versions', () => {
 			const dashboardUrl = getJetpackSearchDashboardUrl(
 				{

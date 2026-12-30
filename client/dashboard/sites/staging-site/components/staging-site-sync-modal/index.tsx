@@ -8,8 +8,6 @@ import {
 	Button,
 	Modal,
 	Icon,
-	__experimentalText as Text,
-	__experimentalVStack as VStack,
 	__experimentalHeading as Heading,
 	CheckboxControl,
 	SelectControl,
@@ -35,6 +33,7 @@ import { CardDivider } from '../../../../components/card';
 import InlineSupportLink from '../../../../components/inline-support-link';
 import { Notice } from '../../../../components/notice';
 import RouterLink from '../../../../components/router-link';
+import { Text } from '../../../../components/text';
 import { wpcomLink } from '../../../../utils/link';
 import Environment, { EnvironmentType } from '../environment';
 import type { FileBrowserConfig } from '../../../../../my-sites/backup/backup-contents-page/file-browser';
@@ -83,7 +82,7 @@ const EnvironmentLabel = ( { environmentType, siteTitle }: EnvironmentLabelProps
 				<Environment environmentType={ environmentType } />
 				{ siteTitle && ! isSmallViewport && (
 					<Text
-						variant="muted"
+						tone="muted"
 						style={ {
 							whiteSpace: 'nowrap',
 							overflow: 'hidden',
@@ -401,7 +400,7 @@ function StagingSiteSyncModalInner( {
 
 	return (
 		<Modal title={ syncConfig[ environment ].title } onRequestClose={ handleClose } size="large">
-			<VStack spacing={ 5 }>
+			<Stack direction="column" gap="xl" justify="center">
 				<Text>
 					{ createInterpolateElement( syncConfig[ environment ].description, {
 						a: (
@@ -432,17 +431,17 @@ function StagingSiteSyncModalInner( {
 					</>
 				) }
 				{ /* File selection and database controls */ }
-				<VStack spacing={ 5 }>
+				<Stack direction="column" gap="xl" justify="center">
 					{ shouldDisableGranularSync ? (
 						<Notice title={ __( 'All files, folders, and database will be synced' ) }>
 							<Stack direction="column" gap="sm">
-								<Text as="p">
+								<Text render={ <p /> }>
 									{ __(
 										'Selective sync is temporarily disabled. Selecting individual items to sync will be enabled automatically once your first backup is complete. Wait a few minutes or run a full sync in the meantime.'
 									) }
 								</Text>
 								{ sourceHasWoo && targetEnvironment === 'production' && (
-									<Text as="p">
+									<Text render={ <p /> }>
 										{ createInterpolateElement(
 											__(
 												'This site also has WooCommerce installed. We do not recommend syncing or pushing data from a staging site to live production news sites or sites that use eCommerce plugins. <a>Learn more</a>'
@@ -510,7 +509,7 @@ function StagingSiteSyncModalInner( {
 									</Stack>
 									{ displayBackupDate && (
 										<Stack gap="xs" align="center" justify="flex-start">
-											<Text variant="muted">
+											<Text tone="muted">
 												{ createInterpolateElement(
 													__( 'Content from the latest backup: <date />.' ),
 													{
@@ -548,13 +547,13 @@ function StagingSiteSyncModalInner( {
 							{ hasWarning && (
 								<Notice variant="warning" title={ __( 'Warning! Database will be overwritten' ) }>
 									<Stack direction="column" gap="sm">
-										<Text as="p">
+										<Text render={ <p /> }>
 											{ __(
 												'Selecting database option will overwrite the site database, including any posts, pages, products, or orders.'
 											) }
 										</Text>
 										{ showWooCommerceWarning && (
-											<Text as="p">
+											<Text render={ <p /> }>
 												{ createInterpolateElement(
 													__(
 														'This site also has WooCommerce installed. We do not recommend syncing or pushing data from a staging site to live production news sites or sites that use eCommerce plugins. <a>Learn more</a>'
@@ -628,8 +627,8 @@ function StagingSiteSyncModalInner( {
 							</Button>
 						</ButtonStack>
 					</Stack>
-				</VStack>
-			</VStack>
+				</Stack>
+			</Stack>
 		</Modal>
 	);
 }

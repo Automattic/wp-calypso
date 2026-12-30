@@ -5,6 +5,7 @@ import { external, Icon } from '@wordpress/icons';
 import clsx from 'clsx';
 import { useTranslate } from 'i18n-calypso';
 import {
+	useEffect,
 	useLayoutEffect,
 	useMemo,
 	useRef,
@@ -12,6 +13,7 @@ import {
 	type ComponentProps,
 	type ReactNode,
 } from 'react';
+import { useInView } from 'react-intersection-observer';
 import ReaderFeaturedVideo from 'calypso/blocks/reader-featured-video';
 import StoryContent from 'calypso/blocks/reader-full-post/story-content';
 import { SiteIcon } from 'calypso/blocks/site-icon';
@@ -33,6 +35,10 @@ export function StreamPostIcon( {
 	return <SiteIcon { ...props } iconUrl={ avatar } alt={ author?.name } />;
 }
 
+// How long the end of a post stays on screen before the post counts as read, so that scrolling past
+// posts doesn't mark them all as read.
+const READ_DELAY = 2000;
+
 interface StreamPostProps {
 	post: CardPost & {
 		content_no_html?: string;
@@ -43,6 +49,8 @@ interface StreamPostProps {
 	children: ReactNode;
 	freshlyPressedOn?: string;
 	onExpand?: () => void;
+	showFullPost?: boolean;
+	onReadToEnd?: () => void;
 	onPlay?: () => void;
 	isPlaying?: boolean;
 }
@@ -52,11 +60,15 @@ export function StreamPost( {
 	children,
 	freshlyPressedOn,
 	onExpand,
+	showFullPost = false,
+	onReadToEnd,
 	onPlay,
 	isPlaying = false,
 }: StreamPostProps ) {
 	const translate = useTranslate();
-	const [ expanded, setExpanded ] = useState( false );
+	const [ isToggledOpen, setIsToggledOpen ] = useState( false );
+	// Once per card, so a post that's marked as unread again stays that way.
+	const [ hasReadToEnd, setHasReadToEnd ] = useState( false );
 	const [ failedImage, setFailedImage ] = useState< string >();
 	const contentRef = useRef< HTMLDivElement >( null );
 	const buttonRef = useRef< HTMLButtonElement >( null );
@@ -70,14 +82,14 @@ export function StreamPost( {
 		summary !== excerpt ||
 		excerpt.endsWith( '…' ) ||
 		( post.content_no_html?.length ?? 0 ) > excerpt.length;
+	const hasFullContent = ! post.use_excerpt && !! post.content && post._state !== 'minimal';
 	const canExpand = useMemo(
-		() =>
-			! post.use_excerpt &&
-			!! post.content &&
-			post._state !== 'minimal' &&
-			( isTextCut || hasContentMissingFromCard( post ) ),
-		[ isTextCut, post ]
+		() => hasFullContent && ( isTextCut || hasContentMissingFromCard( post ) ),
+		[ hasFullContent, isTextCut, post ]
 	);
+	const isFullPost = showFullPost && hasFullContent;
+	const expanded = isFullPost || isToggledOpen;
+	const { ref: endRef, inView: isEndInView } = useInView( { skip: ! isFullPost || hasReadToEnd } );
 	const showImage = ! expanded || ! isCardImageInContent( post );
 	const imageUrl =
 		showImage && media?.mediaType === 'image' && media.src && media.src !== failedImage
@@ -116,8 +128,35 @@ export function StreamPost( {
 			initialTop.current = contentRef.current?.getBoundingClientRect().top;
 			onExpand?.();
 		}
-		setExpanded( ! expanded );
+		setIsToggledOpen( ! expanded );
 	}
+
+	useEffect( () => {
+		if ( ! isFullPost || ! isEndInView || hasReadToEnd ) {
+			return;
+		}
+		const timer = setTimeout( () => {
+			setHasReadToEnd( true );
+			onReadToEnd?.();
+		}, READ_DELAY );
+		return () => clearTimeout( timer );
+	}, [ isFullPost, isEndInView, hasReadToEnd, onReadToEnd ] );
+
+	const featuredImage =
+		image &&
+		( post.URL ? (
+			<a
+				className="stream-post__image"
+				href={ post.URL }
+				target="_blank"
+				rel="external noopener noreferrer"
+			>
+				{ image }
+			</a>
+		) : (
+			<div className="stream-post__image">{ image }</div>
+		) );
+	const hasToggle = canExpand && ! showFullPost;
 
 	return (
 		<div className="stream-post">
@@ -138,6 +177,7 @@ export function StreamPost( {
 					) }
 				</Heading>
 			) }
+			{ isFullPost && featuredImage }
 			<div ref={ contentRef } tabIndex={ expanded ? -1 : undefined } dir="auto">
 				{ expanded && (
 					<div
@@ -151,7 +191,7 @@ export function StreamPost( {
 						<StoryContent content={ post.content } />
 					</div>
 				) }
-				{ ( excerpt || canExpand || post.use_excerpt ) && (
+				{ ( ( ! expanded && excerpt ) || hasToggle || post.use_excerpt ) && (
 					<p className="stream-post__excerpt">
 						{ ! expanded && excerpt && <>{ excerpt } </> }
 						{ post.use_excerpt && post.URL ? (
@@ -164,7 +204,7 @@ export function StreamPost( {
 								{ translate( 'Read on site' ) } <Icon icon={ external } size={ 14 } />
 							</a>
 						) : (
-							canExpand && (
+							hasToggle && (
 								<Button
 									__next40pxDefaultSize
 									ref={ buttonRef }
@@ -180,19 +220,7 @@ export function StreamPost( {
 					</p>
 				) }
 			</div>
-			{ image &&
-				( post.URL ? (
-					<a
-						className="stream-post__image"
-						href={ post.URL }
-						target="_blank"
-						rel="external noopener noreferrer"
-					>
-						{ image }
-					</a>
-				) : (
-					<div className="stream-post__image">{ image }</div>
-				) ) }
+			{ ! isFullPost && featuredImage }
 			{ ! expanded && media?.mediaType === 'video' && (
 				<ReaderFeaturedVideo
 					{ ...media }
@@ -202,6 +230,7 @@ export function StreamPost( {
 					isExpanded={ isPlaying }
 				/>
 			) }
+			{ isFullPost && <div ref={ endRef } /> }
 			{ children }
 		</div>
 	);

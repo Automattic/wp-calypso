@@ -389,7 +389,9 @@ export default function CheckoutMain( {
 		productsForCart,
 		areCartProductsPreparing,
 		couponCodeFromUrl: hasNoDomainsToBuy ? undefined : savedCart?.coupon || couponCodeFromUrl,
-		replaceInitialProducts: domainSignupRequested,
+		// A renewal link replaces the cart so a renewal left over from an earlier,
+		// abandoned visit can't be paid for in place of the one requested.
+		replaceInitialProducts: domainSignupRequested || addingRenewals,
 		applyCoupon,
 		addProductsToCart,
 		addingRenewals,

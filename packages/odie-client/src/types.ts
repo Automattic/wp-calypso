@@ -43,6 +43,8 @@ export type OdieAssistantContextInterface = {
 	launcherContext?: string;
 	// The product's AI disclosure line, already translated.
 	aiDisclosureLine?: string;
+	// Shows the number of sources, with an icon, next to the message actions.
+	showSourcesCount?: boolean;
 	// Set while the Help Center is open from checkout as part of the checkout support experiment.
 	checkoutSupportVariation?: CheckoutSupportVariation;
 	setExperimentVariationName: ( variationName: string | null | undefined ) => void;
@@ -79,6 +81,8 @@ export type OdieAssistantProviderProps = {
 	isChatRestricted?: boolean;
 	launcherContext?: string;
 	aiDisclosureLine?: string;
+	// Shows the number of sources, with an icon, next to the message actions.
+	showSourcesCount?: boolean;
 	children?: ReactNode;
 	setChatStatus?: ( status: ChatStatus ) => void;
 } & PropsWithChildren;
@@ -131,6 +135,8 @@ export type Context = {
 	section_name?: string;
 	session_id?: string;
 	site_id: number | null;
+	// Replies the bot suggests. Not validated: use `getSuggestedReplies`.
+	suggestions?: unknown;
 	sources?: Source[];
 	classification_results?: ClassificationResults;
 	question_tags?: ClassificationResults;

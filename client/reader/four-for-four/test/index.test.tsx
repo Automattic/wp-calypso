@@ -179,7 +179,7 @@ describe( 'FourForFour', () => {
 		renderWithProvider( <FourForFour />, { initialState } );
 
 		const second = await screen.findByRole( 'button', {
-			name: 'Second Site Poems about the sea.',
+			name: /^Second Site.*Poems about the sea\.$/,
 		} );
 		expect( second ).toHaveAttribute( 'aria-pressed', 'true' );
 		expect( screen.getByRole( 'button', { name: 'Third Site' } ) ).toHaveAttribute(

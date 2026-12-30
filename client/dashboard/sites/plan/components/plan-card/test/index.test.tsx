@@ -3,7 +3,7 @@
  * @vitest-environment-options {"url": "http://my.a4a.localhost/"}
  */
 
-import { screen } from '@testing-library/react';
+import { screen, waitFor } from '@testing-library/react';
 import nock from 'nock';
 import { vi } from 'vitest';
 import { APP_CONTEXT_DEFAULT_CONFIG } from '../../../../../app/context';
@@ -28,24 +28,37 @@ function mockMediaStorage() {
 
 const mediaStorage = { max_storage_bytes: 1000, storage_used_bytes: 100 };
 
+function mockPlans() {
+	nock( 'https://public-api.wordpress.com' )
+		.get( `/rest/v1.4/sites/${ site.ID }/plans` )
+		.query( true )
+		.reply( 200, {
+			plans: {
+				1: { id: 456, current_plan: true, original_price: { amount: 0 }, cost_overrides: [] },
+			},
+		} );
+}
+
+function mockPurchases() {
+	return nock( 'https://public-api.wordpress.com' )
+		.get( '/rest/v1.2/upgrades' )
+		.query( { site: site.ID } );
+}
+
+function mockMetrics() {
+	return nock( 'https://public-api.wordpress.com' )
+		.get( `/wpcom/v2/sites/${ site.ID }/hosting/metrics` )
+		.query( true )
+		.reply( 200, { data: { periods: [] } } );
+}
+
+const purchases = [ { ID: '456' } ];
+
 describe( '<PlanCard>', () => {
 	beforeEach( () => {
-		nock( 'https://public-api.wordpress.com' )
-			.get( `/rest/v1.4/sites/${ site.ID }/plans` )
-			.query( true )
-			.reply( 200, {
-				plans: {
-					1: { id: 456, current_plan: true, original_price: { amount: 0 }, cost_overrides: [] },
-				},
-			} );
-		nock( 'https://public-api.wordpress.com' )
-			.get( '/rest/v1.2/upgrades' )
-			.query( { site: site.ID } )
-			.reply( 200, [ { ID: '456' } ] );
-		nock( 'https://public-api.wordpress.com' )
-			.get( `/wpcom/v2/sites/${ site.ID }/hosting/metrics` )
-			.query( true )
-			.reply( 200, { data: { periods: [] } } );
+		mockPlans();
+		mockPurchases().reply( 200, purchases );
+		mockMetrics();
 	} );
 
 	test( 'links the plan and purchases to WordPress.com when the app has no billing routes', async () => {
@@ -69,6 +82,33 @@ describe( '<PlanCard>', () => {
 			expect.stringMatching( /\/purchases\/subscriptions\/example\.com$/ )
 		);
 		expect( purchasesLink ).toHaveAttribute( 'target', '_blank' );
+	} );
+
+	test( 'does not refetch the bandwidth when the hour turns', async () => {
+		vi.useFakeTimers( { toFake: [ 'Date' ] } );
+		vi.setSystemTime( new Date( 2026, 11, 17, 10, 59, 59 ) );
+		nock.cleanAll();
+		mockPlans();
+		const metrics = mockMetrics();
+		mockMediaStorage().reply( 200, mediaStorage );
+		let sendPurchases = () => {};
+		const purchasesSent = new Promise< void >( ( resolve ) => ( sendPurchases = resolve ) );
+		mockPurchases().reply( async () => {
+			await purchasesSent;
+			return [ 200, purchases ];
+		} );
+
+		try {
+			render( <PlanCard site={ site } /> );
+
+			await waitFor( () => expect( metrics.isDone() ).toBe( true ) );
+			vi.setSystemTime( new Date( 2026, 11, 17, 11, 0, 0 ) );
+			sendPurchases();
+
+			expect( await screen.findByRole( 'link', { name: /See all purchases/ } ) ).toBeVisible();
+		} finally {
+			vi.useRealTimers();
+		}
 	} );
 
 	test( 'shows a preview site the date it is deleted and a link to keep it', async () => {

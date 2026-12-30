@@ -1,6 +1,6 @@
 import { siteOwnerTransferMutation } from '@automattic/api-queries';
 import { useMutation } from '@tanstack/react-query';
-import { __experimentalText as Text, Button } from '@wordpress/components';
+import { Button } from '@wordpress/components';
 import { DataForm } from '@wordpress/dataviews';
 import { createInterpolateElement } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
@@ -8,6 +8,7 @@ import { Stack } from '@wordpress/ui';
 import React, { useState } from 'react';
 import { withSnackbar } from '../../../../app/snackbars/with-snackbar';
 import { ButtonStack } from '../../../../components/button-stack';
+import { Heading } from '../../../../components/heading';
 import Notice from '../../../../components/notice';
 import { SectionHeader } from '../../../../components/section-header';
 import type { Site, SiteOwnerTransferContext } from '@automattic/api-core';
@@ -48,9 +49,9 @@ const form = {
 const List = ( { title, children }: { title: string; children: React.ReactNode } ) => {
 	return (
 		<Stack direction="column" gap="sm">
-			<Text weight={ 500 } as="h3">
+			<Heading level={ 3 } variant="heading-md">
 				{ title }
-			</Text>
+			</Heading>
 			<ul style={ { paddingInlineStart: '20px', margin: 0 } }>{ children }</ul>
 		</Stack>
 	);
@@ -176,9 +177,9 @@ export function StartSiteTransferForm( {
 						</li>
 					</List>
 				</Stack>
-				<Text weight={ 500 } lineHeight="32px" as="h3">
+				<Heading level={ 3 } variant="heading-md">
 					{ __( 'To transfer your site, review and accept the following statements:' ) }
-				</Text>
+				</Heading>
 				<DataForm< StartSiteTransferFormData >
 					data={ formData }
 					fields={ fields }

@@ -9,14 +9,7 @@ import {
 } from '@automattic/api-queries';
 import { useQuery, useSuspenseQuery, UseMutationResult } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
-import {
-	Button,
-	RadioControl,
-	SelectControl,
-	ToggleControl,
-	__experimentalText as Text,
-	Spinner,
-} from '@wordpress/components';
+import { Button, RadioControl, SelectControl, ToggleControl, Spinner } from '@wordpress/components';
 import { DataForm, Field, type DataFormControlProps } from '@wordpress/dataviews';
 import { createInterpolateElement } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
@@ -33,6 +26,7 @@ import {
 } from 'react';
 import ComboboxControl from '../../../../components/combobox-control';
 import { SectionHeader } from '../../../../components/section-header';
+import { Text } from '../../../../components/text';
 import { useInstallGithub } from '../../hooks/use-install-github';
 import { AdvancedWorkflowStyle } from '../advanced-workflow-style';
 import type {
@@ -118,9 +112,7 @@ const RepositorySelector = ( {
 
 	return (
 		<Stack direction="column" gap="sm">
-			<Text weight={ 500 } size="11" style={ { textTransform: 'uppercase' } }>
-				{ __( 'Repository' ) }
-			</Text>
+			<Text variant="heading-sm">{ __( 'Repository' ) }</Text>
 			<div ref={ comboboxRef }>
 				<ComboboxControl
 					allowReset
@@ -158,9 +150,7 @@ const GithubAccountSelector = ( {
 	return (
 		<Stack direction="column" gap="sm">
 			<Stack gap="sm" align="center" justify="space-between">
-				<Text weight={ 500 } size="11" style={ { textTransform: 'uppercase' } }>
-					{ __( 'GitHub account' ) }
-				</Text>
+				<Text variant="heading-sm">{ __( 'GitHub account' ) }</Text>
 				<Button variant="link" onClick={ onAddGithubAccount }>
 					{ __( 'Add GitHub account' ) }
 				</Button>

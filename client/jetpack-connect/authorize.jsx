@@ -7,11 +7,9 @@ import {
 import { browserLocation, getUrlParts } from '@automattic/calypso-url';
 import { Button, Card, FormLabel, Gridicon } from '@automattic/components';
 import { Spinner as WPSpinner, Modal } from '@wordpress/components';
-import { getQueryArg } from '@wordpress/url';
 import clsx from 'clsx';
 import debugModule from 'debug';
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { Component, Fragment } from 'react';
 import { connect } from 'react-redux';
 import { compose } from 'redux';
@@ -102,7 +100,7 @@ import {
 	clearSource,
 } from './persistence-utils';
 import AuthorizationScreenReaderIndicator from './screen-reader-indicator';
-import { authQueryPropTypes, getRetryAuthUrl, getRoleFromScope } from './utils';
+import { getRetryAuthUrl, getRoleFromScope } from './utils';
 import wooDnaConfig from './woo-dna-config';
 import WooInstallExtSuccessNotice from './woo-install-ext-success-notice';
 import { WooLoader } from './woo-loader';
@@ -116,35 +114,6 @@ const MAX_AUTH_ATTEMPTS = 3;
 const WOO_LOADER_STAGES = [ ConnectingYourAccountStage, PlaceholderStage ];
 
 export class JetpackAuthorize extends Component {
-	static propTypes = {
-		authQuery: authQueryPropTypes.isRequired,
-
-		// Connected props
-		authAttempts: PropTypes.number.isRequired,
-		authorizationData: PropTypes.shape( {
-			authorizationCode: PropTypes.string,
-			authorizeError: PropTypes.oneOfType( [ PropTypes.object, PropTypes.bool ] ),
-			authorizeSuccess: PropTypes.bool,
-			siteReceived: PropTypes.bool,
-		} ).isRequired,
-		authorize: PropTypes.func.isRequired,
-		hasExpiredSecretError: PropTypes.bool,
-		hasXmlrpcError: PropTypes.bool,
-		isAlreadyOnSitesList: PropTypes.bool,
-		isCheckingUserConnection: PropTypes.bool,
-		isFetchingAuthorizationSite: PropTypes.bool,
-		isFetchingSites: PropTypes.bool,
-		isSiteBlocked: PropTypes.bool,
-		isRequestingSitePurchases: PropTypes.bool,
-		isWooJPC: PropTypes.bool,
-		recordTracksEvent: PropTypes.func.isRequired,
-		siteHasJetpackPaidProduct: PropTypes.bool,
-		retryAuth: PropTypes.func.isRequired,
-		translate: PropTypes.func.isRequired,
-		user: PropTypes.object.isRequired,
-		userAlreadyConnected: PropTypes.bool.isRequired,
-	};
-
 	redirecting = false;
 	retryingAuth = false;
 
@@ -1603,12 +1572,8 @@ export class JetpackAuthorize extends Component {
 		const { translate } = this.props;
 		const wooDna = this.getWooDnaConfig();
 		const authSiteId = this.props.authQuery.clientId;
-		const currentUrl = typeof window !== 'undefined' ? window.location.href : '';
-		const siteUrlFromQuery = getQueryArg( currentUrl, 'site_url' );
 		const siteName = decodeEntities(
-			( siteUrlFromQuery || this.props.authQuery.siteUrl || '' )
-				.replace( /^https?:\/\//, '' )
-				.replace( /\/$/, '' )
+			( this.props.authQuery.siteUrl || '' ).replace( /^https?:\/\//, '' ).replace( /\/$/, '' )
 		);
 		const { authorizeSuccess, isAuthorizing } = this.props.authorizationData;
 		const isUnifiedConnection = this.isUnifiedConnectionFlow();

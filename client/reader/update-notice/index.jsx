@@ -1,7 +1,6 @@
 import { Gridicon } from '@automattic/components';
 import clsx from 'clsx';
 import { useTranslate } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { useSelector } from 'react-redux';
 import DocumentHead from 'calypso/components/data/document-head';
 import { getDocumentHeadCappedUnreadCount } from 'calypso/state/document-head/selectors/get-document-head-capped-unread-count';
@@ -30,10 +29,5 @@ function UpdateNotice( { count = 0, onClick } ) {
 		</button>
 	);
 }
-
-UpdateNotice.propTypes = {
-	count: PropTypes.number,
-	onClick: PropTypes.func,
-};
 
 export default UpdateNotice;

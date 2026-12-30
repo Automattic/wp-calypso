@@ -14,6 +14,7 @@ interface SelectNewsletterFormProps {
 type ValidationError = 'email' | 'invalid_url';
 
 const EMAIL_PATTERN = /^[^\s@/:]+@[^\s@/:]+\.[^\s@/:]+$/;
+const SUBSTACK_EMAIL_PATTERN = /^([a-z0-9](?:[a-z0-9-]*[a-z0-9])?)(?:\+[^\s@/:]*)?@substack\.com$/i;
 
 export default function SelectNewsletterForm( {
 	value,
@@ -27,6 +28,12 @@ export default function SelectNewsletterForm( {
 
 	const handleAction = ( fromSite: string ) => {
 		const trimmed = fromSite.trim();
+		const substackEmail = trimmed.match( SUBSTACK_EMAIL_PATTERN );
+		if ( substackEmail ) {
+			onContinue( `https://${ substackEmail[ 1 ].toLowerCase() }.substack.com` );
+			return;
+		}
+
 		if ( EMAIL_PATTERN.test( trimmed ) ) {
 			setValidationError( 'email' );
 			return;

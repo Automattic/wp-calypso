@@ -1,12 +1,13 @@
 import { domainDnsMutation } from '@automattic/api-queries';
 import { useMutation } from '@tanstack/react-query';
-import { Modal, Button, __experimentalText as Text, CheckboxControl } from '@wordpress/components';
+import { Modal, Button, CheckboxControl } from '@wordpress/components';
 import { __, sprintf } from '@wordpress/i18n';
 import { Stack } from '@wordpress/ui';
 import { useState, useEffect } from 'react';
 import { withSnackbar } from '../../../../app/snackbars/with-snackbar';
 import { ButtonStack } from '../../../../components/button-stack';
 import Divider from '../../../../components/divider';
+import { Text } from '../../../../components/text';
 import type { DnsRecord } from '@automattic/api-core';
 
 interface DnsImportDialogProps {

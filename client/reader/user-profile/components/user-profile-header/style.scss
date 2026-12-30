@@ -31,6 +31,10 @@
 		}
 	}
 
+	.user-profile-header__user-info .reader-view-menu {
+		margin-inline-start: auto;
+	}
+
 	.user-profile-header__gravatar-badge {
 		display: flex;
 		flex-shrink: 0;

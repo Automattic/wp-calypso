@@ -23,7 +23,8 @@
 	},
 	"files": [
 		"dist",
-		"src"
+		"src",
+		"!**/*.tsbuildinfo"
 	],
 	"keywords": [
 		"checkout",
@@ -45,7 +46,7 @@
 	"dependencies": {
 		"@automattic/api-core": "workspace:^",
 		"@stripe/react-stripe-js": "^6.6.0",
-		"@stripe/stripe-js": "^9.8.0",
+		"@stripe/stripe-js": "^9.17.0",
 		"debug": "^4.4.3"
 	},
 	"devDependencies": {

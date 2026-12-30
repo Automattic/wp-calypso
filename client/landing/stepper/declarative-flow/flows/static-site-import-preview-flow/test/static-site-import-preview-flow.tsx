@@ -204,26 +204,24 @@ describe( 'Static site import preview flow', () => {
 		} );
 
 		it.each( [
-			[ 'a source the import cannot take', { action: 'continue', ...SOURCE } ],
-			[ 'a skipped identification', { action: 'skip_platform_identification', from: SOURCE.from } ],
-		] )( 'hands %s to the migration flow', ( _name, dependencies ) => {
+			[
+				'a source the import cannot take',
+				{ action: 'continue', ...SOURCE },
+				'site-migration-identify',
+			],
+			[
+				'a skipped identification',
+				{ action: 'skip_platform_identification', from: SOURCE.from },
+				'importList',
+			],
+		] )( 'hands %s to the migration flow', ( _name, dependencies, step ) => {
 			runNavigation( { from: STEPS.SITE_MIGRATION_IDENTIFY, dependencies } );
 
 			expect( lastExit() ).toEqual( {
-				path: '/setup/site-migration/site-migration-identify',
+				path: `/setup/site-migration/${ step }`,
 				query: { from: SOURCE.from, ref: 'static-site-import-preview' },
 			} );
 		} );
-	} );
-
-	it( 'shows the new design on the identify step', () => {
-		const props = renderHookWithProvider( () => staticSiteImportPreviewFlow.useStepsProps(), {
-			wrapper: ( { children } ) => (
-				<MemoryRouter initialEntries={ [ '/site-migration-identify' ] }>{ children }</MemoryRouter>
-			),
-		} ).result.current;
-
-		expect( props[ STEPS.SITE_MIGRATION_IDENTIFY.slug ] ).toEqual( { renderV2: true } );
 	} );
 
 	it( 'offers Skip on plans', () => {
@@ -247,16 +245,6 @@ describe( 'Static site import preview flow', () => {
 			expect( destination ).toMatchDestination( { step: STEPS.STATIC_SITE_IMPORT_PROGRESS } );
 			expect( flowState[ STEPS.STATIC_SITE_IMPORT_PROGRESS.slug ] ).toEqual( STARTED );
 			expect( browserLocation.replace ).not.toHaveBeenCalled();
-		} );
-
-		it( 'continues a WordPress source as a migration', () => {
-			identify();
-			submitProgress( { action: 'migrate' } );
-
-			expect( lastExit() ).toEqual( {
-				path: '/setup/site-migration/site-migration-check',
-				query: { from: SOURCE.from, platform: 'wordpress', ref: 'static-site-import-preview' },
-			} );
 		} );
 
 		it( 'offers plans when no preview can be built', () => {

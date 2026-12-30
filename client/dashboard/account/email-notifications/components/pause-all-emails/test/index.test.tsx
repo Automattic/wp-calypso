@@ -3,7 +3,7 @@ import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import nock from 'nock';
 import Snackbars from '../../../../../app/snackbars';
-import { render } from '../../../../../test-utils';
+import { renderLoaded } from '../../../../../test-utils';
 import { PauseAllEmails } from '../index';
 
 const notificationSnackBar = () => {
@@ -28,13 +28,21 @@ const pauseCheckbox = () => {
 	return screen.findByRole( 'checkbox', { name: /Pause all emails/ } );
 };
 
-const renderWithSnackbars = ( ui: React.ReactElement ) =>
-	render(
+const renderWithSnackbars = ( ui: React.ReactElement, isAutomattician = false ) => {
+	nock( 'https://public-api.wordpress.com:443' )
+		.get( '/rest/v1.2/read/teams' )
+		.reply( 200, {
+			number: isAutomattician ? 1 : 0,
+			teams: isAutomattician ? [ { slug: 'a8c', title: 'Automatticians' } ] : [],
+		} );
+
+	return renderLoaded(
 		<>
 			<Snackbars />
 			{ ui }
 		</>
 	);
+};
 
 describe( 'PauseAllEmails', () => {
 	test( 'renders unchecked when all emails are not blocked', async () => {
@@ -42,11 +50,22 @@ describe( 'PauseAllEmails', () => {
 			subscription_delivery_email_blocked: false,
 		} );
 
-		renderWithSnackbars( <PauseAllEmails /> );
+		await renderWithSnackbars( <PauseAllEmails /> );
 
-		await waitFor( async () => {
-			expect( await pauseCheckbox() ).not.toBeChecked();
+		expect( await pauseCheckbox() ).not.toBeChecked();
+		expect( await pauseCheckbox() ).toBeEnabled();
+	} );
+
+	test( 'disables pausing emails for Automatticians', async () => {
+		nock( 'https://public-api.wordpress.com:443' ).get( '/rest/v1.1/me/settings' ).reply( 200, {
+			subscription_delivery_email_blocked: false,
 		} );
+
+		await renderWithSnackbars( <PauseAllEmails />, true );
+
+		expect( await pauseCheckbox() ).toBeDisabled();
+		expect( await pauseCheckbox() ).not.toBeChecked();
+		expect( await saveButton() ).toBeDisabled();
 	} );
 
 	test( 'renders checked when all emails are blocked', async () => {
@@ -54,7 +73,7 @@ describe( 'PauseAllEmails', () => {
 			subscription_delivery_email_blocked: true,
 		} );
 
-		renderWithSnackbars( <PauseAllEmails /> );
+		await renderWithSnackbars( <PauseAllEmails /> );
 		expect( await pauseCheckbox() ).toBeChecked();
 	} );
 
@@ -63,7 +82,7 @@ describe( 'PauseAllEmails', () => {
 			subscription_delivery_email_blocked: false,
 		} );
 
-		renderWithSnackbars( <PauseAllEmails /> );
+		await renderWithSnackbars( <PauseAllEmails /> );
 		await userEvent.click( await pauseCheckbox() );
 		await userEvent.click( await saveButton() );
 
@@ -96,7 +115,7 @@ describe( 'PauseAllEmails', () => {
 			.post( '/rest/v1.1/me/settings' )
 			.reply( 200, updatedSettings );
 
-		renderWithSnackbars( <PauseAllEmails /> );
+		await renderWithSnackbars( <PauseAllEmails /> );
 
 		await userEvent.click( await pauseCheckbox() );
 		await userEvent.click( await saveButton() );
@@ -112,31 +131,34 @@ describe( 'PauseAllEmails', () => {
 		} );
 	} );
 
-	test( 'shows confirmation message when the settings all emails are unpaused', async () => {
-		const initialSettings = {
-			subscription_delivery_email_blocked: true,
-		};
-		const updatedSettings = {
-			subscription_delivery_email_blocked: false,
-		};
+	test.each( [ false, true ] )(
+		'allows unpausing emails (isAutomattician: %s)',
+		async ( isAutomattician ) => {
+			const initialSettings = {
+				subscription_delivery_email_blocked: true,
+			};
+			const updatedSettings = {
+				subscription_delivery_email_blocked: false,
+			};
 
-		nock( 'https://public-api.wordpress.com:443' )
-			.get( '/rest/v1.1/me/settings' )
-			.reply( 200, initialSettings );
+			nock( 'https://public-api.wordpress.com:443' )
+				.get( '/rest/v1.1/me/settings' )
+				.reply( 200, initialSettings );
 
-		nock( 'https://public-api.wordpress.com:443' )
-			.post( '/rest/v1.1/me/settings' )
-			.reply( 200, updatedSettings );
+			nock( 'https://public-api.wordpress.com:443' )
+				.post( '/rest/v1.1/me/settings' )
+				.reply( 200, updatedSettings );
 
-		renderWithSnackbars( <PauseAllEmails /> );
+			await renderWithSnackbars( <PauseAllEmails />, isAutomattician );
 
-		await userEvent.click( await pauseCheckbox() );
-		await userEvent.click( await saveButton() );
+			await userEvent.click( await pauseCheckbox() );
+			await userEvent.click( await saveButton() );
 
-		await waitFor( () => {
-			const snackbar = notificationSnackBar();
-			expect( snackbar ).toBeVisible();
-			expect( snackbar ).toHaveTextContent( /All emails unpaused/ );
-		} );
-	} );
+			await waitFor( () => {
+				const snackbar = notificationSnackBar();
+				expect( snackbar ).toBeVisible();
+				expect( snackbar ).toHaveTextContent( /All emails unpaused/ );
+			} );
+		}
+	);
 } );

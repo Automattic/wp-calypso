@@ -1,18 +1,10 @@
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { Component } from 'react';
 import { withLocalizedMoment } from 'calypso/components/localized-moment';
 
 import './service-description.scss';
 
 class SharingServiceDescription extends Component {
-	static propTypes = {
-		descriptions: PropTypes.object,
-		numberOfConnections: PropTypes.number,
-		translate: PropTypes.func,
-		moment: PropTypes.func,
-	};
-
 	static defaultProps = {
 		descriptions: Object.freeze( {
 			mailchimp: function () {
@@ -62,14 +54,8 @@ class SharingServiceDescription extends Component {
 				} );
 			},
 			google_my_business: function () {
-				if ( this.props.numberOfConnections > 0 ) {
-					return this.props.translate( 'Connected to your Google Business Profile account.', {
-						comment: 'Description for Google Business Profile when an account is connected',
-					} );
-				}
-
-				return this.props.translate( 'Connect to your Google Business Profile account.', {
-					comment: 'Description for Google Business Profile when no account is connected',
+				return this.props.translate( 'Connected to your Google Business Profile account.', {
+					comment: 'Description for Google Business Profile when an account is connected',
 				} );
 			},
 			p2_slack: function () {

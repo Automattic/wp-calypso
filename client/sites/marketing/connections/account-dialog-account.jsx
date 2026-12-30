@@ -1,6 +1,5 @@
 import { FormLabel, Gridicon } from '@automattic/components';
 import clsx from 'clsx';
-import PropTypes from 'prop-types';
 import FormRadio from 'calypso/components/forms/form-radio';
 import Image from 'calypso/components/image';
 
@@ -47,20 +46,6 @@ const AccountDialogAccount = ( {
 			</FormLabel>
 		</li>
 	);
-};
-
-AccountDialogAccount.propTypes = {
-	account: PropTypes.shape( {
-		ID: PropTypes.oneOfType( [ PropTypes.number, PropTypes.string ] ),
-		name: PropTypes.string,
-		picture: PropTypes.string,
-		keyringConnectionId: PropTypes.number,
-		isConnected: PropTypes.bool,
-		isExternal: PropTypes.bool,
-	} ).isRequired,
-	selected: PropTypes.bool,
-	conflicting: PropTypes.bool,
-	onChange: PropTypes.func,
 };
 
 export default AccountDialogAccount;

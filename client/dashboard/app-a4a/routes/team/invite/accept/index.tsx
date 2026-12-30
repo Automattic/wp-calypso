@@ -2,7 +2,6 @@ import { activeAgencyQuery, agencyTeamActivateMemberMutation } from '@automattic
 import { WordPressLogo } from '@automattic/components/src/logos/wordpress-logo';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
-import { __experimentalText as Text } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
 import { Stack } from '@wordpress/ui';
 import { useEffect, useRef } from 'react';
@@ -12,6 +11,7 @@ import { useAppContext } from '../../../../../app/context';
 import Notice from '../../../../../components/notice';
 import { PageHeader } from '../../../../../components/page-header';
 import PageLayout from '../../../../../components/page-layout';
+import { Text } from '../../../../../components/text';
 import type { AgencyTeamInviteActivationError } from '@automattic/api-core';
 
 import './style.scss';

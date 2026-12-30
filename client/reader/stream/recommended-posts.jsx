@@ -1,7 +1,6 @@
 import { Button, Gridicon } from '@automattic/components';
 import { useQueryClient } from '@tanstack/react-query';
 import { localize } from 'i18n-calypso';
-import PropTypes from 'prop-types';
 import { PureComponent } from 'react';
 import { useDispatch } from 'react-redux';
 import { RelatedPostCard } from 'calypso/blocks/reader-related-card';
@@ -37,13 +36,6 @@ const handlePostClick = ( uiIndex ) => ( post ) => {
 };
 
 export class RecommendedPosts extends PureComponent {
-	static propTypes = {
-		index: PropTypes.number,
-		translate: PropTypes.func,
-		recommendations: PropTypes.array,
-		onDismissPost: PropTypes.func,
-	};
-
 	/* eslint-disable wpcalypso/jsx-classname-namespace, wpcalypso/jsx-gridicon-size */
 	render() {
 		const { posts } = this.props;

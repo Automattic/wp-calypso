@@ -1,6 +1,7 @@
 import { siteMetricsQuery } from '@automattic/api-queries';
 import { useQuery } from '@tanstack/react-query';
 import { __ } from '@wordpress/i18n';
+import { useState } from 'react';
 import { useIntlLocale } from '../../../../app/locale';
 import { Stat } from '../../../../components/stat';
 import { getSiteDisplayUrl } from '../../../../utils/site-url';
@@ -25,7 +26,8 @@ function getCurrentMonthRangeTimestamps() {
 
 export default function SiteBandwidthStat( { site }: { site: Site } ) {
 	const locale = useIntlLocale();
-	const { startInSeconds, endInSeconds } = getCurrentMonthRangeTimestamps();
+	// Computed once, so a re-render after the hour turns doesn't change the query key and refetch.
+	const [ { startInSeconds, endInSeconds } ] = useState( getCurrentMonthRangeTimestamps );
 	const { data: bandwidth, isLoading: isLoadingBandwidth } = useQuery( {
 		...siteMetricsQuery( site.ID, {
 			start: startInSeconds,
