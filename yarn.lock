@@ -12666,7 +12666,7 @@ __metadata:
     cookie: "npm:^0.7.2"
     cookie-parser: "npm:^1.4.7"
     creditcards: "npm:^3.1.0"
-    cronstrue: "npm:^3.70.0"
+    cronstrue: "npm:^3.71.0"
     d3-scale: "npm:^4.0.2"
     date-fns: "npm:^4.4.0"
     debug: "npm:^4.4.3"
@@ -13446,12 +13446,12 @@ __metadata:
   languageName: node
   linkType: hard
 
-"cronstrue@npm:^3.70.0":
-  version: 3.70.0
-  resolution: "cronstrue@npm:3.70.0"
+"cronstrue@npm:^3.71.0":
+  version: 3.71.0
+  resolution: "cronstrue@npm:3.71.0"
   bin:
     cronstrue: bin/cli.js
-  checksum: 10c0/bdd0dfff2fa5ae068b89097d14725d9c432661bf1547d505e38a15ccab932dcb730482fb59b759295d2e71429d53d9abf449c6b6e98793d6f3324ae82f48b7fc
+  checksum: 10c0/800a6dc0a6d6af8c6d294f754d74df7dff13010fce14263b1c1e4e59bc4cb39ca0057ede7b596b9f13458e74c362f27c3df58204c1da88ed0dd185e3a75be8ec
   languageName: node
   linkType: hard
 
