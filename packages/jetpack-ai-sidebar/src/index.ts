@@ -954,6 +954,15 @@ function createUpdateBlockContentAgentMessage(
 	} );
 }
 
+/**
+ * Handle a chat's update-block-content call.
+ *
+ * Always returns to the agent. The server keeps no other record of the edit: without a result
+ * the call stays open, so a reloaded chat loses the reply and runs the request again.
+ * @param {any} input - Tool call arguments.
+ * @returns {Promise<any>} `{ result, returnToAgent, agentMessage }`. The chat renders
+ * `agentMessage`, and the server replies from `result`.
+ */
 async function handleUpdateBlockContentForChat( input: any ): Promise< any > {
 	const toolCallId =
 		typeof input?.toolCallId === 'string' && input.toolCallId ? input.toolCallId : undefined;
@@ -962,20 +971,18 @@ async function handleUpdateBlockContentForChat( input: any ): Promise< any > {
 		if ( toolCallId ) {
 			blockEditSnapshots.delete( toolCallId );
 		}
-		const error =
-			typeof result?.error === 'string' && result.error ? result.error : 'Block update failed';
-		const message = __( 'I could not update the block. Please try again.', __i18n_text_domain__ );
-		const agentMessage = toolCallId
-			? createUpdateBlockContentAgentMessage( toolCallId, {
-					success: false,
-					message,
-					error,
-				} )
-			: result?.agentMessage;
+		const failure = {
+			success: false,
+			message: __( 'I could not update the block. Please try again.', __i18n_text_domain__ ),
+			error:
+				typeof result?.error === 'string' && result.error ? result.error : 'Block update failed',
+		};
 		return {
-			...result,
-			returnToAgent: false,
-			...( agentMessage && { agentMessage } ),
+			result: failure,
+			returnToAgent: true,
+			...( toolCallId && {
+				agentMessage: createUpdateBlockContentAgentMessage( toolCallId, failure ),
+			} ),
 		};
 	}
 
@@ -1008,24 +1015,25 @@ async function handleUpdateBlockContentForChat( input: any ): Promise< any > {
 		}
 	}
 
-	let message = typeof input?.summary === 'string' ? input.summary.trim() : '';
-	if ( ! message ) {
-		message =
-			outcome === 'updated'
-				? __( 'Updated the selected block.', __i18n_text_domain__ )
-				: __( 'No changes were needed.', __i18n_text_domain__ );
-	}
+	const summary = typeof input?.summary === 'string' ? input.summary.trim() : '';
+	// The summary was written before the edit ran, so after a no-op it can claim a change.
+	const message =
+		outcome === 'updated'
+			? summary || __( 'Updated the selected block.', __i18n_text_domain__ )
+			: __( 'No changes were needed.', __i18n_text_domain__ );
+	const success = {
+		success: true,
+		message,
+		outcome,
+		...( outcome === 'updated' && { changeType: 'text-content' } ),
+	};
 	const agentMessage = toolCallId
-		? createUpdateBlockContentAgentMessage( toolCallId, {
-				success: true,
-				message,
-				outcome,
-			} )
+		? createUpdateBlockContentAgentMessage( toolCallId, success )
 		: result.agentMessage;
 
 	return {
-		...result,
-		outcome,
+		result: success,
+		returnToAgent: true,
 		...( agentMessage && { agentMessage } ),
 	};
 }
@@ -1087,12 +1095,7 @@ export const toolProvider = {
 	 */
 	async executeAbility( name: string, args: any ): Promise< any > {
 		if ( isUpdateBlockContentTool( name ) ) {
-			const result = await handleUpdateBlockContentForChat( args );
-			return {
-				result,
-				returnToAgent: false,
-				...( result.agentMessage && { agentMessage: result.agentMessage } ),
-			};
+			return handleUpdateBlockContentForChat( args );
 		}
 
 		if ( isLegacyShowComponentTool( name ) && shouldDelegateLegacyShowComponent( args ) ) {

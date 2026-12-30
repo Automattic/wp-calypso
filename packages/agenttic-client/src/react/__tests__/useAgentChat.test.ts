@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { serverMessageToMessage } from '../serverTypes';
 import { filterUiOnlyMessages, transformClientMessageToUI } from '../useAgentChat';
 import type { Message as ClientMessage, Part } from '../../client/types/index';
 import type { UIMessage } from '../useAgentChat';
@@ -213,6 +214,24 @@ describe( 'useAgentChat', () => {
 			);
 
 			expect( result?.content ).toEqual( [ { type: 'data', data: { flags } } ] );
+		} );
+
+		it( 'keeps a restored text edit marked as applied', () => {
+			const flags = { text_edit_applied: true };
+			const result = transformClientMessageToUI(
+				serverMessageToMessage( {
+					message_id: 12,
+					role: 'bot',
+					content: 'Corrected the grammar.',
+					context: { flags },
+					created_at: '2026-12-30 10:00:00',
+				} )
+			);
+
+			expect( result?.content ).toEqual( [
+				{ type: 'text', text: 'Corrected the grammar.' },
+				{ type: 'data', data: { flags } },
+			] );
 		} );
 
 		it( 'preserves `promptSource` data parts', () => {

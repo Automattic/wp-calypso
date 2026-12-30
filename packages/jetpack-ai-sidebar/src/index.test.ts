@@ -3264,9 +3264,13 @@ describe( 'toolProvider', () => {
 			const result = await pending;
 
 			expect( result ).toMatchObject( {
-				success: true,
-				outcome: 'updated',
-				returnToAgent: false,
+				result: {
+					success: true,
+					message: 'Changed "stuffs" to "stuff".',
+					outcome: 'updated',
+					changeType: 'text-content',
+				},
+				returnToAgent: true,
 			} );
 			expect( JSON.parse( result.agentMessage ) ).toEqual( {
 				tool_id: UPDATE_BLOCK_CONTENT_TOOL_ID,
@@ -3276,6 +3280,7 @@ describe( 'toolProvider', () => {
 						success: true,
 						message: 'Changed "stuffs" to "stuff".',
 						outcome: 'updated',
+						changeType: 'text-content',
 					},
 					followUpTasks: false,
 				},
@@ -3329,12 +3334,7 @@ describe( 'toolProvider', () => {
 			vi.advanceTimersByTime( 1000 );
 			const result = await pending;
 
-			expect( result ).toMatchObject( {
-				success: true,
-				clientId: 'second-live-client-id',
-				contentBefore: 'Teh quick fox jump over teh dog.',
-				contentAfter: 'A quick fox leaps over the dog.',
-			} );
+			expect( result ).toMatchObject( { result: { success: true, outcome: 'updated' } } );
 			expect( warn ).toHaveBeenCalledWith( '[Jetpack AI] stale clientId matched by currentText', {
 				clientId: 'stale-client-id',
 				targetClientId: 'first-live-client-id',
@@ -3565,7 +3565,7 @@ describe( 'toolProvider', () => {
 			const pending = updateBlock.callback( {
 				clientId: '550e8400-e29b-41d4-a716-446655440000',
 				content: 'original block content',
-				summary: 'No changes were needed.',
+				summary: 'Changed "stuffs" to "stuff".',
 				toolCallId: 'call-no-block-change',
 				toolId: UPDATE_BLOCK_CONTENT_TOOL_ID,
 			} );
@@ -3574,9 +3574,8 @@ describe( 'toolProvider', () => {
 			const agentMessage = JSON.parse( result.agentMessage );
 
 			expect( result ).toMatchObject( {
-				success: true,
-				outcome: 'no-changes',
-				returnToAgent: false,
+				result: { success: true, message: 'No changes were needed.', outcome: 'no-changes' },
+				returnToAgent: true,
 			} );
 			expect( agentMessage ).toMatchObject( {
 				tool_id: UPDATE_BLOCK_CONTENT_TOOL_ID,
@@ -3610,9 +3609,12 @@ describe( 'toolProvider', () => {
 			const result = await pending;
 
 			expect( result ).toMatchObject( {
-				success: false,
-				error: 'block not found',
-				returnToAgent: false,
+				result: {
+					success: false,
+					message: 'I could not update the block. Please try again.',
+					error: 'block not found',
+				},
+				returnToAgent: true,
 			} );
 			expect( JSON.parse( result.agentMessage ) ).toEqual( {
 				tool_id: UPDATE_BLOCK_CONTENT_TOOL_ID,
