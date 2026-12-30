@@ -1,5 +1,5 @@
 import { fetchUserSettings, updateUserSettings } from '@automattic/api-core';
-import { mutationOptions, queryOptions } from '@tanstack/react-query';
+import { mutationOptions, queryOptions, type QueryClient } from '@tanstack/react-query';
 import { clearQueryClient, queryClient } from './query-client';
 
 export const userSettingsQuery = () =>
@@ -9,12 +9,13 @@ export const userSettingsQuery = () =>
 		meta: { persist: false },
 	} );
 
-export const userSettingsMutation = () =>
+// Calypso boots its own QueryClient, so callers outside the Dashboard pass theirs.
+export const userSettingsMutation = ( client: QueryClient = queryClient ) =>
 	mutationOptions( {
 		meta: { statId: 'user-settings-update' },
 		mutationFn: updateUserSettings,
 		onSuccess: ( newData, variables ) => {
-			queryClient.setQueryData(
+			client.setQueryData(
 				userSettingsQuery().queryKey,
 				( oldData ) =>
 					oldData && {
@@ -22,6 +23,11 @@ export const userSettingsMutation = () =>
 						...newData,
 					}
 			);
+
+			// Turning sharing off revokes every code, and turning it back on mints new ones.
+			if ( 'share_invite_enabled' in variables ) {
+				client.removeQueries( { queryKey: [ 'read', 'share-codes' ] } );
+			}
 
 			if ( variables.language ) {
 				clearQueryClient();

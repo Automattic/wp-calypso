@@ -1,4 +1,4 @@
-import { updateReadShareInviteSettingsMutation } from '@automattic/api-queries';
+import { userSettingsMutation } from '@automattic/api-queries';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslate } from 'i18n-calypso';
 import { useEffect, useId, useRef } from 'react';
@@ -22,18 +22,23 @@ export function ShareInviteControls( { onClick }: { onClick?: () => void } ) {
 	const descriptionId = useId();
 	const primarySiteId = useSelector( getPrimarySiteId );
 	const blogName = useSelector( ( state ) => getSiteTitle( state, primarySiteId ) );
-	const { isActive, isLoaded, isSharingEnabled, isNoticeSeen } = useShareInviteSettings();
-	const settingsMutation = updateReadShareInviteSettingsMutation( queryClient );
-	const { mutate } = useMutation( settingsMutation );
-	// Choosing the switch closes and unmounts the menu before the save finishes, and callbacks
-	// passed to `mutate()` don't run after unmount, so the notices live on the mutation itself.
+	const { isLoaded: isVisible, isSharingEnabled, isNoticeSeen } = useShareInviteSettings();
+	const { mutate } = useMutation( userSettingsMutation( queryClient ) );
 	const { mutate: saveSharing } = useMutation( {
-		...settingsMutation,
-		onSuccess: ( ...args ) => {
-			settingsMutation.onSuccess?.( ...args );
+		...userSettingsMutation( queryClient ),
+		// onSettled, so the factory keeps its onSuccess. Notices live here rather than in mutate(),
+		// which drops its callbacks on unmount: choosing the switch closes the menu before the save
+		// finishes.
+		onSettled: ( _data, error, { share_invite_enabled } ) => {
+			if ( error ) {
+				dispatch(
+					errorNotice( translate( 'Couldn’t change your sharing setting. Please try again.' ) )
+				);
+				return;
+			}
 			dispatch(
 				successNotice(
-					args[ 1 ].share_invite_enabled
+					share_invite_enabled
 						? translate( 'Links you share will show your name again.' )
 						: translate(
 								'Your links won’t show your name. Links you shared before won’t identify you either.'
@@ -42,15 +47,7 @@ export function ShareInviteControls( { onClick }: { onClick?: () => void } ) {
 				)
 			);
 		},
-		onError: () => {
-			dispatch(
-				errorNotice( translate( 'Couldn’t change your sharing setting. Please try again.' ) )
-			);
-		},
 	} );
-
-	// People without a blog have nothing to invite readers to.
-	const isVisible = isActive && isLoaded && !! primarySiteId;
 
 	// Captured when the controls first show, so the notice stays up for this opening after
 	// it's marked seen.
@@ -60,7 +57,7 @@ export function ShareInviteControls( { onClick }: { onClick?: () => void } ) {
 	}
 
 	useEffect( () => {
-		if ( isVisible && showNotice.current && ! isNoticeSeen ) {
+		if ( isVisible && ! isNoticeSeen ) {
 			mutate( { share_invite_notice_seen: true } );
 		}
 	}, [ isVisible, isNoticeSeen, mutate ] );
@@ -101,16 +98,14 @@ export function ShareInviteControls( { onClick }: { onClick?: () => void } ) {
 				</div>
 			) }
 			<PopoverMenuItem
-				className="reader-share__popover-item reader-share__invite-toggle"
+				className="reader-share__invite-toggle"
 				aria-describedby={ descriptionId }
 				focusOnHover={ false }
 				onClick={ toggle }
 			>
-				<span>
-					{ isSharingEnabled
-						? translate( 'Stop showing me as the sharer' )
-						: translate( 'Show me as the sharer' ) }
-				</span>
+				{ isSharingEnabled
+					? translate( 'Stop showing me as the sharer' )
+					: translate( 'Show me as the sharer' ) }
 			</PopoverMenuItem>
 			<p id={ descriptionId } className="reader-share__invite-description">
 				{ description }

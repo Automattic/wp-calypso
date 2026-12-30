@@ -16,7 +16,7 @@ import ReaderSocialShareSelection from '../social';
 import type { UserSettings } from '@automattic/api-core';
 
 const { mockIsEnabled } = vi.hoisted( () => ( {
-	mockIsEnabled: vi.fn( ( flag: string ) => flag === 'reader/share-invite' ),
+	mockIsEnabled: vi.fn(),
 } ) );
 
 vi.mock( '@automattic/calypso-config', () => {
@@ -66,8 +66,22 @@ function Menu( { sharedPost = post } ) {
 	);
 }
 
-function mockSettings( settings: Record< string, unknown > ) {
-	return nock( API ).get( '/rest/v1.1/me/settings' ).query( true ).reply( 200, settings );
+function renderMenu( {
+	sharedPost,
+	queryClient,
+}: { sharedPost?: typeof post; queryClient?: QueryClient } = {} ) {
+	renderWithProvider( <Menu sharedPost={ sharedPost } />, {
+		initialState: signedInState,
+		reducers,
+		queryClient,
+	} );
+}
+
+function mockSettings( settings: Record< string, unknown > = {} ) {
+	return nock( API )
+		.get( '/rest/v1.1/me/settings' )
+		.query( true )
+		.reply( 200, { share_invite_enabled: true, share_invite_notice_seen: true, ...settings } );
 }
 
 function sharedUrl( open: ReturnType< typeof vi.spyOn > ) {
@@ -90,11 +104,11 @@ describe( 'ReaderSocialShareSelection with share codes', () => {
 	} );
 
 	test( 'shares the link with the share code added', async () => {
-		mockSettings( { share_invite_enabled: true, share_invite_notice_seen: true } );
+		mockSettings();
 		nock( API )
 			.post( '/rest/v1.1/me/share-codes/new', { blog_id: 11, post_id: 22 } )
 			.reply( 200, { code: 'Zx9_abcDEF0123456789ab' } );
-		renderWithProvider( <Menu />, { initialState: signedInState, reducers } );
+		renderMenu();
 
 		await screen.findByRole( 'menuitem', { name: /Stop showing me as the sharer/ } );
 		await waitFor( () => expect( nock.isDone() ).toBe( true ) );
@@ -106,11 +120,11 @@ describe( 'ReaderSocialShareSelection with share codes', () => {
 	} );
 
 	test( 'shares the plain link when the server refuses a code', async () => {
-		mockSettings( { share_invite_enabled: true, share_invite_notice_seen: true } );
+		mockSettings();
 		nock( API )
 			.post( '/rest/v1.1/me/share-codes/new' )
 			.reply( 403, { error: 'share_invite_disabled', message: 'Off' } );
-		renderWithProvider( <Menu />, { initialState: signedInState, reducers } );
+		renderMenu();
 
 		await screen.findByRole( 'menuitem', { name: /Stop showing me as the sharer/ } );
 		await waitFor( () => expect( nock.isDone() ).toBe( true ) );
@@ -120,7 +134,7 @@ describe( 'ReaderSocialShareSelection with share codes', () => {
 	} );
 
 	test( 'never shares a code from an earlier opening, which may have been revoked', async () => {
-		mockSettings( { share_invite_enabled: true, share_invite_notice_seen: true } );
+		mockSettings();
 		const queryClient = new QueryClient();
 		queryClient.setQueryData( readShareCodeQuery( 11, 22 ).queryKey, {
 			code: 'Old_code0123456789abcd',
@@ -128,7 +142,7 @@ describe( 'ReaderSocialShareSelection with share codes', () => {
 		const mint = nock( API )
 			.post( '/rest/v1.1/me/share-codes/new' )
 			.reply( 403, { error: 'share_invite_disabled', message: 'Off' } );
-		renderWithProvider( <Menu />, { initialState: signedInState, queryClient, reducers } );
+		renderMenu( { queryClient } );
 
 		await screen.findByRole( 'menuitem', { name: /Stop showing me as the sharer/ } );
 		await waitFor( () => expect( mint.isDone() ).toBe( true ) );
@@ -138,12 +152,9 @@ describe( 'ReaderSocialShareSelection with share codes', () => {
 	} );
 
 	test( 'asks for no code for an external post', async () => {
-		mockSettings( { share_invite_enabled: true, share_invite_notice_seen: true } );
+		mockSettings();
 		const mint = nock( API ).post( '/rest/v1.1/me/share-codes/new' ).reply( 200, { code: 'x' } );
-		renderWithProvider( <Menu sharedPost={ { ...post, is_external: true } } />, {
-			initialState: signedInState,
-			reducers,
-		} );
+		renderMenu( { sharedPost: { ...post, is_external: true } } );
 
 		await screen.findByRole( 'menuitem', { name: /Stop showing me as the sharer/ } );
 		await userEvent.click( screen.getByRole( 'menuitem', { name: /X/ } ) );
@@ -153,12 +164,12 @@ describe( 'ReaderSocialShareSelection with share codes', () => {
 	} );
 
 	test( 'shows the notice once and records that it was seen', async () => {
-		mockSettings( { share_invite_enabled: true, share_invite_notice_seen: false } );
+		mockSettings( { share_invite_notice_seen: false } );
 		nock( API ).post( '/rest/v1.1/me/share-codes/new' ).reply( 200, { code: 'abc' } );
 		const seen = nock( API )
 			.post( '/rest/v1.1/me/settings', { share_invite_notice_seen: true } )
 			.reply( 200, { share_invite_notice_seen: true } );
-		renderWithProvider( <Menu />, { initialState: signedInState, reducers } );
+		renderMenu();
 
 		expect( await screen.findByText( 'Your shares can help people find you' ) ).toBeVisible();
 		await waitFor( () => expect( seen.isDone() ).toBe( true ) );
@@ -166,12 +177,12 @@ describe( 'ReaderSocialShareSelection with share codes', () => {
 	} );
 
 	test( 'turns showing your name off from the menu', async () => {
-		mockSettings( { share_invite_enabled: true, share_invite_notice_seen: true } );
+		mockSettings();
 		nock( API ).post( '/rest/v1.1/me/share-codes/new' ).reply( 200, { code: 'abc' } );
 		const off = nock( API )
 			.post( '/rest/v1.1/me/settings', { share_invite_enabled: false } )
 			.reply( 200, { share_invite_enabled: false } );
-		renderWithProvider( <Menu />, { initialState: signedInState, reducers } );
+		renderMenu();
 
 		const toggle = await screen.findByRole( 'menuitem', {
 			name: /Stop showing me as the sharer/,
@@ -188,12 +199,12 @@ describe( 'ReaderSocialShareSelection with share codes', () => {
 	} );
 
 	test( 'says so when turning it off fails', async () => {
-		mockSettings( { share_invite_enabled: true, share_invite_notice_seen: true } );
+		mockSettings();
 		nock( API ).post( '/rest/v1.1/me/share-codes/new' ).reply( 200, { code: 'abc' } );
 		nock( API )
 			.post( '/rest/v1.1/me/settings' )
 			.reply( 500, { error: 'internal', message: 'Nope' } );
-		renderWithProvider( <Menu />, { initialState: signedInState, reducers } );
+		renderMenu();
 
 		await userEvent.click(
 			await screen.findByRole( 'menuitem', { name: /Stop showing me as the sharer/ } )
@@ -205,9 +216,9 @@ describe( 'ReaderSocialShareSelection with share codes', () => {
 	} );
 
 	test( 'shares the plain link without asking when the user turned it off', async () => {
-		mockSettings( { share_invite_enabled: false, share_invite_notice_seen: true } );
+		mockSettings( { share_invite_enabled: false } );
 		const mint = nock( API ).post( '/rest/v1.1/me/share-codes/new' ).reply( 200, { code: 'x' } );
-		renderWithProvider( <Menu />, { initialState: signedInState, reducers } );
+		renderMenu();
 
 		await screen.findByRole( 'menuitem', { name: /^Show me as the sharer/ } );
 		await userEvent.click( screen.getByRole( 'menuitem', { name: /X/ } ) );
@@ -225,7 +236,7 @@ describe( 'ReaderSocialShareSelection with share codes', () => {
 		} as UserSettings );
 		const write = nock( API ).post( '/rest/v1.1/me/settings' ).reply( 200, {} );
 		const mint = nock( API ).post( '/rest/v1.1/me/share-codes/new' ).reply( 200, { code: 'x' } );
-		renderWithProvider( <Menu />, { initialState: signedInState, queryClient, reducers } );
+		renderMenu( { queryClient } );
 
 		await userEvent.click( screen.getByRole( 'menuitem', { name: /X/ } ) );
 
@@ -237,8 +248,8 @@ describe( 'ReaderSocialShareSelection with share codes', () => {
 
 	test( 'changes nothing when the feature is off', async () => {
 		mockIsEnabled.mockReturnValue( false );
-		const settings = mockSettings( {} );
-		renderWithProvider( <Menu />, { initialState: signedInState, reducers } );
+		const settings = mockSettings();
+		renderMenu();
 
 		await userEvent.click( screen.getByRole( 'menuitem', { name: /X/ } ) );
 

@@ -3,8 +3,7 @@ import config from '@automattic/calypso-config';
 import { useQuery } from '@tanstack/react-query';
 import { useSelector } from 'calypso/state';
 import { isUserLoggedIn } from 'calypso/state/current-user/selectors';
-
-export const SHARE_CODE_PARAM = 'share_code';
+import getPrimarySiteId from 'calypso/state/selectors/get-primary-site-id';
 
 interface ShareablePost {
 	URL: string;
@@ -18,14 +17,14 @@ interface ShareablePost {
  * Only public posts on WordPress.com sites can carry a share code. The server checks again
  * and refuses anything else, which leaves the plain link.
  */
-export function canCarryShareCode( post: ShareablePost ): boolean {
+function canCarryShareCode( post: ShareablePost ): boolean {
 	return !! post.site_ID && !! post.ID && ! post.is_external && ! post.site_is_private;
 }
 
-export function addShareCode( url: string, code: string ): string {
+function addShareCode( url: string, code: string ): string {
 	try {
 		const parsed = new URL( url );
-		parsed.searchParams.set( SHARE_CODE_PARAM, code );
+		parsed.searchParams.set( 'share_code', code );
 		return parsed.toString();
 	} catch {
 		return url;
@@ -38,14 +37,15 @@ export function addShareCode( url: string, code: string ): string {
  */
 export function useShareInviteSettings( options: { enabled?: boolean } = {} ) {
 	const isLoggedIn = useSelector( isUserLoggedIn );
-	const isActive = config.isEnabled( 'reader/share-invite' ) && isLoggedIn;
+	// People without a blog have nothing to invite readers to.
+	const hasBlog = useSelector( ( state ) => !! getPrimarySiteId( state ) );
+	const isActive = config.isEnabled( 'reader/share-invite' ) && isLoggedIn && hasBlog;
 	const { data, isSuccess } = useQuery( {
 		...userSettingsQuery(),
 		enabled: isActive && ( options.enabled ?? true ),
 	} );
 
 	return {
-		isActive,
 		// Settings cached by another screen count only while the feature is active.
 		isLoaded: isActive && isSuccess,
 		isSharingEnabled: data?.share_invite_enabled !== false,
@@ -59,9 +59,8 @@ export function useShareInviteSettings( options: { enabled?: boolean } = {} ) {
  */
 export function useShareLink( post: ShareablePost, options: { enabled?: boolean } = {} ): string {
 	const enabled = options.enabled ?? true;
-	const { isActive, isLoaded, isSharingEnabled } = useShareInviteSettings( { enabled } );
-	const wantsCode =
-		enabled && isActive && isLoaded && isSharingEnabled && canCarryShareCode( post );
+	const { isLoaded, isSharingEnabled } = useShareInviteSettings( { enabled } );
+	const wantsCode = enabled && isLoaded && isSharingEnabled && canCarryShareCode( post );
 	const {
 		data: code,
 		isSuccess,
