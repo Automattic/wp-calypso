@@ -437,6 +437,37 @@ describe( '<SiteEdgeRulesAddScreen>', () => {
 		expect( validate.isDone() ).toBe( true );
 	} );
 
+	test( 'goes back to the simple form when you choose the same starting point again, unless you added conditions', async () => {
+		const user = userEvent.setup();
+		mockPage();
+
+		await renderLoaded( <SiteEdgeRulesAddScreen siteSlug={ site.slug } />, { queryClient } );
+
+		const redirect = { name: /^Redirect an old URL/ };
+		const chooseAgain = async () => {
+			await user.click( screen.getByRole( 'button', { name: 'Back' } ) );
+			await user.click( screen.getByRole( 'button', redirect ) );
+		};
+		await user.click( await screen.findByRole( 'button', redirect ) );
+
+		await user.click( screen.getByRole( 'button', { name: 'Add more conditions' } ) );
+		await user.click( screen.getByRole( 'button', { name: 'Add condition' } ) );
+		await user.selectOptions( screen.getAllByLabelText( 'Matches on' )[ 0 ], 'ip.src' );
+		await chooseAgain();
+		expect( screen.getByLabelText( 'Old path' ) ).toHaveValue( '' );
+
+		await user.type( screen.getByLabelText( 'Old path' ), '/old' );
+		await user.click( screen.getByRole( 'button', { name: 'Add more conditions' } ) );
+		await chooseAgain();
+		expect( screen.getByLabelText( 'Old path' ) ).toHaveValue( '/old' );
+
+		await user.click( screen.getByRole( 'button', { name: 'Add more conditions' } ) );
+		await user.click( screen.getByRole( 'button', { name: 'Add condition' } ) );
+		await user.type( screen.getAllByLabelText( 'Value' )[ 1 ], '/o' );
+		await chooseAgain();
+		expect( screen.getAllByLabelText( 'Value' ) ).toHaveLength( 2 );
+	} );
+
 	test( 'asks for confirmation before adding a rule that could block you', async () => {
 		const user = userEvent.setup();
 		mockPage();

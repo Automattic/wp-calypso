@@ -222,9 +222,25 @@ export default function RuleWizard( { site, rule }: { site: Site; rule?: EdgeRul
 		goToStep( 2 );
 	};
 
+	/**
+	 * Goes back to the preset's simple form, unless the builder has conditions it can't show.
+	 */
+	const closeBuilderIfUnused = ( preset: RulePreset ) => {
+		const filled = data.conditions.filter(
+			( { op, key, value } ) => op === 'exists' || key.trim() || value.trim()
+		);
+		const conditions = filled.length ? filled : preset.getFormData( visitorIp ).conditions;
+		if ( getSimpleForm( { ruleKey: data.ruleKey, conditions } ) === preset.id ) {
+			edit( { conditions } );
+			setIsBuilderOpen( false );
+		}
+	};
+
 	const onChoosePreset = ( preset: RulePreset ) => {
 		if ( preset.id !== presetId ) {
 			startWith( preset.getFormData( visitorIp ), preset.id );
+		} else if ( isBuilderOpen ) {
+			closeBuilderIfUnused( preset );
 		}
 		goToStep( 2 );
 	};
