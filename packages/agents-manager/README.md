@@ -37,14 +37,14 @@ See `src/extension-types.ts` for the tool and context provider interfaces, and `
 
 ### Opening and closing the chat
 
-Use the exported chat actions. They respect the minimized state and a host's `chatPresentation`, which writing to the store directly would skip.
+Use the chat actions, imported from their own file so that the button doesn't load the whole chat. They respect the minimized state and a host's `chatPresentation`, which writing to the store directly would skip.
 
 ```tsx
 import {
 	closeAgentsManagerChat,
 	isAgentsManagerChatVisible,
 	openAgentsManagerChat,
-} from '@automattic/agents-manager';
+} from '@automattic/agents-manager/src/utils/chat-actions';
 import { __ } from '@wordpress/i18n';
 
 function ToggleAgentButton() {
@@ -122,11 +122,12 @@ The host page URL can carry these query parameters:
 
 Besides the default `AgentsManager` component:
 
-- **Chat**: `openAgentsManagerChat`, `closeAgentsManagerChat`, `isAgentsManagerChatVisible` and `AGENTS_MANAGER_STORE` ([Opening and closing the chat](#opening-and-closing-the-chat)).
-- **Entry button**: `useAiChatEntryState` and `AiChatEntryLabel`.
+- **Chat**: `AGENTS_MANAGER_STORE`.
 - **Feedback**: `submitFeedback`, `rateMessage` and the `FeedbackInput` component.
 - **Site credits**: the balance, purchase links, notices and Tracks values other chats share with the dock ([`SITE-CREDITS.md`](./SITE-CREDITS.md)).
-- **Other**: `recordAgentsManagerTracksEvent`, and `getAgentsManagerInlineData()` for the server-injected `agentsManagerData`.
+- **Other**: `getAgentsManagerInlineData()` for the server-injected `agentsManagerData`.
+
+An entry button outside the chat imports what it needs from `src`, as the Dashboard's does: the chat actions above, `AiChatEntryLabel` from `src/components/ai-chat-entry-label` and `recordAgentsManagerTracksEvent` from `src/utils/tracks`.
 
 Types:
 

@@ -207,7 +207,9 @@ export const SocialLinkConfirm = ( {
 					) }
 				</div>
 
-				{ isPasswordMode && challenge }
+				{ /* Always mounted: the automatic account lookup can wait on a challenge before a password
+				     is offered, and remounting the challenge would retire the session. */ }
+				{ challenge }
 
 				<div className="login__form-action">
 					{ isPasswordMode ? (

@@ -50,6 +50,11 @@ export function PaymentMethodEditDialog( {
 				<TaxLocationForm
 					data={ formData }
 					allowIsForBusinessCheckbox
+					savedSubdivisionCountryCode={
+						paymentMethod.tax_location?.subdivision_code
+							? paymentMethod.tax_location.country_code
+							: undefined
+					}
 					onChange={ ( updated ) => {
 						setFormData( ( previous ) => ( { ...previous, ...updated } ) );
 					} }

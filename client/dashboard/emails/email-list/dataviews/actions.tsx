@@ -108,7 +108,7 @@ const useManageTitanMailboxesAction = (): Action< Email > => {
 			item.type === 'mailbox' &&
 			item.provider === 'titan' &&
 			item.status !== 'no_subscription' &&
-			item.status !== 'domain_not_connected',
+			! item.isDomainRemoved,
 	};
 };
 
@@ -168,9 +168,13 @@ const useUpgradeMailboxAction = (): Action< Email > => {
 			if (
 				item.type !== 'mailbox' ||
 				item.provider !== 'titan' ||
-				[ 'no_subscription', 'suspended', 'pending_deletion', 'domain_not_connected' ].includes(
-					item.status
-				)
+				[
+					'no_subscription',
+					'suspended',
+					'expired',
+					'pending_deletion',
+					'domain_not_connected',
+				].includes( item.status )
 			) {
 				return false;
 			}

@@ -16,11 +16,7 @@ import { vi } from 'vitest';
 import wpcomRequest from 'wpcom-proxy-request';
 import { getBlackboxSessionId } from 'calypso/blocks/login/utils/get-blackbox-session-id';
 import StepperUser from 'calypso/landing/stepper/declarative-flow/internals/steps-repository/__user';
-import {
-	getMcpOAuthAttempt,
-	readMcpOAuthHandoff,
-	saveMcpOAuthHandoff,
-} from 'calypso/lib/login/mcp-oauth-attempt';
+import { getMcpOAuthAttempt, saveMcpOAuthHandoff } from 'calypso/lib/login/mcp-oauth-attempt';
 import { createAccount } from 'calypso/lib/signup/api/account';
 import wpcom from 'calypso/lib/wp';
 import {
@@ -922,9 +918,10 @@ describe.each( [
 
 		it( 'credits nothing to an ordinary signup after an abandoned one', async () => {
 			await leave( provider, connection() );
+			expect( sessionStorage.getItem( 'mcp_oauth_handoff' ) ).not.toBeNull();
 			await leave( provider, { ref: 'fixture' } );
 			expect( recorded() ).toEqual( [] );
-			expect( readMcpOAuthHandoff( provider ) ).toBeNull();
+			expect( sessionStorage.getItem( 'mcp_oauth_handoff' ) ).toBeNull();
 			expect( await comeBack( provider ) ).toEqual( [] );
 		} );
 

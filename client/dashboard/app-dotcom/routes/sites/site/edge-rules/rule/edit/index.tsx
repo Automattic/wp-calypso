@@ -66,7 +66,7 @@ export default function SiteEdgeRulesEditScreen( {
 			upsellIcon={ cloud }
 			upsellTitle={ __( 'Control traffic at the edge' ) }
 			upsellDescription={ __(
-				'Redirect old links, keep bots and countries out, let trusted services in and fine-tune caching, before requests reach your site.'
+				'Redirect old links, keep bots and countries out and fine-tune caching, before requests reach your site.'
 			) }
 		>
 			<EditRule site={ site } ruleId={ ruleId } />

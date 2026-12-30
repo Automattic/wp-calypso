@@ -91,8 +91,8 @@ export const OdieAssistant: React.FC = () => {
 };
 export { GetSupport } from './components/message/get-support';
 export {
-	isOnWooCommerceCom,
-	isWooCommerceComLink,
+	isWooDocForArticleView,
+	isWooPageForNewTab,
 } from './components/message/utils/is-woocommerce-com-link';
 export { useCheckoutSupportVariation } from './hooks/use-checkout-support-variation';
 

@@ -953,7 +953,7 @@ $delay: 0.055s;
 	}
 	@media ( prefers-reduced-motion ) {
 		.header__submenu-content {
-			animation-duration: 0;
+			animation-duration: 0s;
 		}
 	}
 	@media ( max-width: 782px ) {
@@ -1069,8 +1069,8 @@ $delay: 0.055s;
 	}
 	@media ( prefers-reduced-motion ) {
 		.header__submenu-categories-list > li {
-			animation-duration: 0;
-			animation-delay: 0;
+			animation-duration: 0s;
+			animation-delay: 0s;
 		}
 	}
 	@media ( max-width: 900px ) {
@@ -1092,8 +1092,8 @@ $delay: 0.055s;
 	@media ( prefers-reduced-motion ) {
 		.header__submenu-categories-list > li .header__category,
 		.header__submenu-categories-list > li .header__submenu-link {
-			animation-duration: 0;
-			animation-delay: 0;
+			animation-duration: 0s;
+			animation-delay: 0s;
 		}
 	}
 	@media ( max-width: 900px ) {
@@ -1507,8 +1507,8 @@ $delay: 0.055s;
 	}
 	@media ( prefers-reduced-motion ) {
 		.header__submenu-bundles-list > li > a.header__submenu-link {
-			animation-duration: 0;
-			animation-delay: 0;
+			animation-duration: 0s;
+			animation-delay: 0s;
 		}
 	}
 	@media ( max-width: 900px ) {
@@ -2109,8 +2109,8 @@ $delay: 0.055s;
 	}
 	@media ( prefers-reduced-motion ) {
 		.user-menu__tooltip {
-			animation-duration: 0;
-			animation-delay: 0;
+			animation-duration: 0s;
+			animation-delay: 0s;
 		}
 	}
 	@media ( max-width: 900px ) {

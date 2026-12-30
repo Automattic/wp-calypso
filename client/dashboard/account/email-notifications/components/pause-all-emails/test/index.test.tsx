@@ -3,7 +3,7 @@ import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import nock from 'nock';
 import Snackbars from '../../../../../app/snackbars';
-import { render } from '../../../../../test-utils';
+import { renderLoaded } from '../../../../../test-utils';
 import { PauseAllEmails } from '../index';
 
 const notificationSnackBar = () => {
@@ -36,7 +36,7 @@ const renderWithSnackbars = ( ui: React.ReactElement, isAutomattician = false ) 
 			teams: isAutomattician ? [ { slug: 'a8c', title: 'Automatticians' } ] : [],
 		} );
 
-	return render(
+	return renderLoaded(
 		<>
 			<Snackbars />
 			{ ui }
@@ -50,7 +50,7 @@ describe( 'PauseAllEmails', () => {
 			subscription_delivery_email_blocked: false,
 		} );
 
-		renderWithSnackbars( <PauseAllEmails /> );
+		await renderWithSnackbars( <PauseAllEmails /> );
 
 		expect( await pauseCheckbox() ).not.toBeChecked();
 		expect( await pauseCheckbox() ).toBeEnabled();
@@ -61,7 +61,7 @@ describe( 'PauseAllEmails', () => {
 			subscription_delivery_email_blocked: false,
 		} );
 
-		renderWithSnackbars( <PauseAllEmails />, true );
+		await renderWithSnackbars( <PauseAllEmails />, true );
 
 		expect( await pauseCheckbox() ).toBeDisabled();
 		expect( await pauseCheckbox() ).not.toBeChecked();
@@ -73,7 +73,7 @@ describe( 'PauseAllEmails', () => {
 			subscription_delivery_email_blocked: true,
 		} );
 
-		renderWithSnackbars( <PauseAllEmails /> );
+		await renderWithSnackbars( <PauseAllEmails /> );
 		expect( await pauseCheckbox() ).toBeChecked();
 	} );
 
@@ -82,7 +82,7 @@ describe( 'PauseAllEmails', () => {
 			subscription_delivery_email_blocked: false,
 		} );
 
-		renderWithSnackbars( <PauseAllEmails /> );
+		await renderWithSnackbars( <PauseAllEmails /> );
 		await userEvent.click( await pauseCheckbox() );
 		await userEvent.click( await saveButton() );
 
@@ -115,7 +115,7 @@ describe( 'PauseAllEmails', () => {
 			.post( '/rest/v1.1/me/settings' )
 			.reply( 200, updatedSettings );
 
-		renderWithSnackbars( <PauseAllEmails /> );
+		await renderWithSnackbars( <PauseAllEmails /> );
 
 		await userEvent.click( await pauseCheckbox() );
 		await userEvent.click( await saveButton() );
@@ -149,7 +149,7 @@ describe( 'PauseAllEmails', () => {
 				.post( '/rest/v1.1/me/settings' )
 				.reply( 200, updatedSettings );
 
-			renderWithSnackbars( <PauseAllEmails />, isAutomattician );
+			await renderWithSnackbars( <PauseAllEmails />, isAutomattician );
 
 			await userEvent.click( await pauseCheckbox() );
 			await userEvent.click( await saveButton() );

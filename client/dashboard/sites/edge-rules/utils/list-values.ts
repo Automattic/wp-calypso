@@ -60,10 +60,19 @@ export function getListValueError( field: string, op: string, value: string ): s
 						value
 					);
 		case 'http.path':
-			return value.startsWith( '/' )
-				? undefined
-				: /* translators: %s: what the user entered */
-					sprintf( __( '“%s” isn’t a path. Paths start with a slash.' ), value );
+			if ( ! value.startsWith( '/' ) ) {
+				/* translators: %s: what the user entered */
+				return sprintf( __( '“%s” isn’t a path. Paths start with a slash.' ), value );
+			}
+			return /[?#]/.test( value )
+				? sprintf(
+						/* translators: %s: what the user entered */
+						__(
+							'“%s” can’t match any requests. Leave out the query string and anything after a #.'
+						),
+						value
+					)
+				: undefined;
 		default:
 			return undefined;
 	}

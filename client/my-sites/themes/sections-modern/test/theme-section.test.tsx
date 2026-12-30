@@ -3,7 +3,10 @@
  */
 import { render, screen } from '@testing-library/react';
 import { vi } from 'vitest';
-import { useThemeCollection } from 'calypso/my-sites/themes/collections/use-theme-collection';
+import {
+	useThemeCollection,
+	useThemeIdsForQuery,
+} from 'calypso/my-sites/themes/collections/use-theme-collection';
 import ThemeSection from '../theme-section';
 
 const mockThemes = [
@@ -18,6 +21,7 @@ vi.mock( 'calypso/components/data/query-themes', () =>
 );
 
 vi.mock( 'calypso/my-sites/themes/collections/use-theme-collection', () => ( {
+	useThemeIdsForQuery: vi.fn( () => [] ),
 	useThemeCollection: vi.fn( () => ( {
 		themes: mockThemes,
 		getPrice: vi.fn(),
@@ -97,6 +101,25 @@ describe( 'ThemeSection', () => {
 		expect( container.querySelector( '.theme-section-modern__grid' )?.firstElementChild ).toBe(
 			screen.getByRole( 'link', { name: 'Redesign' } )
 		);
+	} );
+
+	// "Fresh themes" repeated "Our favorites" whenever the newest themes were also favorites.
+	test( 'skips themes another section shows and still fills up to its limit', () => {
+		vi.mocked( useThemeCollection ).mockReturnValueOnce( {
+			...vi.mocked( useThemeCollection ).getMockImplementation()!( defaultProps.query ),
+			themes: [
+				...mockThemes,
+				{ id: 'theme-3', name: 'Theme Three', stylesheet: 'pub/theme-3' },
+				{ id: 'theme-4', name: 'Theme Four', stylesheet: 'pub/theme-4' },
+			],
+		} );
+		vi.mocked( useThemeIdsForQuery ).mockReturnValueOnce( [ 'theme-1', 'theme-3' ] );
+
+		render( <ThemeSection { ...defaultProps } excludeQuery={ defaultProps.query } limit={ 2 } /> );
+
+		expect(
+			screen.getAllByTestId( /^theme-block-/ ).map( ( block ) => block.textContent )
+		).toEqual( [ 'Theme Two', 'Theme Four' ] );
 	} );
 
 	test( 'renders "See all" button', () => {

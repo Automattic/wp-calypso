@@ -1,5 +1,5 @@
 import path from 'path';
-import chalk from 'chalk';
+import { styleText } from 'util';
 import cookieParser from 'cookie-parser';
 import express from 'express';
 import { express as userAgentMiddleware } from 'express-useragent';
@@ -37,14 +37,6 @@ export default function setup() {
 	app.use( userAgentMiddleware() );
 	app.use( loggerMiddleware() );
 
-	if ( process.env.USE_SERVER_PROFILER === 'true' ) {
-		// TODO: Re-enable this middleware once `v8-profiler-next` adds support for Node.js 22
-		// app.use( require( 'calypso/server/middleware/profiler' )() );
-		console.warn(
-			'Server profiling is temporarily disabled until `v8-profiler-next` adds support for Node.js 22.'
-		);
-	}
-
 	if ( 'development' === process.env.NODE_ENV ) {
 		if ( process.env.CALYPSO_BUNDLER === 'vite' ) {
 			require( 'calypso/server/bundler/vite' )( app );
@@ -73,7 +65,7 @@ export default function setup() {
 		if ( config.isEnabled( 'wpcom-user-bootstrap' ) ) {
 			if ( config( 'wordpress_logged_in_cookie' ) ) {
 				const username = config( 'wordpress_logged_in_cookie' ).split( '%7C' )[ 0 ];
-				console.info( chalk.cyan( '\nYour logged in cookie set to user: ' + username ) );
+				console.info( styleText( 'cyan', '\nYour logged in cookie set to user: ' + username ) );
 
 				app.use( function ( req, res, next ) {
 					if ( ! req.cookies.wordpress_logged_in ) {
@@ -83,7 +75,8 @@ export default function setup() {
 				} );
 			} else {
 				console.info(
-					chalk.red(
+					styleText(
+						'red',
 						'\nYou need to set `wordpress_logged_in_cookie` in secrets.json' +
 							' for wpcom-user-bootstrap to work in development.'
 					)
@@ -109,7 +102,7 @@ export default function setup() {
 	app.use( pwa() );
 
 	// attach the static file server to serve the `public` dir
-	const publicDir = path.resolve( __dirname, '..', '..', '..', 'public' );
+	const publicDir = path.resolve( 'public' );
 	app.use( '/calypso', express.static( publicDir ) );
 	app.use( '/calypso/languages', translationChunkScripts( path.join( publicDir, 'languages' ) ) );
 

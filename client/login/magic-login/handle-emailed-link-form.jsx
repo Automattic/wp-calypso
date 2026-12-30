@@ -1,6 +1,8 @@
 import config from '@automattic/calypso-config';
 import page from '@automattic/calypso-router';
+import { browserLocation } from '@automattic/calypso-url';
 import { Button, WordPressLogo } from '@automattic/components';
+import { Button as CoreButton } from '@wordpress/components';
 import clsx from 'clsx';
 import { localize } from 'i18n-calypso';
 import { Component } from 'react';
@@ -56,16 +58,20 @@ import getMagicLoginRequestAuthError from 'calypso/state/selectors/get-magic-log
 import getMagicLoginRequestedAuthSuccessfully from 'calypso/state/selectors/get-magic-login-requested-auth-successfully';
 import getWccomFrom from 'calypso/state/selectors/get-wccom-from';
 import isFetchingMagicLoginAuth from 'calypso/state/selectors/is-fetching-magic-login-auth';
+import LoginContextProvider from '../login-context';
 import {
+	canConfirmSubscriptionWithoutLogin,
 	isConfirmSubscriptionRedirect,
 	isDifferentEmail,
+	isPaywallConfirmSubscriptionRedirect,
 } from '../redirect-logged-in/confirm-subscription';
-import ConfirmLoginDetails from './confirm-login-details';
+import OneLoginLayout from '../wp-login/components/one-login-layout';
+import ConfirmLoginDetails, { SwitchUserNote } from './confirm-login-details';
 import EmailedLoginLinkExpired from './emailed-login-link-expired';
 export class HandleEmailedLinkForm extends Component {
 	state = {
 		hasSubmitted: false,
-		isRedirecting: false,
+		isRedirecting: this.shouldRedirectDirectlyToConfirmSubscription(),
 	};
 
 	constructor( props ) {
@@ -78,7 +84,9 @@ export class HandleEmailedLinkForm extends Component {
 
 	componentDidMount() {
 		const { emailAddress, token, isExpired } = this.props;
+		const shouldDirectConfirm = this.state.isRedirecting;
 		const isAutoSubmit =
+			! shouldDirectConfirm &&
 			this.props.clientId === config( 'wpcom_signup_id' ) &&
 			token &&
 			! isExpired &&
@@ -88,10 +96,15 @@ export class HandleEmailedLinkForm extends Component {
 			wasLinkRequested( emailAddress );
 
 		if ( emailAddress && token && ! isExpired ) {
-			this.props.recordTracksEvent( 'calypso_login_email_link_handle_click_view', {
-				needs_confirmation: ! isAutoSubmit,
-			} );
-			if ( ! isAutoSubmit ) {
+			const needsConfirmation = ! isAutoSubmit && ! shouldDirectConfirm;
+			const eventProps = {
+				needs_confirmation: needsConfirmation,
+			};
+			if ( shouldDirectConfirm ) {
+				eventProps.bypassed_login = true;
+			}
+			this.props.recordTracksEvent( 'calypso_login_email_link_handle_click_view', eventProps );
+			if ( needsConfirmation ) {
 				recordMcpOAuthStep( getMcpOAuthLoginAttempt( this.props.currentQuery ), {
 					step: 'email_verify',
 					result: 'required',
@@ -100,10 +113,25 @@ export class HandleEmailedLinkForm extends Component {
 			}
 		}
 
-		if ( isAutoSubmit ) {
+		if ( shouldDirectConfirm ) {
+			browserLocation.replace( this.props.redirectTo );
+		} else if ( isAutoSubmit ) {
 			forgetRequestedLink( emailAddress );
 			this.handleSubmit();
 		}
+	}
+
+	shouldRedirectDirectlyToConfirmSubscription() {
+		return (
+			this.props.clientId === config( 'wpcom_signup_id' ) &&
+			Boolean( this.props.emailAddress && this.props.token ) &&
+			! this.props.currentUser &&
+			! this.props.isExpired &&
+			! this.props.isImmediateLoginAttempt &&
+			! wooDnaConfig( this.props.initialQuery ).isWooDnaFlow() &&
+			! isGravPoweredOAuth2Client( this.props.oauth2Client ) &&
+			canConfirmSubscriptionWithoutLogin( this.props.redirectTo )
+		);
 	}
 
 	isConfirmSubscriptionAccountMismatch() {
@@ -238,6 +266,8 @@ export class HandleEmailedLinkForm extends Component {
 			);
 		}
 
+		const isPaywallConfirmSubscription = isPaywallConfirmSubscriptionRedirect( redirectTo );
+
 		let buttonLabel;
 		if ( this.props.isImmediateLoginAttempt ) {
 			buttonLabel = translate( 'Confirm Login to WordPress.com' );
@@ -249,6 +279,8 @@ export class HandleEmailedLinkForm extends Component {
 			buttonLabel = translate( 'Continue to WooCommerce.com' );
 		} else if ( isA4A ) {
 			buttonLabel = translate( 'Continue to Automattic for Agencies' );
+		} else if ( isPaywallConfirmSubscription ) {
+			buttonLabel = translate( 'Sign in and confirm' );
 		} else {
 			buttonLabel = translate( 'Continue to WordPress.com' );
 		}
@@ -263,6 +295,14 @@ export class HandleEmailedLinkForm extends Component {
 			</Button>
 		);
 
+		// Other products keep the plain layout, which their own styles are written for.
+		const isPlainWpcomLogin =
+			this.props.clientId === config( 'wpcom_signup_id' ) &&
+			! oauth2Client?.id &&
+			! isWooDna &&
+			! isJetpack &&
+			wccomFrom !== 'nux';
+
 		let title;
 		if ( this.props.isManualRenewalImmediateLoginAttempt ) {
 			title = translate( 'Update your payment details and renew your subscription' );
@@ -270,6 +310,10 @@ export class HandleEmailedLinkForm extends Component {
 			title = wooDnaConfig( initialQuery ).getServiceName();
 		} else if ( isA4A ) {
 			title = translate( 'Finish sign up using your WordPress.com account' );
+		} else if ( isPaywallConfirmSubscription ) {
+			title = translate( 'Confirm your subscription' );
+		} else if ( isPlainWpcomLogin ) {
+			title = translate( 'Log in to WordPress.com' );
 		} else {
 			title =
 				this.props.clientId === config( 'wpcom_signup_id' )
@@ -277,7 +321,14 @@ export class HandleEmailedLinkForm extends Component {
 					: translate( 'Continue to WordPress.com on your WordPress app' );
 		}
 
-		const line = (
+		const line = isPaywallConfirmSubscription ? (
+			<p>
+				{ translate( 'You’ll sign in to WordPress.com as {{strong}}%(emailAddress)s{{/strong}}.', {
+					args: { emailAddress },
+					components: { strong: <strong /> },
+				} ) }
+			</p>
+		) : (
 			<ConfirmLoginDetails emailAddress={ emailAddress } username={ currentUser?.username } />
 		);
 
@@ -351,6 +402,35 @@ export class HandleEmailedLinkForm extends Component {
 					secondaryActionURL="/home"
 					title={ translate( 'You’re signed in to a different account' ) }
 				/>
+			);
+		}
+
+		if ( isPlainWpcomLogin ) {
+			const subHeading = isPaywallConfirmSubscription
+				? translate( 'You’ll sign in to WordPress.com as {{strong}}%(emailAddress)s{{/strong}}.', {
+						args: { emailAddress },
+						components: { strong: <strong /> },
+					} )
+				: translate( 'Logging in as %(emailAddress)s', { args: { emailAddress } } );
+
+			return (
+				<LoginContextProvider initialHeading={ title } initialSubHeading={ subHeading }>
+					<OneLoginLayout isJetpack={ false } hideSignupLink linkLogoToHome>
+						{ ! isPaywallConfirmSubscription && currentUser?.username && (
+							<SwitchUserNote username={ currentUser.username } />
+						) }
+						<CoreButton
+							className="magic-login__continue"
+							variant="primary"
+							disabled={ this.state.hasSubmitted }
+							isBusy={ this.state.hasSubmitted }
+							onClick={ this.handleSubmit }
+							__next40pxDefaultSize
+						>
+							{ buttonLabel }
+						</CoreButton>
+					</OneLoginLayout>
+				</LoginContextProvider>
 			);
 		}
 

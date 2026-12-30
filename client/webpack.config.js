@@ -7,14 +7,12 @@ const path = require( 'path' );
 const FileConfig = require( '@automattic/calypso-build/webpack/file-loader' );
 const Minify = require( '@automattic/calypso-build/webpack/minify' );
 const SassConfig = require( '@automattic/calypso-build/webpack/sass' );
-const TranspileConfig = require( '@automattic/calypso-build/webpack/transpile' );
 const { cssNameFromFilename } = require( '@automattic/calypso-build/webpack/util' );
 const ReactRefreshWebpackPlugin = require( '@pmmmwh/react-refresh-webpack-plugin' );
 const autoprefixerPlugin = require( 'autoprefixer' );
 const MomentTimezoneDataPlugin = require( 'moment-timezone-data-webpack-plugin' );
 const webpack = require( 'webpack' );
 const { BundleAnalyzerPlugin } = require( 'webpack-bundle-analyzer' );
-const cacheIdentifier = require( '../build-tools/babel/babel-loader-cache-identifier' );
 const AssetsWriter = require( '../build-tools/webpack/assets-writer-plugin.js' );
 const GenerateChunksMapPlugin = require( '../build-tools/webpack/generate-chunks-map-plugin' );
 const OrderDependentRedirectPlugin = require( '../build-tools/webpack/order-dependent-redirect-plugin' );
@@ -65,12 +63,17 @@ const webpackCacheBuildDependencies = [
 	__filename,
 	// Top-level config inputs that change compilation behavior
 	path.resolve( __dirname, '../package.json' ),
-	path.resolve( __dirname, '../babel.config.js' ),
 	// Config modules used by this webpack config
 	require.resolve( './webpack.common' ),
 	require.resolve( './server/config' ),
 	// Local build tools that influence compilation
-	require.resolve( '../build-tools/babel/babel-loader-cache-identifier' ),
+	require.resolve( '../build-tools/webpack/oxc-loader' ),
+	require.resolve( '../build-tools/vite/base.mjs' ),
+	// The oxc loader registers each file's nearest tsconfig, but not the shared ones it extends
+	path.resolve( __dirname, '../packages/calypso-typescript-config/ts-package.json' ),
+	path.resolve( __dirname, '../packages/calypso-typescript-config/js-package.json' ),
+	path.resolve( __dirname, '../packages/calypso-typescript-config/mixed-package.json' ),
+	path.resolve( __dirname, '../packages/calypso-build/tsconfig.json' ),
 	require.resolve( '../build-tools/webpack/assets-writer-plugin.js' ),
 	require.resolve( '../build-tools/webpack/generate-chunks-map-plugin' ),
 	require.resolve( '../build-tools/webpack/require-chunk-callback-plugin' ),
@@ -81,7 +84,6 @@ const webpackCacheBuildDependencies = [
 	require.resolve( '@automattic/calypso-build/webpack/mini-css-with-rtl' ),
 	require.resolve( '@automattic/calypso-build/webpack/minify' ),
 	require.resolve( '@automattic/calypso-build/webpack/sass' ),
-	require.resolve( '@automattic/calypso-build/webpack/transpile' ),
 	require.resolve( '@automattic/calypso-build/webpack/util' ),
 	// Dependency graph changes
 	path.resolve( __dirname, '../yarn.lock' ),
@@ -217,7 +219,6 @@ const webpackConfig = {
 		'entry-subscriptions': [ path.join( __dirname, 'landing', 'subscriptions' ) ],
 		'entry-dashboard-dotcom': [ path.join( __dirname, 'dashboard', 'app-dotcom' ) ],
 		'entry-dashboard-a4a': [ path.join( __dirname, 'dashboard', 'app-a4a' ) ],
-		'entry-reauth-required': [ path.join( __dirname, 'reauth-required', 'bundle' ) ],
 	} ),
 	mode: isDevelopment ? 'development' : 'production',
 	devtool: sourceMapType,
@@ -263,15 +264,12 @@ const webpackConfig = {
 				include: findPackage( '@automattic/number-formatters' ),
 				resolve: { alias: { '@wordpress/date': false } },
 			},
-			TranspileConfig.loader( {
-				workerCount,
-				configFile: path.resolve( 'babel.config.js' ),
-				cacheDirectory: path.resolve( cachePath, 'babel-client' ),
-				cacheIdentifier,
-				cacheCompression: false,
+			{
+				test: /\.[jt]sx?$/,
 				exclude: /node_modules\//,
-				plugins: shouldHotReload ? [ require.resolve( 'react-refresh/babel' ) ] : [],
-			} ),
+				loader: require.resolve( '../build-tools/webpack/oxc-loader' ),
+				options: { refresh: shouldHotReload },
+			},
 			SassConfig.loader( {
 				postCssOptions: {
 					// Do not use postcss.config.js. This ensure we have the final say on how PostCSS is used in calypso.
@@ -301,12 +299,7 @@ const webpackConfig = {
 		// `import` lets `require()` share a package's ES module build.
 		conditionNames: [ 'calypso:src', '...', 'import' ],
 		alias: Object.assign( {
-			debug: path.resolve( __dirname, '../node_modules/debug' ),
 			store: 'store/dist/store.modern',
-			// By using the path of the package we let Webpack parse the package's `package.json`
-			// and use `mainFields` to decide what is the main file.
-			'@wordpress/data': findPackage( '@wordpress/data' ),
-			'@wordpress/i18n': findPackage( '@wordpress/i18n' ),
 			// Alias calypso to ./client. This allows for smaller bundles, as it ensures that
 			// importing `./client/file.js` is the same thing than importing `calypso/file.js`
 			calypso: __dirname,

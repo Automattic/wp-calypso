@@ -1,17 +1,19 @@
 /// <reference types="vitest/jsdom" />
 import { render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { vi } from 'vitest';
 import '@testing-library/jest-dom/vitest';
 import CustomALink from '../custom-a-link';
 
 let mockIsSupportArticleLink = false;
+const mockNavigate = vi.fn();
 
 vi.mock( '@automattic/urls', () => ( {
 	isThisASupportArticleLink: () => mockIsSupportArticleLink,
 } ) );
 
 vi.mock( 'react-router-dom', () => ( {
-	useNavigate: () => vi.fn(),
+	useNavigate: () => mockNavigate,
 } ) );
 
 vi.mock( '../../../context', () => ( {
@@ -20,6 +22,7 @@ vi.mock( '../../../context', () => ( {
 
 const BLOB_URL = 'blob:http://calypso.localhost:3000/0b6f1d2e-7c3a-4b8e-9f10-2a3b4c5d6e7f';
 const WOO_DOC_URL = 'https://woocommerce.com/document/managing-orders/';
+const WOO_PRODUCT_URL = 'https://woocommerce.com/products/table-rate-shipping/';
 const PAGE_URL = window.location.href;
 
 describe( 'CustomALink', () => {
@@ -64,17 +67,30 @@ describe( 'CustomALink', () => {
 		expect( screen.getByRole( 'link', { name: 'Plans' } ) ).toHaveAttribute( 'target', '_self' );
 	} );
 
-	/** On WooCommerce.com, and on a local copy of it, Woo doc links still replaced the page. */
+	/** On WooCommerce.com, and on a local copy of it, its own links still replaced the page. */
 	it.each( [
 		[ 'WooCommerce.com', 'https://woocommerce.com/my-account/' ],
 		[ 'a local WooCommerce.com', 'https://woocommerce.test/my-account/' ],
 	] )( 'opens a WooCommerce.com link in a new tab on %s', ( _site, pageUrl ) => {
 		jsdom.reconfigure( { url: pageUrl } );
+		render( <CustomALink href={ WOO_PRODUCT_URL }>Table Rate Shipping</CustomALink> );
+
+		const link = screen.getByRole( 'link', { name: 'Table Rate Shipping (opens in a new tab)' } );
+		expect( link ).toHaveAttribute( 'href', WOO_PRODUCT_URL );
+		expect( link ).toHaveAttribute( 'target', '_blank' );
+	} );
+
+	it( 'opens a WooCommerce.com doc in the article view on WooCommerce.com', async () => {
+		jsdom.reconfigure( { url: 'https://woocommerce.com/my-account/' } );
 		render( <CustomALink href={ WOO_DOC_URL }>Managing Orders</CustomALink> );
 
-		const link = screen.getByRole( 'link', { name: 'Managing Orders (opens in a new tab)' } );
-		expect( link ).toHaveAttribute( 'href', WOO_DOC_URL );
-		expect( link ).toHaveAttribute( 'target', '_blank' );
+		const link = screen.getByRole( 'link', { name: 'Managing Orders' } );
+		await userEvent.click( link );
+
+		expect( link ).toHaveAttribute( 'target', '_self' );
+		expect( mockNavigate ).toHaveBeenCalledWith(
+			`/post?link=${ encodeURIComponent( WOO_DOC_URL ) }`
+		);
 	} );
 
 	/** WordPress.com support articles keep opening in the Help Center article view. */

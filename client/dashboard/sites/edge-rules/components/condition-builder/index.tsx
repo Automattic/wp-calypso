@@ -1,20 +1,24 @@
-import { BaseControl, Button, SelectControl, TextControl } from '@wordpress/components';
+import { BaseControl, Button, SelectControl } from '@wordpress/components';
 import { useResizeObserver } from '@wordpress/compose';
 import { __, sprintf } from '@wordpress/i18n';
 import { plus, trash } from '@wordpress/icons';
 import { Stack } from '@wordpress/ui';
-import { Fragment, useRef, useState } from 'react';
+import { Fragment, useEffect, useRef, useState } from 'react';
 import { Text } from '../../../../components/text';
 import { getListValueError } from '../../utils/list-values';
 import {
 	getFieldLabel,
 	getKeyLabel,
+	getKeyPlaceholder,
+	getOperatorForNewField,
 	getOperatorLabel,
 	getOperatorsForField,
+	getValuePlaceholder,
 } from '../../utils/matchers';
 import { createCondition, isListOp } from '../../utils/rule-form';
 import FieldError from '../field-error';
 import ListField, { CountryListField } from '../list-field';
+import TextField from '../text-field';
 import type { ConditionDraft } from '../../utils/rule-form';
 import type { EdgeRuleMatchers } from '@automattic/api-core';
 
@@ -40,9 +44,14 @@ interface ConditionBuilderProps {
 	 */
 	minConditions?: number;
 	/**
-	 * Whether the rule takes condition groups, which `starts with one of` needs.
+	 * Whether the rule takes condition groups, which the `one of` operators for text need.
 	 */
 	allowGroups?: boolean;
+	/**
+	 * Moves focus to the button that adds a condition, for a builder opened by a button
+	 * that goes away.
+	 */
+	focusOnMount?: boolean;
 	onChange: ( conditions: ConditionDraft[] ) => void;
 }
 
@@ -53,17 +62,16 @@ function normalizeListValue( field: string, value: string ) {
 function ConditionValue( {
 	condition,
 	error,
-	errorId,
 	disabled,
 	onChange,
 }: {
 	condition: ConditionDraft;
 	error?: string;
-	errorId: string;
 	disabled?: boolean;
 	onChange: ( value: string ) => void;
 } ) {
 	const { field, op, value } = condition;
+	const placeholder = getValuePlaceholder( field, op );
 
 	if ( isListOp( op ) ) {
 		const listProps = {
@@ -74,14 +82,11 @@ function ConditionValue( {
 			onChange,
 		};
 		return field === 'geo.country' ? (
-			<CountryListField
-				label={ __( 'Countries' ) }
-				help={ __( 'Search by name.' ) }
-				{ ...listProps }
-			/>
+			<CountryListField label={ __( 'Countries' ) } { ...listProps } />
 		) : (
 			<ListField
 				label={ __( 'Values' ) }
+				placeholder={ placeholder }
 				normalize={ ( text ) => normalizeListValue( field, text ) }
 				{ ...listProps }
 			/>
@@ -89,19 +94,17 @@ function ConditionValue( {
 	}
 
 	return (
-		<Stack direction="column" gap="xs">
-			<TextControl
-				label={ __( 'Value' ) }
-				value={ value }
-				disabled={ disabled }
-				aria-invalid={ !! error }
-				aria-describedby={ error ? errorId : undefined }
-				onChange={ onChange }
-				__next40pxDefaultSize
-				__nextHasNoMarginBottom
-			/>
-			<FieldError id={ errorId } message={ error } />
-		</Stack>
+		<TextField
+			label={ __( 'Value' ) }
+			help={
+				field === 'http.path' && op === 'eq' ? __( 'The slash at the end matters.' ) : undefined
+			}
+			placeholder={ placeholder }
+			value={ value }
+			error={ error }
+			disabled={ disabled }
+			onChange={ onChange }
+		/>
 	);
 }
 
@@ -132,7 +135,6 @@ function ConditionRow( {
 	const isKeyed = !! matcher?.keyed || !! condition.key;
 	const ops = getOperatorsForField( condition.field, matcher?.ops, allowGroups );
 	const error = ( name: string ) => errors[ `conditions.${ index }.${ name }` ];
-	const errorId = ( name: string ) => `edge-rule-condition-${ condition.id }-${ name }-error`;
 
 	const onFieldChange = ( field: string ) => {
 		const fieldOps = getOperatorsForField( field, matchers[ field ]?.ops, allowGroups );
@@ -141,7 +143,7 @@ function ConditionRow( {
 			...condition,
 			field,
 			key: matchers[ field ]?.keyed ? condition.key : '',
-			op: fieldOps.includes( condition.op ) ? condition.op : ( fieldOps[ 0 ] ?? '' ),
+			op: getOperatorForNewField( field, fieldOps, condition.op ),
 			value: isCountryChange ? '' : condition.value,
 		} );
 	};
@@ -182,19 +184,14 @@ function ConditionRow( {
 					</div>
 					{ isKeyed && (
 						<div className="edge-rule-condition__field">
-							<Stack direction="column" gap="xs">
-								<TextControl
-									label={ getKeyLabel( condition.field ) }
-									value={ condition.key }
-									disabled={ disabled }
-									aria-invalid={ !! error( 'key' ) }
-									aria-describedby={ error( 'key' ) ? errorId( 'key' ) : undefined }
-									onChange={ ( key ) => onChange( { ...condition, key } ) }
-									__next40pxDefaultSize
-									__nextHasNoMarginBottom
-								/>
-								<FieldError id={ errorId( 'key' ) } message={ error( 'key' ) } />
-							</Stack>
+							<TextField
+								label={ getKeyLabel( condition.field ) }
+								placeholder={ getKeyPlaceholder( condition.field ) }
+								value={ condition.key }
+								error={ error( 'key' ) }
+								disabled={ disabled }
+								onChange={ ( key ) => onChange( { ...condition, key } ) }
+							/>
 						</div>
 					) }
 					<div className="edge-rule-condition__field">
@@ -225,7 +222,6 @@ function ConditionRow( {
 								<ConditionValue
 									condition={ condition }
 									error={ error( 'value' ) }
-									errorId={ errorId( 'value' ) }
 									disabled={ disabled }
 									onChange={ ( value ) => onChange( { ...condition, value } ) }
 								/>
@@ -271,6 +267,7 @@ export default function ConditionBuilder( {
 	disabled,
 	minConditions = 1,
 	allowGroups = false,
+	focusOnMount = false,
 	onChange,
 }: ConditionBuilderProps ) {
 	const [ isStacked, setIsStacked ] = useState( false );
@@ -280,6 +277,12 @@ export default function ConditionBuilder( {
 		}
 	} );
 	const addButtonRef = useRef< HTMLButtonElement >( null );
+
+	useEffect( () => {
+		if ( focusOnMount ) {
+			addButtonRef.current?.focus();
+		}
+	}, [ focusOnMount ] );
 
 	const update = ( index: number, condition: ConditionDraft ) =>
 		onChange( conditions.map( ( c, i ) => ( i === index ? condition : c ) ) );

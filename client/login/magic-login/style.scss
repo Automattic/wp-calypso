@@ -143,11 +143,6 @@
 		line-height: 1.2;
 		margin-bottom: 15px;
 	}
-
-	.button.is-primary:not( [disabled] ) {
-		background-color: #007cba;
-		border-color: #007cba;
-	}
 }
 
 .magic-login__handle-link.jetpack {
@@ -158,6 +153,10 @@
 
 .magic-login__request-link {
 	max-width: 400px;
+}
+
+.magic-login__continue.components-button {
+	justify-content: center;
 }
 
 .magic-login__form {

@@ -6,7 +6,7 @@ import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import nock from 'nock';
 import SiteEdgeRulesEditScreen from '..';
-import { render, queryClient } from '../../../../../../../../test-utils';
+import { queryClient, renderLoaded } from '../../../../../../../../test-utils';
 import type { EdgeRule, EdgeRuleCatalog, Site } from '@automattic/api-core';
 
 const site = {
@@ -149,7 +149,9 @@ describe( '<SiteEdgeRulesEditScreen>', () => {
 			.query( true )
 			.reply( 200, { country_short: 'PL', country_long: 'Poland' } );
 
-		render( <SiteEdgeRulesEditScreen siteSlug={ site.slug } ruleId={ 21 } />, { queryClient } );
+		await renderLoaded( <SiteEdgeRulesEditScreen siteSlug={ site.slug } ruleId={ 21 } />, {
+			queryClient,
+		} );
 
 		await user.click( await screen.findByRole( 'radio', { name: 'Challenge' } ) );
 		const challenge = { version: 1, input: { action: 'challenge', conditions } };
@@ -210,7 +212,9 @@ describe( '<SiteEdgeRulesEditScreen>', () => {
 			},
 		] );
 
-		render( <SiteEdgeRulesEditScreen siteSlug={ site.slug } ruleId={ 21 } />, { queryClient } );
+		await renderLoaded( <SiteEdgeRulesEditScreen siteSlug={ site.slug } ruleId={ 21 } />, {
+			queryClient,
+		} );
 
 		expect( await screen.findByText( '203.0.113.10/32' ) ).toBeVisible();
 		expect(
@@ -235,7 +239,9 @@ describe( '<SiteEdgeRulesEditScreen>', () => {
 		] );
 		api().get( '/geo/' ).query( true ).reply( 200, { country_short: 'PL' } );
 
-		render( <SiteEdgeRulesEditScreen siteSlug={ site.slug } ruleId={ 21 } />, { queryClient } );
+		await renderLoaded( <SiteEdgeRulesEditScreen siteSlug={ site.slug } ruleId={ 21 } />, {
+			queryClient,
+		} );
 
 		expect( await screen.findByText( 'Poland' ) ).toBeVisible();
 		expect( screen.getByText( 'T1' ) ).toBeVisible();
@@ -254,11 +260,54 @@ describe( '<SiteEdgeRulesEditScreen>', () => {
 		expect( validate.isDone() ).toBe( true );
 	} );
 
+	test( 'opens a rule for one bot in the simple form, and adds another bot', async () => {
+		const user = userEvent.setup();
+		const bot = ( value: string ) => ( { field: 'http.user_agent', op: 'contains', value } );
+		const definition = ( conditions: nock.DataMatcherMap[] ) => ( {
+			version: 1,
+			input: { action: 'challenge', conditions },
+		} );
+		mockPage( [
+			{
+				...rule,
+				rule_key: 'managed.security_fence',
+				scope: 'site',
+				phase: 'security',
+				rule_definition: definition( [ bot( 'AhrefsBot' ) ] ),
+			},
+		] );
+		api().get( '/geo/' ).query( true ).reply( 200, { country_short: 'PL' } );
+
+		await renderLoaded( <SiteEdgeRulesEditScreen siteSlug={ site.slug } ruleId={ 21 } />, {
+			queryClient,
+		} );
+
+		expect( await screen.findByText( 'AhrefsBot' ) ).toBeVisible();
+		await user.type( screen.getByLabelText( 'Bot names' ), 'SemrushBot' );
+
+		const changed = definition( [
+			{ logic: 'any', conditions: [ bot( 'AhrefsBot' ), bot( 'SemrushBot' ) ] },
+		] );
+		const validate = api()
+			.post( `/wpcom/v2/sites/${ site.ID }/hosting/edge-rules/validate`, {
+				rule_key: 'managed.security_fence',
+				rule_definition: changed,
+				scope: 'site',
+			} )
+			.reply( 200, { valid: true, normalized_rule_definition: changed, warnings: [] } );
+		await user.click( screen.getByRole( 'button', { name: 'Continue' } ) );
+		await screen.findByRole( 'heading', { name: 'Review' } );
+		expect( validate.isDone() ).toBe( true );
+	} );
+
 	test( 'opens at step 2 with the rule filled in, and saves the changes', async () => {
 		const user = userEvent.setup();
 		mockPage();
 
-		render( <SiteEdgeRulesEditScreen siteSlug={ site.slug } ruleId={ 21 } />, { queryClient } );
+		const { recordTracksEvent } = await renderLoaded(
+			<SiteEdgeRulesEditScreen siteSlug={ site.slug } ruleId={ 21 } />,
+			{ queryClient }
+		);
 
 		expect( await screen.findByRole( 'heading', { name: 'Set it up' } ) ).toBeVisible();
 		expect( screen.getByText( 'This rule applies to example.com.' ) ).toBeVisible();
@@ -301,12 +350,25 @@ describe( '<SiteEdgeRulesEditScreen>', () => {
 		await user.click( screen.getByRole( 'button', { name: 'Save changes' } ) );
 
 		await waitFor( () => expect( update.isDone() ).toBe( true ) );
+		const properties = { rule_key: 'managed.cache_ignore_args', source: 'ui', blog_id: site.ID };
+		await waitFor( () =>
+			expect( recordTracksEvent ).toHaveBeenLastCalledWith(
+				'calypso_dashboard_edge_rules_rule_edited',
+				properties
+			)
+		);
+		expect( recordTracksEvent ).toHaveBeenCalledWith(
+			'calypso_dashboard_edge_rules_wizard_started',
+			{ ...properties, mode: 'edit' }
+		);
 	} );
 
 	test( 'explains when the rule is gone', async () => {
 		mockPage( [] );
 
-		render( <SiteEdgeRulesEditScreen siteSlug={ site.slug } ruleId={ 21 } />, { queryClient } );
+		await renderLoaded( <SiteEdgeRulesEditScreen siteSlug={ site.slug } ruleId={ 21 } />, {
+			queryClient,
+		} );
 
 		expect(
 			await screen.findByText( 'We couldn’t find this rule. It may have been deleted.' )
@@ -324,7 +386,9 @@ describe( '<SiteEdgeRulesEditScreen>', () => {
 			},
 		] );
 
-		render( <SiteEdgeRulesEditScreen siteSlug={ site.slug } ruleId={ 21 } />, { queryClient } );
+		await renderLoaded( <SiteEdgeRulesEditScreen siteSlug={ site.slug } ruleId={ 21 } />, {
+			queryClient,
+		} );
 
 		expect( await screen.findByText( 'This rule can’t be edited here yet.' ) ).toBeVisible();
 	} );
@@ -332,7 +396,9 @@ describe( '<SiteEdgeRulesEditScreen>', () => {
 	test( 'refuses to edit a rule the site doesn’t own', async () => {
 		mockPage( [ { ...rule, editable: false, scope: 'platform' } ] );
 
-		render( <SiteEdgeRulesEditScreen siteSlug={ site.slug } ruleId={ 21 } />, { queryClient } );
+		await renderLoaded( <SiteEdgeRulesEditScreen siteSlug={ site.slug } ruleId={ 21 } />, {
+			queryClient,
+		} );
 
 		expect(
 			await screen.findByText( 'This rule is managed by WordPress.com and can’t be edited.' )

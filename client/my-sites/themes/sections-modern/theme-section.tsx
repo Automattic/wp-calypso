@@ -6,6 +6,7 @@ import { ThemeBlock } from 'calypso/components/themes-list';
 import {
 	ThemesQuery,
 	useThemeCollection,
+	useThemeIdsForQuery,
 } from 'calypso/my-sites/themes/collections/use-theme-collection';
 import { getThemeShowcaseEventRecorder } from 'calypso/my-sites/themes/events/theme-showcase-tracks';
 import { trackClick } from 'calypso/my-sites/themes/helpers';
@@ -21,6 +22,10 @@ export type ThemeSectionProps = {
 	buttonLabel: string;
 	seeAllUrl: string;
 	query: ThemesQuery;
+	/** Themes this query shows are left out, so two sections don't repeat each other. */
+	excludeQuery?: ThemesQuery;
+	/** How many themes to show, when `query` asks for more to make up for the excluded ones. */
+	limit?: number;
 	sectionSlug: string;
 	sectionIndex: number;
 	variant?: 'light' | 'dark';
@@ -37,6 +42,8 @@ export default function ThemeSection( {
 	buttonLabel,
 	seeAllUrl,
 	query,
+	excludeQuery,
+	limit,
 	sectionSlug,
 	sectionIndex,
 	variant = 'light',
@@ -48,7 +55,7 @@ export default function ThemeSection( {
 }: ThemeSectionProps ) {
 	const {
 		getPrice,
-		themes,
+		themes: queriedThemes,
 		isActive,
 		isInstalling,
 		isLivePreviewStarted,
@@ -59,6 +66,11 @@ export default function ThemeSection( {
 		getThemeDetailsUrl,
 	} = useThemeCollection( query );
 	useQueryThemes( 'wpcom', query );
+
+	const excludedThemeIds = useThemeIdsForQuery( excludeQuery );
+	const themes: Theme[] = queriedThemes
+		.filter( ( theme: Theme ) => ! excludedThemeIds.includes( theme.id ) )
+		.slice( 0, limit ?? queriedThemes.length );
 
 	const { recordThemeClick, recordThemeStyleVariationClick, recordThemesStyleVariationMoreClick } =
 		getThemeShowcaseEventRecorder(

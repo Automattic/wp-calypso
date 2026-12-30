@@ -15,5 +15,5 @@ export default mergeConfig( base, {
 			},
 		},
 	],
-	test: { setupFiles: [ './vitest-setup.js' ] },
+	test: { setupFiles: [ '../../test/packages/resize-observer.mjs', './vitest-setup.js' ] },
 } );

@@ -43,7 +43,7 @@
 		"@automattic/calypso-analytics": "workspace:^",
 		"@automattic/i18n-utils": "workspace:^",
 		"@automattic/languages": "workspace:^",
-		"@automattic/number-formatters": "^1.4.2",
+		"@automattic/number-formatters": "^1.5.0",
 		"@automattic/shopping-cart": "workspace:^",
 		"@wordpress/dataviews": "catalog:",
 		"@wordpress/html-entities": "catalog:",
@@ -61,7 +61,7 @@
 		"react": "^18.3.1",
 		"react-dom": "^18.3.1",
 		"typescript": "npm:@typescript/typescript6@^6.0.2",
-		"vite": "^8.4.4",
+		"vite": "^8.4.6",
 		"vitest": "^5.1.2"
 	}
 }

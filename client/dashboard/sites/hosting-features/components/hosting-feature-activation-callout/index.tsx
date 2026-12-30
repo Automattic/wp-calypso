@@ -23,8 +23,11 @@ export default function ActivationCallout( {
 	tracksFeatureId,
 }: ActivationCalloutProps ) {
 	const { recordTracksEvent } = useAnalytics();
-	const { canStartTransferDirectly, startTransfer, openModal, activationModal } =
-		useHostingFeatureActivation( { site, feature, tracksFeatureId } );
+	const { openModal, activationModal } = useHostingFeatureActivation( {
+		site,
+		feature,
+		tracksFeatureId,
+	} );
 
 	useEffect( () => {
 		recordTracksEvent( 'calypso_dashboard_hosting_feature_activation_impression', {
@@ -35,13 +38,7 @@ export default function ActivationCallout( {
 	const handleClick = () => {
 		recordTracksEvent( 'calypso_dashboard_hosting_feature_activation_click', {
 			feature_id: tracksFeatureId,
-			show_modal: ! canStartTransferDirectly,
 		} );
-
-		if ( canStartTransferDirectly ) {
-			startTransfer( {} );
-			return;
-		}
 
 		openModal();
 	};

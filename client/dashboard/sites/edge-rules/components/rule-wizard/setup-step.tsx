@@ -1,15 +1,16 @@
-import {
-	Button,
-	CheckboxControl,
-	RadioControl,
-	SelectControl,
-	TextControl,
-} from '@wordpress/components';
+import { Button, CheckboxControl, RadioControl, SelectControl } from '@wordpress/components';
 import { __, sprintf } from '@wordpress/i18n';
 import { Stack } from '@wordpress/ui';
+import { useState } from 'react';
 import { Notice } from '../../../../components/notice';
 import { SectionHeader } from '../../../../components/section-header';
 import { Text } from '../../../../components/text';
+import {
+	MAX_REMOVED_HEADERS,
+	getHeaderNameError,
+	getHeaderRisks,
+	isHeaderRule,
+} from '../../utils/headers';
 import { isIpInRange } from '../../utils/ip';
 import {
 	getListValueError,
@@ -26,7 +27,10 @@ import {
 import ConditionBuilder from '../condition-builder';
 import FieldError from '../field-error';
 import ListField from '../list-field';
+import TextField from '../text-field';
+import SimpleConditions, { OldPathField, getSimpleFormTitle } from './simple-conditions';
 import type { RuleFormData } from '../../utils/rule-form';
+import type { SimpleForm } from '../../utils/simple-form';
 import type { EdgeRuleCatalogEntry, EdgeRuleMatchers } from '@automattic/api-core';
 
 interface SetupStepProps {
@@ -44,9 +48,14 @@ interface SetupStepProps {
 	 * Rule types the visitor can switch between, when the preset they chose has several.
 	 */
 	ruleKeyOptions?: string[];
+	/**
+	 * The form to show instead of the condition builder.
+	 */
+	simpleForm: SimpleForm | null;
 	errors: Record< string, string >;
 	disabled?: boolean;
 	onChange: ( edits: Partial< RuleFormData > ) => void;
+	onOpenBuilder: () => void;
 }
 
 function getSchemaEnum< T >( entry: EdgeRuleCatalogEntry, property: string ): T[] | undefined {
@@ -69,26 +78,47 @@ function getStatusCodeLabel( code: number ) {
 	}
 }
 
-function RedirectSettings( { data, entry, errors, disabled, onChange }: SetupStepProps ) {
+function RedirectSettings( {
+	data,
+	entry,
+	simpleForm,
+	errors,
+	disabled,
+	onChange,
+}: SetupStepProps ) {
 	const statusCodes = getSchemaEnum< number >( entry, 'status_code' ) ?? [ 301, 302, 307, 308 ];
+	const targetProps = {
+		placeholder: '/new-page/',
+		value: data.targetUrl,
+		error: errors.target_url,
+		disabled,
+		onChange: ( targetUrl: string ) => onChange( { targetUrl } ),
+	};
 	return (
 		<Stack direction="column" gap="lg">
-			<Stack direction="column" gap="xs">
-				<TextControl
+			{ simpleForm ? (
+				<div className="edge-rule-wizard__addresses">
+					<OldPathField
+						condition={ data.conditions[ 0 ] }
+						errors={ errors }
+						disabled={ disabled }
+						onChange={ ( condition ) => onChange( { conditions: [ condition ] } ) }
+					/>
+					<TextField
+						label={ __( 'New address' ) }
+						help={ __( 'A path on this site, or a full URL that starts with https://.' ) }
+						{ ...targetProps }
+					/>
+				</div>
+			) : (
+				<TextField
 					label={ __( 'Redirect to' ) }
 					help={ __(
-						'A full URL, such as https://example.com/new-page, or a path on this site, such as /new-page.'
+						'A full URL, such as https://example.com/new-page/, or a path on this site, such as /new-page/.'
 					) }
-					value={ data.targetUrl }
-					disabled={ disabled }
-					aria-invalid={ !! errors.target_url }
-					aria-describedby={ errors.target_url ? 'edge-rule-target-url-error' : undefined }
-					onChange={ ( targetUrl ) => onChange( { targetUrl } ) }
-					__next40pxDefaultSize
-					__nextHasNoMarginBottom
+					{ ...targetProps }
 				/>
-				<FieldError id="edge-rule-target-url-error" message={ errors.target_url } />
-			</Stack>
+			) }
 			<Stack direction="column" gap="xs">
 				<SelectControl
 					label={ __( 'Redirect type' ) }
@@ -115,6 +145,142 @@ function RedirectSettings( { data, entry, errors, disabled, onChange }: SetupSte
 				/>
 				<FieldError message={ errors.preserve_query } />
 			</Stack>
+		</Stack>
+	);
+}
+
+function RewriteSettings( { data, errors, disabled, onChange }: SetupStepProps ) {
+	return (
+		<Stack direction="column" gap="lg">
+			<TextField
+				label={ __( 'Path' ) }
+				placeholder="/new-page/"
+				help={ __(
+					'A path on this site, such as /new-page/. Leave it empty to keep the original path.'
+				) }
+				value={ data.path }
+				error={ errors.path }
+				disabled={ disabled }
+				onChange={ ( path ) => onChange( { path } ) }
+			/>
+			<TextField
+				label={ __( 'Query string' ) }
+				placeholder="lang=en"
+				help={ __(
+					'Without the question mark, such as lang=en. Leave it empty to keep the original query string.'
+				) }
+				value={ data.query }
+				error={ errors.query }
+				disabled={ disabled }
+				onChange={ ( query ) => onChange( { query } ) }
+			/>
+			<Notice variant="warning" title={ __( 'A wrong path can break pages' ) }>
+				{ __(
+					'Visitors see an error if the new path doesn’t exist. If your site redirects the new path back to the original address, they get stuck in a loop.'
+				) }
+			</Notice>
+		</Stack>
+	);
+}
+
+function getHeaderOperationOption( value: string, isRequest: boolean ) {
+	switch ( value ) {
+		case 'set':
+			return {
+				value,
+				label: __( 'Set a header' ),
+				description: __( 'Add the header, or replace its value.' ),
+			};
+		case 'remove':
+			return {
+				value,
+				label: __( 'Remove headers' ),
+				description: isRequest
+					? __( 'Your site won’t receive them.' )
+					: __( 'Visitors’ browsers won’t receive them.' ),
+			};
+		default:
+			return { value, label: value };
+	}
+}
+
+function HeaderSettings( { data, entry, errors, disabled, onChange }: SetupStepProps ) {
+	const operations = getSchemaEnum< string >( entry, 'operation' ) ?? [ 'set', 'remove' ];
+	const isRequest = data.ruleKey === 'managed.request_header';
+
+	return (
+		<Stack direction="column" gap="lg">
+			<Stack direction="column" gap="xs">
+				<RadioControl
+					label={ __( 'What to do with the header' ) }
+					hideLabelFromVision
+					selected={ data.operation }
+					options={ operations.map( ( value ) => getHeaderOperationOption( value, isRequest ) ) }
+					disabled={ disabled }
+					onChange={ ( operation ) => onChange( { operation } ) }
+				/>
+				<FieldError message={ errors.operation } />
+			</Stack>
+			{ data.operation === 'remove' ? (
+				<ListField
+					label={ __( 'Header names' ) }
+					placeholder="X-Powered-By"
+					help={ sprintf(
+						/* translators: %d: the most headers a rule removes, e.g. 32 */
+						__( 'Names such as X-Powered-By. Up to %d.' ),
+						MAX_REMOVED_HEADERS
+					) }
+					value={ data.header }
+					error={ errors.header }
+					disabled={ disabled }
+					getValueError={ ( name ) => getHeaderNameError( data.ruleKey, data.operation, name ) }
+					onChange={ ( header ) => onChange( { header } ) }
+				/>
+			) : (
+				<>
+					<TextField
+						label={ __( 'Header name' ) }
+						placeholder={ isRequest ? 'X-Visitor-Country' : 'X-Robots-Tag' }
+						help={
+							isRequest
+								? __( 'A name such as X-Visitor-Country.' )
+								: __( 'A name such as X-Robots-Tag.' )
+						}
+						value={ data.header }
+						error={ errors.header }
+						disabled={ disabled }
+						onChange={ ( header ) => onChange( { header } ) }
+					/>
+					<TextField
+						label={ __( 'Header value' ) }
+						placeholder={ isRequest ? '{{geo.country}}' : 'noindex' }
+						help={
+							isRequest
+								? __(
+										'Text, or one placeholder on its own that is filled in for each request, such as {{geo.country}}.'
+									)
+								: __( 'Text such as noindex.' )
+						}
+						value={ data.value }
+						error={ errors.value }
+						disabled={ disabled }
+						onChange={ ( value ) => onChange( { value } ) }
+					/>
+				</>
+			) }
+			{ getHeaderRisks( data ).map( ( { headers, warning } ) => (
+				<Notice
+					key={ warning }
+					variant="warning"
+					title={ sprintf(
+						/* translators: %s: one or more HTTP header names, e.g. "ETag, Cache-Control" */
+						__( 'Be careful with %s' ),
+						joinList( headers )
+					) }
+				>
+					{ warning }
+				</Notice>
+			) ) }
 		</Stack>
 	);
 }
@@ -146,6 +312,7 @@ function IgnoreArgsSettings( { data, entry, errors, disabled, onChange }: SetupS
 		<Stack direction="column" gap="lg">
 			<ListField
 				label={ __( 'Query parameters' ) }
+				placeholder="utm_source"
 				help={ __(
 					'Names such as utm_source, utm_campaign or gclid. Only ignore parameters your pages don’t use.'
 				) }
@@ -174,13 +341,13 @@ function getAllowlistActionOption( value: string ) {
 		case 'allow':
 			return {
 				value,
-				label: __( 'Browser checks and your block rules' ),
-				description: __( 'For addresses that should always get through.' ),
+				label: __( 'Your block and challenge rules' ),
+				description: __( 'For addresses you fully trust.' ),
 			};
 		case 'skip_challenge':
 			return {
 				value,
-				label: __( 'Only browser checks' ),
+				label: __( 'Only your challenge rules' ),
 				description: __( 'Your block rules still apply.' ),
 			};
 		default:
@@ -207,6 +374,7 @@ function AllowlistSettings( {
 		<Stack direction="column" gap="lg">
 			<ListField
 				label={ __( 'IP addresses' ) }
+				placeholder="203.0.113.10"
 				help={ sprintf(
 					/* translators: %d: the most IP addresses a rule takes, e.g. 100 */
 					__( 'Addresses or ranges, such as 203.0.113.10 or 198.51.100.0/24. Up to %d.' ),
@@ -251,6 +419,11 @@ function AllowlistSettings( {
 				/>
 				<FieldError message={ errors.action } />
 			</Stack>
+			<Notice title={ __( 'This doesn’t turn off WordPress.com’s protection' ) }>
+				{ __(
+					'WordPress.com’s own protection, such as defensive mode, can still challenge or block these addresses.'
+				) }
+			</Notice>
 		</Stack>
 	);
 }
@@ -386,10 +559,37 @@ function ApplyTo( {
 }
 
 export default function SetupStep( props: SetupStepProps ) {
-	const { data, entry, matchers, errors, disabled, isEdgeCacheOff, ruleKeyOptions, onChange } =
-		props;
+	const {
+		data,
+		entry,
+		matchers,
+		errors,
+		disabled,
+		isEdgeCacheOff,
+		ruleKeyOptions,
+		simpleForm,
+		onChange,
+		onOpenBuilder,
+	} = props;
+	const [ hasOpenedBuilder, setHasOpenedBuilder ] = useState( false );
 	const minConditions = getMinConditions( data.ruleKey );
 	const canSwitchRuleKey = !! ruleKeyOptions && ruleKeyOptions.length > 1;
+
+	const addConditionsButton = (
+		<Stack justify="flex-start">
+			<Button
+				variant="secondary"
+				disabled={ disabled }
+				onClick={ () => {
+					setHasOpenedBuilder( true );
+					onOpenBuilder();
+				} }
+				__next40pxDefaultSize
+			>
+				{ __( 'Add more conditions' ) }
+			</Button>
+		</Stack>
+	);
 
 	return (
 		<Stack direction="column" gap="xl">
@@ -402,8 +602,24 @@ export default function SetupStep( props: SetupStepProps ) {
 			) }
 			{ data.ruleKey === 'managed.redirect' && (
 				<Stack direction="column" gap="lg">
-					<SectionHeader title={ __( 'Where to send visitors' ) } level={ 3 } />
+					<SectionHeader
+						title={ simpleForm ? getSimpleFormTitle( simpleForm ) : __( 'Where to send visitors' ) }
+						level={ 3 }
+					/>
 					<RedirectSettings { ...props } />
+					{ simpleForm && addConditionsButton }
+				</Stack>
+			) }
+			{ data.ruleKey === 'managed.rewrite' && (
+				<Stack direction="column" gap="lg">
+					<SectionHeader title={ __( 'What to show instead' ) } level={ 3 } />
+					<RewriteSettings { ...props } />
+				</Stack>
+			) }
+			{ isHeaderRule( data.ruleKey ) && (
+				<Stack direction="column" gap="lg">
+					<SectionHeader title={ __( 'What to do' ) } level={ 3 } />
+					<HeaderSettings { ...props } />
 				</Stack>
 			) }
 			{ data.ruleKey === 'managed.cache_ignore_args' && (
@@ -434,7 +650,20 @@ export default function SetupStep( props: SetupStepProps ) {
 					<CrawlerSettings { ...props } />
 				</Stack>
 			) }
-			{ takesConditions( data.ruleKey ) && (
+			{ simpleForm && simpleForm !== 'redirect_old_url' && (
+				<Stack direction="column" gap="lg">
+					<SectionHeader title={ getSimpleFormTitle( simpleForm ) } level={ 3 } />
+					<SimpleConditions
+						form={ simpleForm }
+						condition={ data.conditions[ 0 ] }
+						errors={ errors }
+						disabled={ disabled }
+						onChange={ ( condition ) => onChange( { conditions: [ condition ] } ) }
+					/>
+					{ addConditionsButton }
+				</Stack>
+			) }
+			{ takesConditions( data.ruleKey ) && ! simpleForm && (
 				<Stack direction="column" gap="lg">
 					<SectionHeader
 						title={ __( 'When it applies' ) }
@@ -454,6 +683,7 @@ export default function SetupStep( props: SetupStepProps ) {
 						disabled={ disabled }
 						minConditions={ minConditions }
 						allowGroups={ takesConditionGroups( data.ruleKey ) }
+						focusOnMount={ hasOpenedBuilder }
 						onChange={ ( conditions ) => onChange( { conditions } ) }
 					/>
 				</Stack>

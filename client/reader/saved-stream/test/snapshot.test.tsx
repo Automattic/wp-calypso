@@ -80,6 +80,8 @@ const state = {
 	},
 };
 
+const compactState = { preferences: { remoteValues: { reader_view: 'compact' } } };
+
 // What `/read/saved` returns for a page saved from the Chrome extension: its
 // `ID` is the save's row ID, and there's no site, feed or feed item.
 const URL_SAVE = {
@@ -148,11 +150,16 @@ function mockSavedEndpoint( posts: object[] ) {
 		.reply( 200, { posts, number: posts.length, found: posts.length, date_range: {} } );
 }
 
-function renderSavedStream() {
+const dispatched: unknown[] = [];
+
+function renderSavedStream( stateOverride = {} ) {
 	const queryClient = new QueryClient( { defaultOptions: { queries: { retry: false } } } );
 	const store = createStore(
-		( s = state ) => s,
-		state,
+		( s, action ) => {
+			dispatched.push( action );
+			return s;
+		},
+		{ ...state, ...stateOverride },
 		applyMiddleware(
 			thunkMiddleware,
 			createPostCacheMiddleware( () => queryClient )
@@ -171,9 +178,9 @@ function renderSavedStream() {
  * Renders the Saved stream with these posts and resolves with the title link
  * of the first one once its card is on screen.
  */
-function renderSnapshots( posts: Array< { title: string } > ) {
+function renderSnapshots( posts: Array< { title: string } >, stateOverride = {} ) {
 	mockSavedEndpoint( posts );
-	renderSavedStream();
+	renderSavedStream( stateOverride );
 	return screen.findByRole( 'link', { name: posts[ 0 ].title } );
 }
 
@@ -210,6 +217,7 @@ afterAll( () => {
 
 beforeEach( () => {
 	unmatchedPaths.length = 0;
+	dispatched.length = 0;
 	nock.emitter.on( 'no match', recordUnmatched );
 	windowOpen = vi.spyOn( window, 'open' ).mockImplementation( () => null );
 	nock( BASE ).get( '/wpcom/v2/read/saved/keys' ).query( true ).reply( 200, SAVED_KEYS ).persist();
@@ -246,6 +254,58 @@ describe( 'SavedPostsStream with saved snapshots', () => {
 		expect( unmatchedPaths.filter( ( path ) => /\/read\/(feed|sites)\//.test( path ) ) ).toEqual(
 			[]
 		);
+	} );
+
+	it( 'shows only a headline that can be unsaved in the Compact view', async () => {
+		const title = await renderSnapshots( [ URL_SAVE, PRUNED_FEED_ITEM ], compactState );
+
+		expect( title ).toHaveAttribute( 'href', URL_SAVE.URL );
+		expect( title ).toHaveAttribute( 'target', '_blank' );
+		expect( screen.queryByText( URL_SAVE.excerpt ) ).not.toBeInTheDocument();
+		expect( screen.queryByRole( 'img', { name: 'Featured image' } ) ).not.toBeInTheDocument();
+		// It has no publish date, so it shows when it was saved.
+		expect( within( getCard( URL_SAVE.title ) ).getByRole( 'time' ) ).toHaveAttribute(
+			'datetime',
+			URL_SAVE.date_saved
+		);
+		expect( getCard( PRUNED_FEED_ITEM.title ) ).toHaveTextContent(
+			'A deleted feed postJane Writer / Example Blog'
+		);
+	} );
+
+	it( 'unsaves from the menu in the Compact view, and says so if that fails', async () => {
+		await renderSnapshots( [ URL_SAVE, PRUNED_FEED_ITEM ], compactState );
+		const user = userEvent.setup();
+		const unsaveFromMenu = async () => {
+			await user.click(
+				within( getCard( URL_SAVE.title ) ).getByRole( 'button', { name: 'Toggle menu' } )
+			);
+			const item = await screen.findByRole( 'menuitem', { name: 'Unsave' } );
+			await waitFor( () => expect( item ).toBeEnabled() );
+			await user.click( item );
+		};
+		const mockUnsave = ( status: number ) =>
+			nock( BASE )
+				.post( '/wpcom/v2/read/saved/delete', { url: URL_SAVE.URL, source: SOURCE } )
+				.reply( status, { saved: false, key: { url: URL_SAVE.URL }, total: 1 } );
+
+		mockUnsave( 500 );
+		mockSavedEndpoint( [ URL_SAVE, PRUNED_FEED_ITEM ] );
+		await unsaveFromMenu();
+		await waitFor( () =>
+			expect( dispatched ).toContainEqual(
+				expect.objectContaining( { notice: expect.objectContaining( { status: 'is-error' } ) } )
+			)
+		);
+		nock.cleanAll();
+
+		mockUnsave( 200 );
+		mockSavedEndpoint( [ PRUNED_FEED_ITEM ] );
+		await unsaveFromMenu();
+		await waitFor( () =>
+			expect( screen.queryByRole( 'link', { name: URL_SAVE.title } ) ).not.toBeInTheDocument()
+		);
+		expect( screen.getByRole( 'link', { name: PRUNED_FEED_ITEM.title } ) ).toBeVisible();
 	} );
 
 	it( "shows the site's icon, or the globe when the save has none", async () => {

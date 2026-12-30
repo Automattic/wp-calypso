@@ -1,4 +1,4 @@
-import { Icon, __experimentalHStack as HStack } from '@wordpress/components';
+import { Icon } from '@wordpress/components';
 import { Stack } from '@wordpress/ui';
 import clsx from 'clsx';
 import { Card } from '../../../components/card';
@@ -99,16 +99,16 @@ export default function Showcase( {
 									<div className="dashboard-showcase__object">{ item.art }</div>
 								</div>
 								{ item.action && (
-									<HStack
-										spacing={ 5 }
+									<Stack
+										gap="lg"
+										align="center"
 										justify="flex-start"
-										expanded={ false }
-										wrap
+										wrap="wrap"
 										className="dashboard-showcase__action"
 									>
 										{ item.action }
 										{ item.secondaryAction }
-									</HStack>
+									</Stack>
 								) }
 							</div>
 						</Card>
