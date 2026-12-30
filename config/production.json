@@ -142,6 +142,7 @@
 		"purchases/site-transfer": true,
 		"push-notifications": true,
 		"resurrected-users/90-day-eligibility": true,
+		"reader/share-invite": false,
 		"reader/social": true,
 		"reader/comment-polling": true,
 		"reader/discover-new-blogs": true,
