@@ -83,18 +83,21 @@ describe( 'credit states', () => {
 } );
 
 describe( 'getCreditsRingPercent', () => {
-	it( 'reads the plan pool’s share on paid plans, not the combined share', () => {
-		const demo = buildMockCreditsStatus( 'paid', 50 );
-		expect( demo.percent ).toBe( 50 );
-		expect( getCreditsRingPercent( demo ) ).toBeCloseTo( 46.7, 1 );
-		expect( getCreditsRingPercent( { ...paid( 0 ), remaining: 25000 } ) ).toBe( 0 );
+	it( 'measures plan and top-up credits together against the plan’s allowance', () => {
+		expect( getCreditsRingPercent( paid( 0, 3000 ) ) ).toBe( 20 );
+		expect( getCreditsRingPercent( paid( 80, 12000 ) ) ).toBe( 80 );
 	} );
 
-	it( 'reads the free pool’s share on free plans', () => {
+	it( 'is full with more than an allowance left, and empty only with nothing left', () => {
+		expect( getCreditsRingPercent( paid( 8, 102400 ) ) ).toBe( 100 );
+		expect( getCreditsRingPercent( paid( 0, 0 ) ) ).toBe( 0 );
+	} );
+
+	it( 'reads the share left on free plans', () => {
 		expect( getCreditsRingPercent( free( 80 ) ) ).toBe( 80 );
 	} );
 
-	it( 'falls back to the status’s share without a pool, clamped', () => {
+	it( 'falls back to the status’s share without an allowance, clamped', () => {
 		expect( getCreditsRingPercent( { ...paid( 30 ), pools: [] } ) ).toBe( 30 );
 		expect( getCreditsRingPercent( { ...paid( 140 ), pools: [] } ) ).toBe( 100 );
 	} );
