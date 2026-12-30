@@ -18,10 +18,12 @@ const eligible = {
 	blog: { ID: 42, name: 'June’s Notebook', URL: 'https://example.com' },
 };
 let account = 100;
-const mount = () =>
+const mount = (
+	queryClient = new QueryClient( { defaultOptions: { mutations: { retry: false } } } )
+) =>
 	renderWithProvider( <ReaderShareInvite code={ code } blogId={ 7 } postId={ 8 } />, {
 		initialState: { currentUser: { id: ++account } },
-		queryClient: new QueryClient( { defaultOptions: { mutations: { retry: false } } } ),
+		queryClient,
 	} );
 const resolve = ( response: unknown = eligible ) =>
 	nock( api )
@@ -64,6 +66,30 @@ it( 'focuses the heading, subscribes with attribution, and confirms only a succe
 	);
 	expect( screen.getByRole( 'status' ) ).toHaveFocus();
 	expect( follow.isDone() ).toBe( true );
+} );
+
+it( 'refreshes the Following feed and marks the blog as followed after subscribing', async () => {
+	const user = userEvent.setup();
+	const queryClient = new QueryClient();
+	const followingKeys = [
+		[ 'read', 'stream', 'following' ],
+		[ 'read', 'stream', 'infinite', 'following' ],
+		[ 'read', 'subscriptions-count' ],
+	];
+	followingKeys.forEach( ( key ) => queryClient.setQueryData( key, {} ) );
+	queryClient.setQueryData( [ 'read', 'sites', 42 ], { ID: 42, is_following: false } );
+	nock( api ).post( '/rest/v1.1/read/following/mine/new' ).reply( 200, { subscribed: true } );
+	resolve();
+	markSeen();
+	mount( queryClient );
+	await user.click( await screen.findByRole( 'button', { name: 'Subscribe to June’s Notebook' } ) );
+	await screen.findByRole( 'status' );
+	expect( followingKeys.map( ( key ) => queryClient.getQueryState( key )?.isInvalidated ) ).toEqual(
+		[ true, true, true ]
+	);
+	expect( queryClient.getQueryData( [ 'read', 'sites', 42 ] ) ).toMatchObject( {
+		is_following: true,
+	} );
 } );
 
 it( 'keeps the action and reports a rejected subscription instead of showing success', async () => {

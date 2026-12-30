@@ -4,8 +4,7 @@ import {
 	subscribeReadShareInvite,
 	type ReadShareInviteRequest,
 } from '@automattic/api-core';
-import { mutationOptions, queryOptions, type QueryClient } from '@tanstack/react-query';
-import { getSiteSubscriptionsQueryKey } from './reader-follows';
+import { mutationOptions, queryOptions } from '@tanstack/react-query';
 
 export const readShareInviteQuery = ( request: ReadShareInviteRequest ) =>
 	queryOptions( {
@@ -25,12 +24,8 @@ export const markReadShareInviteSeenMutation = () =>
 		meta: { statId: 'read-share-invite-seen-mark' },
 	} );
 
-export const subscribeReadShareInviteMutation = ( queryClient: QueryClient ) =>
+export const subscribeReadShareInviteMutation = () =>
 	mutationOptions( {
 		mutationFn: subscribeReadShareInvite,
 		meta: { statId: 'read-share-invite-subscribe' },
-		onSuccess: ( _response, { blogId } ) => {
-			void queryClient.invalidateQueries( { queryKey: getSiteSubscriptionsQueryKey() } );
-			void queryClient.invalidateQueries( { queryKey: [ 'read', 'sites', blogId ] } );
-		},
 	} );

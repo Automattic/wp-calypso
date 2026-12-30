@@ -1,12 +1,9 @@
-import {
-	markReadShareInviteSeenMutation,
-	readShareInviteQuery,
-	subscribeReadShareInviteMutation,
-} from '@automattic/api-queries';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { markReadShareInviteSeenMutation, readShareInviteQuery } from '@automattic/api-queries';
+import { useMutation, useQuery } from '@tanstack/react-query';
 import { Modal } from '@wordpress/components';
 import { useTranslate } from 'i18n-calypso';
 import { useCallback, useEffect, useId, useRef, useState } from 'react';
+import { useSubscribeFromInvite } from 'calypso/reader/data/share-invite';
 import { useDispatch, useSelector } from 'calypso/state';
 import { getCurrentUserId } from 'calypso/state/current-user/selectors';
 import { recordReaderTracksEvent } from 'calypso/state/reader/analytics/actions';
@@ -37,7 +34,6 @@ export function ReaderShareInvite( {
 	const dispatch = useDispatch();
 	const userId = useSelector( getCurrentUserId );
 	const originalUserId = useRef( userId );
-	const queryClient = useQueryClient();
 	const titleId = useId();
 	const heading = useRef< HTMLHeadingElement >( null );
 	const receipt = useRef< HTMLParagraphElement >( null );
@@ -47,7 +43,7 @@ export function ReaderShareInvite( {
 	const [ ready, setReady ] = useState( false );
 	const [ storageKey, setStorageKey ] = useState< string >();
 	const { mutate: markSeen } = useMutation( markReadShareInviteSeenMutation() );
-	const subscribe = useMutation( subscribeReadShareInviteMutation( queryClient ) );
+	const subscribe = useSubscribeFromInvite();
 	const canInvite = Boolean( userId ) && userId === originalUserId.current && ! closed;
 	const invite = useQuery( {
 		...readShareInviteQuery( { code, blogId, postId } ),
