@@ -12,12 +12,14 @@ export class GoogleMyBusiness extends SharingService {
 		} );
 	};
 
-	// The site can be linked to an account without a location, or to another admin's account.
-	// Offer to disconnect those too, because new connections are no longer supported.
+	// This service is only listed for linked sites, but the link can lack a location or belong to
+	// another admin. Treat those as connected too, so that they can be disconnected.
 	getConnectionStatus( ...args ) {
 		const status = super.getConnectionStatus( ...args );
-		return 'not-connected' === status ? 'must-disconnect' : status;
+		return 'not-connected' === status ? 'connected' : status;
 	}
+
+	canRemoveConnection = () => true;
 
 	renderLogo() {
 		// Render a custom logo here because Google Business Profile is not part of SocialLogos
@@ -37,7 +39,6 @@ export default connectFor(
 	GoogleMyBusiness,
 	( state, props ) => ( {
 		...props,
-		removableConnections: props.keyringConnections,
 		fetchConnection: props.requestKeyringConnections,
 		siteUserConnections: getSiteUserConnectionsForGoogleMyBusiness( state, props.siteId ),
 	} ),
