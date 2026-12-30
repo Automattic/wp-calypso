@@ -5,12 +5,10 @@
 
 /**
  * An absolute URL: the comment form loads this script with `import()`, which leaves webpack's
- * automatic public path pointing at the post.
+ * automatic public path pointing at the post. Left-to-right even for RTL comments, because the
+ * production RTL build loses Gutenberg's `rtl:ignore` comments and flips explicit alignment.
  */
-export const canvasStylesUrl = ( isRTL: boolean ) =>
-	`https://widgets.wp.com/verbum-block-editor/block-editor-canvas${
-		isRTL ? '.rtl' : ''
-	}.css?ver=${ VERBUM_CACHE_BUSTER }`;
+export const CANVAS_STYLES_URL = `https://widgets.wp.com/verbum-block-editor/block-editor-canvas.css?ver=${ VERBUM_CACHE_BUSTER }`;
 
 export function editorSettings( isRTL: boolean ) {
 	return {
@@ -48,7 +46,7 @@ export function editorSettings( isRTL: boolean ) {
 		gradients: [],
 		// Linked from the head so the canvas renders only once its styles have loaded.
 		__unstableResolvedAssets: {
-			styles: `<link rel="stylesheet" href="${ canvasStylesUrl( isRTL ) }">`,
+			styles: `<link rel="stylesheet" href="${ CANVAS_STYLES_URL }">`,
 			scripts: '',
 		},
 		__experimentalFeatures: {

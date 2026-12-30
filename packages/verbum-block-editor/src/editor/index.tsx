@@ -14,7 +14,7 @@ import { rawShortcut } from '@wordpress/keycodes';
 import clsx from 'clsx';
 import { safeParse } from '../utils';
 import InitialBlockSelector from './components/InitialBlockSelector';
-import { canvasStylesUrl, editorSettings } from './editor-settings';
+import { CANVAS_STYLES_URL, editorSettings } from './editor-settings';
 import { EditorProps, StateWithUndoManager } from './editor-types';
 import type { FC, MouseEvent } from 'react';
 import './editor-style.scss';
@@ -127,7 +127,7 @@ export const Editor: FC< EditorProps > = ( {
 										// Imported here too, so the canvas styles come after, and win over, the theme
 										// styles Gutenberg copies into the iframe's head.
 										css:
-											`@import url("${ canvasStylesUrl( isRTL ) }");` +
+											`@import url("${ CANVAS_STYLES_URL }");` +
 											( isDarkMode ? DARK_MODE_CSS : '' ) +
 											customStyles,
 									},
