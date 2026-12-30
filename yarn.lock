@@ -4076,7 +4076,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@electron/notarize@npm:2.5.0, @electron/notarize@npm:^2.5.0":
+"@electron/notarize@npm:2.5.0":
   version: 2.5.0
   resolution: "@electron/notarize@npm:2.5.0"
   dependencies:
@@ -4084,6 +4084,16 @@ __metadata:
     fs-extra: "npm:^9.0.1"
     promise-retry: "npm:^2.0.1"
   checksum: 10c0/262c6a90db4b18c82abb2a8f5349d1bf19ac34a440fe6c01b8aee302b1c886a79906693e6c3fdba2a4efa23a6519abf2113a882b438f7b6687eb2daed3da2afa
+  languageName: node
+  linkType: hard
+
+"@electron/notarize@npm:^3.1.2":
+  version: 3.1.2
+  resolution: "@electron/notarize@npm:3.1.2"
+  dependencies:
+    debug: "npm:^4.4.0"
+    promise-retry: "npm:^2.0.1"
+  checksum: 10c0/131c96223171e4cb58714136e94d325407d1e8570f95ccac86e5abb97b79c1ae43df0db2006136b181db0abb3ddc029a4dce3b321a42ca34362d601a3ec878a4
   languageName: node
   linkType: hard
 
@@ -11532,7 +11542,7 @@ __metadata:
   resolution: "WordPressDesktop@workspace:desktop"
   dependencies:
     "@automattic/calypso-eslint-config": "workspace:^"
-    "@electron/notarize": "npm:^2.5.0"
+    "@electron/notarize": "npm:^3.1.2"
     "@zip.js/zip.js": "npm:2.8.17"
     electron: "npm:42.11.18"
     electron-builder: "npm:26.18.0"

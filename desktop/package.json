@@ -33,7 +33,7 @@
 	},
 	"devDependencies": {
 		"@automattic/calypso-eslint-config": "workspace:^",
-		"@electron/notarize": "^2.5.0",
+		"@electron/notarize": "^3.1.2",
 		"@zip.js/zip.js": "2.8.17",
 		"electron": "42.11.18",
 		"electron-builder": "26.18.0",
