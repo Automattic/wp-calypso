@@ -2,7 +2,7 @@ import { useEvent } from '@wordpress/compose';
 import { removeQueryArgs } from '@wordpress/url';
 import { useEffect, useState } from 'react';
 import { useAnalytics } from '../../../../app/analytics';
-import { consumeLaunchCelebration, subscribeToLaunchCelebrations } from '../../celebration-request';
+import { subscribeToLaunchCelebrations } from '../../celebration-request';
 import SiteLaunchModal from '../site-launch-modal';
 import type { Site } from '@automattic/api-core';
 
@@ -48,11 +48,9 @@ export default function SiteLaunchCelebrationModal( {
 	// A launch on this page asks for the modal once the launch request has succeeded.
 	useEffect(
 		() =>
-			subscribeToLaunchCelebrations( () => {
-				if ( consumeLaunchCelebration( site.ID ) ) {
-					setIsLaunchedInPlace( true );
-					onOpen();
-				}
+			subscribeToLaunchCelebrations( site.ID, () => {
+				setIsLaunchedInPlace( true );
+				onOpen();
 			} ),
 		[ site.ID, onOpen ]
 	);
@@ -61,12 +59,15 @@ export default function SiteLaunchCelebrationModal( {
 		setIsOpen( false );
 		onClose?.();
 
-		// Remove the celebrateLaunch URL param without reloading the page
-		window.history.replaceState(
-			null,
-			'',
-			removeQueryArgs( window.location.href, 'celebrateLaunch' )
-		);
+		// Remove the celebrateLaunch URL param without reloading the page. Keep the entry's state,
+		// which the router reads for in-app back and scroll restoration.
+		if ( new URLSearchParams( window.location.search ).has( 'celebrateLaunch' ) ) {
+			window.history.replaceState(
+				window.history.state,
+				'',
+				removeQueryArgs( window.location.href, 'celebrateLaunch' )
+			);
+		}
 	};
 
 	return (

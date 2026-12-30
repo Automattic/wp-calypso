@@ -2,7 +2,7 @@
  * @vitest-environment jsdom
  */
 
-import { screen, waitFor } from '@testing-library/react';
+import { act, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import nock from 'nock';
 import { useState } from 'react';
@@ -201,6 +201,20 @@ describe( '<SiteLaunchCelebrationModal>', () => {
 			await waitFor( () => {
 				expect( window.location.href ).not.toContain( 'celebrateLaunch' );
 			} );
+		} );
+
+		test( 'keeps the history state when modal closes after a launch on the page', async () => {
+			const user = userEvent.setup();
+			const mockSite = createMockSite();
+			render( <SiteLaunchCelebrationModal site={ mockSite } /> );
+			window.history.replaceState( { key: 'router-key' }, '' );
+
+			act( () => requestLaunchCelebration( mockSite.ID ) );
+			await screen.findByRole( 'dialog' );
+			await user.click( screen.getByRole( 'button', { name: 'Close' } ) );
+
+			await waitFor( () => expect( screen.queryByRole( 'dialog' ) ).not.toBeInTheDocument() );
+			expect( window.history.state ).toEqual( { key: 'router-key' } );
 		} );
 	} );
 
