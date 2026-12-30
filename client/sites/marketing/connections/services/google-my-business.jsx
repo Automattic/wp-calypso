@@ -1,49 +1,9 @@
-import isEqual from 'fast-deep-equal/es6';
 import GoogleMyBusinessLogo from 'calypso/my-sites/google-my-business/logo';
-import {
-	connectGoogleMyBusinessAccount,
-	connectGoogleMyBusinessLocation,
-	disconnectAllGoogleMyBusinessAccounts,
-} from 'calypso/state/google-my-business/actions';
-import getGoogleMyBusinessLocations from 'calypso/state/selectors/get-google-my-business-locations';
+import { disconnectAllGoogleMyBusinessAccounts } from 'calypso/state/google-my-business/actions';
 import getSiteUserConnectionsForGoogleMyBusiness from 'calypso/state/selectors/get-site-user-connections-for-google-my-business';
-import { deleteStoredKeyringConnection } from 'calypso/state/sharing/keyring/actions';
 import { SharingService, connectFor } from '../service';
 
 export class GoogleMyBusiness extends SharingService {
-	static defaultProps = {
-		...SharingService.defaultProps,
-		deleteStoredKeyringConnection: () => {},
-	};
-
-	externalAccessProvided = ( keyringConnectionId ) => {
-		if ( ! keyringConnectionId ) {
-			this.setState( {
-				isAwaitingConnections: false,
-				isConnecting: false,
-			} );
-			return;
-		}
-		this.props.connectGoogleMyBusinessAccount( this.props.siteId, keyringConnectionId );
-	};
-
-	// override `createOrUpdateConnection` to ignore connection update, this is only useful for publicize services
-	createOrUpdateConnection = ( keyringConnectionId, externalUserId ) => {
-		this.props
-			.connectGoogleMyBusinessLocation( this.props.siteId, keyringConnectionId, externalUserId )
-			.catch( () => {
-				this.props.warningNotice(
-					this.props.translate( 'Error while linking your site to %(service)s.', {
-						args: { service: this.props.service.label },
-					} ),
-					{ id: 'publicize' }
-				);
-			} )
-			.finally( () => {
-				this.setState( { isConnecting: false } );
-			} );
-	};
-
 	// override `removeConnection` to remove the keyring connection instead of the publicize one
 	removeConnection = () => {
 		this.setState( { isDisconnecting: true } );
@@ -52,36 +12,11 @@ export class GoogleMyBusiness extends SharingService {
 		} );
 	};
 
-	// @TODO: Please update https://github.com/Automattic/wp-calypso/issues/58453 if you are refactoring away from UNSAFE_* lifecycle methods!
-	UNSAFE_componentWillReceiveProps( nextProps ) {
-		if ( this.state.isAwaitingConnections ) {
-			this.setState( {
-				isAwaitingConnections: false,
-				isSelectingAccount: true,
-			} );
-			return;
-		}
-
-		if ( ! isEqual( this.props.brokenConnections, nextProps.brokenConnections ) ) {
-			this.setState( { isRefreshing: false } );
-		}
-
-		// do not use `availableExternalAccounts` as a datasource to know if a connection was successful
-		// because we allow the same location to be used on multiple sites in the case of GMB.
-		// Just check that a new connection is added
-		if ( ! isEqual( this.props.siteUserConnections, nextProps.siteUserConnections ) ) {
-			this.setState( {
-				isConnecting: false,
-				isDisconnecting: false,
-			} );
-		}
-	}
-
-	getDisclamerText() {
-		if ( 1 === this.props.availableExternalAccounts.length ) {
-			return this.props.translate( 'Confirm this is the location you wish to connect to' );
-		}
-		return this.props.translate( 'Select the location you wish to connect your site to.' );
+	// The site can be linked to an account without a location, or to another admin's account.
+	// Offer to disconnect those too, because new connections are no longer supported.
+	getConnectionStatus( ...args ) {
+		const status = super.getConnectionStatus( ...args );
+		return 'not-connected' === status ? 'must-disconnect' : status;
 	}
 
 	renderLogo() {
@@ -102,15 +37,9 @@ export default connectFor(
 	GoogleMyBusiness,
 	( state, props ) => ( {
 		...props,
-		availableExternalAccounts: getGoogleMyBusinessLocations( state, props.siteId ),
 		removableConnections: props.keyringConnections,
 		fetchConnection: props.requestKeyringConnections,
 		siteUserConnections: getSiteUserConnectionsForGoogleMyBusiness( state, props.siteId ),
 	} ),
-	{
-		connectGoogleMyBusinessAccount,
-		connectGoogleMyBusinessLocation,
-		disconnectAllGoogleMyBusinessAccounts,
-		deleteStoredKeyringConnection,
-	}
+	{ disconnectAllGoogleMyBusinessAccounts }
 );

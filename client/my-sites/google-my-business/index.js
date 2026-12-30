@@ -4,7 +4,6 @@ import page from '@automattic/calypso-router';
 import { makeLayout } from 'calypso/controller';
 import { navigation, sites, siteSelection } from 'calypso/my-sites/controller';
 import { canCurrentUser } from 'calypso/state/selectors/can-current-user';
-import getGoogleMyBusinessLocations from 'calypso/state/selectors/get-google-my-business-locations';
 import isGoogleMyBusinessLocationConnected from 'calypso/state/selectors/is-google-my-business-location-connected';
 import siteHasFeature from 'calypso/state/selectors/site-has-feature';
 import { requestKeyringConnections } from 'calypso/state/sharing/keyring/actions';
@@ -71,14 +70,9 @@ export default function ( router ) {
 			const state = context.store.getState();
 			const siteId = getSelectedSiteId( state );
 			const hasConnectedLocation = isGoogleMyBusinessLocationConnected( state, siteId );
-			const hasLocationsAvailable = getGoogleMyBusinessLocations( state, siteId ).length > 0;
 
 			if ( hasConnectedLocation ) {
 				next();
-			} else if ( hasLocationsAvailable ) {
-				page.redirect(
-					`/marketing/connections/${ context.params.site }?service=google_my_business`
-				);
 			} else {
 				page.redirect( getSiteHomeUrl( state, siteId ) );
 			}
