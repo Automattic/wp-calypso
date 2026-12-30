@@ -1,4 +1,4 @@
-import { Button, ToggleControl, __experimentalHStack as HStack } from '@wordpress/components';
+import { Button, ToggleControl } from '@wordpress/components';
 import { useViewportMatch } from '@wordpress/compose';
 import { __, sprintf } from '@wordpress/i18n';
 import { chevronDown, chevronUp } from '@wordpress/icons';
@@ -219,11 +219,11 @@ export default function McpTools( {
 					return (
 						<Card key={ group.slug }>
 							<CardBody>
-								<HStack
-									justify="space-between"
-									alignment={ isDesktop ? 'center' : 'flex-start' }
-									spacing={ 4 }
+								<Stack
 									direction={ isDesktop ? 'row' : 'column' }
+									gap="lg"
+									align={ isDesktop ? 'center' : 'flex-start' }
+									justify="space-between"
 								>
 									<Stack direction="column" gap="xs" style={ { flex: 1, minWidth: 0 } }>
 										<Heading level={ 3 } variant="heading-md" truncate>
@@ -235,7 +235,7 @@ export default function McpTools( {
 											</Text>
 										) }
 									</Stack>
-									<Stack gap="sm" align="center" justify="flex-end">
+									<Stack gap="sm" align="center" justify="flex-end" style={ { minWidth: 0 } }>
 										<ToggleControl
 											__nextHasNoMarginBottom
 											checked={ allGroupEnabled }
@@ -258,7 +258,7 @@ export default function McpTools( {
 											onClick={ () => toggleGroupOpen( group ) }
 										/>
 									</Stack>
-								</HStack>
+								</Stack>
 							</CardBody>
 							{ isOpen && (
 								<>
