@@ -18,7 +18,10 @@ export interface ShowcaseItem {
 	eyebrow: string;
 	glyph: JSX.Element;
 	title: string;
-	lockup?: { src: string; alt: string };
+	/** The product's logo, which then leads over the title. Logos fill their box differently, so each sets its height. */
+	lockup?: { src: string; alt: string; height: number };
+	/** Wider than its place in the row gives it, so its description shows. */
+	isWide?: boolean;
 	/** A sentence on what it does; shown only where the words have a column of their own. */
 	description?: string;
 	meta?: ReactNode;
@@ -53,10 +56,16 @@ export default function Showcase( {
 				} ) }
 			>
 				{ items.map( ( item, index ) => (
-					<li key={ item.id } className="dashboard-showcase__item">
+					<li
+						key={ item.id }
+						className={ clsx( 'dashboard-showcase__item', { 'is-wide': item.isWide } ) }
+					>
 						<Card
 							isBorderless
-							className={ clsx( 'dashboard-showcase__tile', { 'is-lead': index === 0 } ) }
+							className={ clsx( 'dashboard-showcase__tile', {
+								'is-lead': index === 0,
+								'is-wide': item.isWide && index > 0,
+							} ) }
 							data-accent={ item.accent }
 						>
 							<div className="dashboard-showcase__body">
@@ -83,9 +92,13 @@ export default function Showcase( {
 											className="dashboard-showcase__lockup"
 											src={ item.lockup.src }
 											alt={ item.lockup.alt }
+											style={ { blockSize: item.lockup.height } }
 										/>
 									) }
-									<Text variant="heading-xl" className="dashboard-showcase__title">
+									<Text
+										variant={ item.lockup ? 'heading-lg' : 'heading-xl' }
+										className="dashboard-showcase__title"
+									>
 										{ item.title }
 									</Text>
 									{ item.description && (

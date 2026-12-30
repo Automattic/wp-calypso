@@ -1,0 +1,19 @@
+.payment-gateway-logo {
+	display: block;
+	inline-size: auto;
+	block-size: 13px;
+}
+
+// Stripe's wordmark has letters that go above and below the line, so it needs more height to look
+// the same size.
+.payment-gateway-logo[data-gateway='stripe'] {
+	block-size: 18px;
+}
+
+.payment-gateway-logo[data-size='large'] {
+	block-size: 18px;
+}
+
+.payment-gateway-logo[data-size='large'][data-gateway='stripe'] {
+	block-size: 26px;
+}

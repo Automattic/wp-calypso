@@ -23,7 +23,7 @@ const BENEFIT_LINKS: TierBenefitLinks = {
 	'manage-sites': '/sites',
 	'manage-purchases': '/purchases',
 	'make-client-referral': '/referrals',
-	'add-woopayments-to-store': '/woopayments',
+	'add-woopayments-to-store': '/payment-gateways',
 	'manage-profile': PARTNER_DIRECTORY_ROUTE,
 };
 

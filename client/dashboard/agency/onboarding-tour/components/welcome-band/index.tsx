@@ -59,10 +59,10 @@ type StepId = 'call' | 'referrals' | 'woopayments';
 // The muted grey that still reads on the blue field; the components' muted grey is under AA there.
 
 interface WelcomeBandProps {
-	/** Under review, referring and WooPayments unlock on activation. */
+	/** Under review, referring and payment gateways unlock on activation. */
 	isPending: boolean;
 	referralsHref: string;
-	wooPaymentsHref: string;
+	paymentGatewaysHref: string;
 	onScheduleCall: () => void;
 	isSchedulingCall?: boolean;
 	onTakeTour: () => void;
@@ -76,7 +76,7 @@ interface WelcomeBandProps {
 export default function WelcomeBand( {
 	isPending,
 	referralsHref,
-	wooPaymentsHref,
+	paymentGatewaysHref,
 	onScheduleCall,
 	isSchedulingCall,
 	onTakeTour,
@@ -151,18 +151,18 @@ export default function WelcomeBand( {
 			id: 'woopayments',
 			art: wooPaymentsArt,
 			isLocked: isPending,
-			title: __( 'Enjoy revenue share with WooPayments' ),
+			title: __( 'Earn revenue share on payments' ),
 			description: __(
-				'Enable WooPayments on your client sites and earn revenue on the payment volume.'
+				'Add WooPayments or Stripe to your client sites and earn revenue on the payment volume.'
 			),
 			action: (
 				<RouterLinkButton
-					to={ wooPaymentsHref }
+					to={ paymentGatewaysHref }
 					variant="secondary"
 					size="compact"
 					onClick={ () => recordStep( 'woopayments' ) }
 				>
-					<span className="a4a-welcome-band-cta-label">{ __( 'Set up WooPayments' ) }</span>
+					<span className="a4a-welcome-band-cta-label">{ __( 'Set up a gateway' ) }</span>
 				</RouterLinkButton>
 			),
 		},

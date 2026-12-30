@@ -1,0 +1,98 @@
+// The page shares its blocks with the WooPayments landing, whose stylesheet comes with
+// the components imported from it. This only holds what the two-gateway page adds.
+.payment-gateways-landing {
+	--woopayments-landing-accent: var( --wpds-color-background-interactive-brand-strong );
+}
+
+.payment-gateways-landing__hero.payment-gateways-landing__hero {
+	gap: 24px;
+}
+
+.payment-gateways-landing__hero img {
+	inline-size: min( 42%, 320px );
+	block-size: auto;
+	margin-block-end: -48px;
+	filter: drop-shadow( 0 8px 16px rgba( 0, 0, 0, 0.12 ) );
+}
+
+.payment-gateways-landing__hero img:first-child {
+	margin-block-end: -80px;
+}
+
+.payment-gateways-landing__story.payment-gateways-landing__story {
+	margin-block-start: 56px;
+}
+
+.payment-gateways-landing__cards {
+	display: grid;
+	grid-template-columns: repeat( auto-fit, minmax( min( 100%, 320px ), 1fr ) );
+	gap: 24px;
+	margin-block-start: 32px;
+}
+
+.payment-gateways-landing__card {
+	display: flex;
+	flex-direction: column;
+	gap: 20px;
+	padding: 28px;
+	border: 1px solid var( --wpds-color-stroke-surface-neutral );
+	border-radius: var( --wpds-border-radius-lg );
+}
+
+.payment-gateways-landing__card-header {
+	min-block-size: 28px;
+}
+
+.payment-gateways-landing__card-actions {
+	margin-block-start: auto;
+}
+
+.payment-gateways-landing__points {
+	display: grid;
+	gap: 8px;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.payment-gateways-landing__points li {
+	display: flex;
+	gap: 8px;
+}
+
+.payment-gateways-landing__points svg {
+	flex: none;
+	fill: var( --woopayments-landing-accent );
+}
+
+.payment-gateways-landing__steps {
+	display: grid;
+	grid-template-columns: repeat( auto-fit, minmax( min( 100%, 240px ), 1fr ) );
+	gap: 32px;
+	margin: 32px 0 0;
+	padding: 0;
+	list-style: none;
+}
+
+.payment-gateways-landing__steps li {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+}
+
+.payment-gateways-landing__step-number {
+	display: grid;
+	place-items: center;
+	inline-size: 32px;
+	block-size: 32px;
+	margin-block-end: 4px;
+	border: 1px solid var( --wpds-color-stroke-surface-neutral );
+	border-radius: 50%;
+	color: var( --wpds-color-foreground-content-neutral );
+	font-weight: 500;
+}
+
+.payment-gateways-landing__toggle {
+	max-inline-size: 280px;
+	margin-block-start: 24px;
+}

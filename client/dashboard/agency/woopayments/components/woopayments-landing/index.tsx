@@ -32,21 +32,21 @@ const PROGRAM_INCENTIVES_LINK = 'https://automattic.com/for-agencies/program-inc
 const WOOPAYMENTS_PRODUCT_LINK = 'https://woocommerce.com/products/woopayments';
 
 /** Formats a currency amount in compact form, e.g. “$1M” or “$500K”. */
-function formatCurrencyCompact( amount: number, currencyCode = 'USD' ) {
+export function formatCurrencyCompact( amount: number, currencyCode = 'USD' ) {
 	const { symbol, symbolPosition } = getCurrencyObject( amount, currencyCode );
 	const compact = formatNumberCompact( amount );
 	return symbolPosition === 'before' ? `${ symbol }${ compact }` : `${ compact }${ symbol }`;
 }
 
-type BenefitLink = { href: string; event: string };
+export type BenefitLink = { href: string; event: string };
 
 /**
  * A benefit to share with clients. `text` may wrap words in tags named after
  * the keys of `links`, which render as external links.
  */
-type Benefit = { id: string; text: string; links?: Record< string, BenefitLink > };
+export type Benefit = { id: string; text: string; links?: Record< string, BenefitLink > };
 
-function getBenefits(): Benefit[][] {
+export function getBenefits(): Benefit[][] {
 	return [
 		[
 			{
@@ -390,16 +390,25 @@ function CommissionsAtAGlance() {
 	);
 }
 
-function Benefits() {
+/** What to tell clients about a gateway, with a button that copies it. */
+export function Benefits( {
+	columns,
+	copyEvent = 'calypso_a4a_woopayments_copy_benefits_button_click',
+	toggle,
+}: {
+	columns: Benefit[][];
+	copyEvent?: string;
+	/** Picks which gateway the benefits are about. */
+	toggle?: ReactNode;
+} ) {
 	const { recordTracksEvent } = useAnalytics();
 	const [ hasCopied, setHasCopied ] = useState( false );
-	const columns = getBenefits();
 	const plainText = columns
 		.flat()
 		.map( ( benefit ) => `• ${ parseHtmlMessage( benefit.text ).text }` )
 		.join( '\n' );
 	const copyRef = useCopyToClipboard< HTMLButtonElement >( plainText, () => {
-		recordTracksEvent( 'calypso_a4a_woopayments_copy_benefits_button_click' );
+		recordTracksEvent( copyEvent );
 		setHasCopied( true );
 	} );
 
@@ -449,6 +458,7 @@ function Benefits() {
 					{ hasCopied ? __( 'Copied!' ) : __( 'Copy benefits' ) }
 				</Button>
 			</div>
+			{ toggle }
 			<div className="dashboard-woopayments-landing__columns">
 				{ columns.map( ( column, index ) => (
 					<CheckList key={ index } items={ column.map( renderBenefit ) } />
@@ -509,7 +519,7 @@ export function WooPaymentsLandingStory() {
 				</p>
 			</StorySection>
 
-			<Benefits />
+			<Benefits columns={ getBenefits() } />
 
 			<StorySection
 				id="demo"

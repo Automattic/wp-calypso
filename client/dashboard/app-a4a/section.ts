@@ -23,6 +23,7 @@ export const A4A_DASHBOARD_SECTION_PATHS = [
 	'/partner-directory/details',
 	'/tiers',
 	'/referrals',
+	'/payment-gateways',
 	'/woopayments',
 	'/payout-settings',
 	'/agency/team',

@@ -1,12 +1,19 @@
-import { __ } from '@wordpress/i18n';
+import { formatCurrency } from '@automattic/number-formatters';
+import { __, sprintf } from '@wordpress/i18n';
 import { Stack } from '@wordpress/ui';
 import { addQueryArgs } from '@wordpress/url';
 import { Text } from '../../components/text';
 import JetpackLogo from '../images/jetpack-descriptor.svg';
 import PressableLogo from '../images/pressable-descriptor.svg';
+import StripeLogo from '../images/stripe.svg';
 import VIPLogo from '../images/vip-descriptor.svg';
 import WooPaymentsLogo from '../images/woopayments.svg';
 import WordPressDotComLogo from '../images/wordpressdotcom-descriptor.svg';
+import {
+	STRIPE_HOSTING_CREDITS,
+	STRIPE_HOSTING_CREDITS_PER_TPV_USD,
+	STRIPE_REVENUE_SHARE_BPS,
+} from '../payment-gateways/constants';
 import AvalaraLogo from './images/avalara.svg';
 import CheckoutComLogo from './images/checkout-com.svg';
 import EasyPostLogo from './images/easypost.svg';
@@ -21,6 +28,29 @@ const MARKETPLACE_TYPE_REFERRAL = 'referral';
 const MARKETPLACE_TYPE_REGULAR = 'regular';
 const PRODUCT_BRAND_FILTER_WOOCOMMERCE = 'woocommerce';
 const PRODUCT_BRAND_FILTER_JETPACK = 'jetpack';
+
+const getStripeOffer = ( url: string ): PartnerOffer => ( {
+	id: 'stripe-resell',
+	offerType: 'revenue-share',
+	badge: __( 'Revenue share' ),
+	product: 'woocommerce',
+	productType: 'extension',
+	logo: <img className="exclusive-offers-card-logo-stripe" src={ StripeLogo } alt="Stripe" />,
+	title: sprintf(
+		/* translators: %s: basis points, e.g. X */
+		__( '%s bps on all TPV, plus hosting credits' ),
+		STRIPE_REVENUE_SHARE_BPS
+	),
+	description: sprintf(
+		/* translators: %1$s: hosting credits, e.g. $Y; %2$s: payments volume, e.g. $1,000,000 */
+		__(
+			'Move clients who use Stripe to the official WooCommerce extension. Earn a share of their Total Payments Volume (TPV), and %1$s in Pressable hosting credits for every %2$s you migrate.'
+		),
+		STRIPE_HOSTING_CREDITS,
+		formatCurrency( STRIPE_HOSTING_CREDITS_PER_TPV_USD, 'USD', { stripZeros: true } )
+	),
+	cta: { label: __( 'Earn with Stripe' ), url },
+} );
 
 export const getPartnerOffers = ( links: PartnerOfferLinks ): PartnerOffer[] => [
 	{
@@ -191,6 +221,7 @@ export const getPartnerOffers = ( links: PartnerOfferLinks ): PartnerOffer[] => 
 			url: links.woopayments,
 		},
 	},
+	...( links.stripe ? [ getStripeOffer( links.stripe ) ] : [] ),
 ];
 
 export const getTrustedPartners = (): PartnerOffer[] => [

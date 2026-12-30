@@ -22,7 +22,8 @@ const LINKS: PartnerOfferLinks = {
 	referPressablePremium: getMarketplaceReferHostingRoute( 'premium' ),
 	referEnterprise: getMarketplaceReferHostingRoute( 'enterprise' ),
 	products: MARKETPLACE_PRODUCTS_ROUTE,
-	woopayments: '/woopayments',
+	woopayments: '/payment-gateways',
+	stripe: '/payment-gateways',
 };
 
 export default function ExclusiveOffersScreen() {

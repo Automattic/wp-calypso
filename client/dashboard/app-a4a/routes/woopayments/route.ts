@@ -1,41 +1,31 @@
-import {
-	activeAgencyQuery,
-	agencySitesWithPluginsQuery,
-	agencyWooPaymentsDataQuery,
-	queryClient,
-	tipaltiPayeeQuery,
-	wooPaymentsLicensesQuery,
-	WOOPAYMENTS_PLUGIN,
-} from '@automattic/api-queries';
-import { createRoute, createLazyRoute } from '@tanstack/react-router';
-import { __ } from '@wordpress/i18n';
+import { createRoute } from '@tanstack/react-router';
+import { dashboardRedirect } from '../../../app/router/redirect';
 import { agencyRoute } from '../route';
 
-// `/woopayments` – WooPayments revenue share
-export const wooPaymentsRoute = createRoute( {
-	// TODO: replace with a dedicated WooPayments capability when one exists.
+// WooPayments used to have a page of its own at `/woopayments`. Links that open its site
+// picker open the one for WooPayments on the shared page.
+export const wooPaymentsLegacyRedirectRoute = createRoute( {
 	staticData: { requiresAgencyCapability: 'a4a_read_referrals' },
-	head: () => ( { meta: [ { title: __( 'WooPayments' ) } ] } ),
 	getParentRoute: () => agencyRoute,
 	path: 'woopayments',
-	loader: async () => {
-		const agency = await queryClient.ensureQueryData( activeAgencyQuery() );
-		if ( ! agency?.id ) {
-			return;
-		}
-		const [ sitesWithPlugins, licenses ] = await Promise.all( [
-			queryClient.ensureQueryData(
-				agencySitesWithPluginsQuery( agency.id, [ WOOPAYMENTS_PLUGIN ] )
-			),
-			queryClient.ensureQueryData( wooPaymentsLicensesQuery( agency.id ) ),
-		] );
-		if ( sitesWithPlugins.length > 0 || licenses.length > 0 ) {
-			await Promise.all( [
-				queryClient.ensureQueryData( agencyWooPaymentsDataQuery( agency.id ) ),
-				queryClient.ensureQueryData( tipaltiPayeeQuery( agency.id ) ),
-			] );
-		}
+	beforeLoad: ( { search } ) => {
+		const opensPicker =
+			String( ( search as Record< string, unknown > )[ 'add-woopayments-to-site' ] ) === 'true';
+		throw dashboardRedirect( {
+			to: '/payment-gateways',
+			search: opensPicker ? { 'add-gateway': 'woopayments' } : {},
+		} );
 	},
-} ).lazy( () =>
-	import( '.' ).then( ( d ) => createLazyRoute( 'woopayments' )( { component: d.default } ) )
-);
+} );
+
+export const wooPaymentsSetupLegacyRedirectRoute = createRoute( {
+	staticData: { requiresAgencyCapability: 'a4a_read_referrals' },
+	getParentRoute: () => agencyRoute,
+	path: 'woopayments/setup/$siteId',
+	beforeLoad: ( { params: { siteId } } ) => {
+		throw dashboardRedirect( {
+			to: '/payment-gateways/setup/$gateway/$siteId',
+			params: { gateway: 'woopayments', siteId },
+		} );
+	},
+} );

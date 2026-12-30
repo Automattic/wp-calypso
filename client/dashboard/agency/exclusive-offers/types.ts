@@ -37,4 +37,6 @@ export interface PartnerOfferLinks {
 	referEnterprise: string;
 	products: string;
 	woopayments: string;
+	/** Leaves the Stripe offer out in apps without a page for it. */
+	stripe?: string;
 }

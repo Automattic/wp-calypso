@@ -97,6 +97,8 @@ export const PRESSABLE_ADDON_FAMILY_SLUG = 'pressable-addon';
 
 export const WOOPAYMENTS_PRODUCT_SLUG = 'woocommerce-woopayments';
 
+export const STRIPE_PRODUCT_SLUG = 'woocommerce-stripe';
+
 // Products the classic dashboard hides from the marketplace.
 export const EXCLUDED_PRODUCT_SLUGS = [
 	'free',
@@ -113,6 +115,7 @@ export const EXCLUDED_PRODUCT_SLUGS = [
 // Hand-picked, in display order.
 export const FEATURED_PRODUCT_SLUGS = [
 	'woocommerce-woopayments',
+	'woocommerce-stripe',
 	'woocommerce-composite-products',
 	'woocommerce-table-rate-shipping',
 	'woocommerce-gift-cards',

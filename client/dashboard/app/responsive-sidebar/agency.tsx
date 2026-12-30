@@ -21,13 +21,13 @@ import {
 } from '../../app-a4a/routes/marketplace/route';
 import { migrationsRoute } from '../../app-a4a/routes/migrations/route';
 import { partnerDirectoryRoute } from '../../app-a4a/routes/partner-directory/route';
+import { paymentGatewaysRoute } from '../../app-a4a/routes/payment-gateways/route';
 import { payoutSettingsRoute } from '../../app-a4a/routes/payout-settings/route';
 import { prospectReportsRoute } from '../../app-a4a/routes/prospect-reports/route';
 import { referralsRoute } from '../../app-a4a/routes/referrals/route';
 import { hasAnyCapability, isRouteAllowedByCapabilities } from '../../app-a4a/routes/route';
 import { agencySitesRoute } from '../../app-a4a/routes/sites/route';
 import { tiersRoute } from '../../app-a4a/routes/tiers/route';
-import { wooPaymentsRoute } from '../../app-a4a/routes/woopayments/route';
 import { SidebarExpandableMenuItem, SidebarMenuItem } from '../../components/sidebar-menu';
 import { useAnalytics } from '../analytics';
 import { useAppContext } from '../context';
@@ -35,7 +35,11 @@ import type { AnyRoute } from '@tanstack/react-router';
 
 // The Earn sections in sidebar order. A function for the same reason as
 // `getMarketplaceSections()`.
-export const getEarnSectionRoutes = () => [ referralsRoute, wooPaymentsRoute, payoutSettingsRoute ];
+export const getEarnSectionRoutes = () => [
+	referralsRoute,
+	paymentGatewaysRoute,
+	payoutSettingsRoute,
+];
 
 export default function AgencySidebar() {
 	const { supports } = useAppContext();
@@ -157,13 +161,13 @@ export default function AgencySidebar() {
 					label={ __( 'Earn' ) }
 					icon={ currencyDollar }
 					to="/referrals"
-					activePaths={ [ '/woopayments' ] }
+					activePaths={ [ '/payment-gateways' ] }
 				>
 					{ canAccess( referralsRoute ) && (
 						<SidebarMenuItem to="/referrals">{ __( 'Referrals' ) }</SidebarMenuItem>
 					) }
-					{ canAccess( wooPaymentsRoute ) && (
-						<SidebarMenuItem to="/woopayments">{ __( 'WooPayments' ) }</SidebarMenuItem>
+					{ canAccess( paymentGatewaysRoute ) && (
+						<SidebarMenuItem to="/payment-gateways">{ __( 'Payment gateways' ) }</SidebarMenuItem>
 					) }
 					{ canAccessPayoutSettings && (
 						<SidebarMenuItem to="/payout-settings">{ __( 'Payout settings' ) }</SidebarMenuItem>

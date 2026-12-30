@@ -1,0 +1,47 @@
+.payment-gateway-options {
+	display: grid;
+	grid-template-columns: repeat( auto-fit, minmax( min( 100%, 240px ), 1fr ) );
+	gap: var( --wpds-dimension-gap-lg );
+}
+
+.payment-gateway-option {
+	position: relative;
+	padding: var( --wpds-dimension-padding-2xl );
+	border: 1px solid var( --wpds-color-stroke-surface-neutral );
+	border-radius: var( --wpds-border-radius-lg );
+}
+
+.payment-gateway-option[data-selected='true'] {
+	border-color: var( --wpds-color-stroke-interactive-brand );
+	box-shadow: inset 0 0 0 1px var( --wpds-color-stroke-interactive-brand );
+}
+
+// The selected card's ring doubles as its focus ring.
+.payment-gateway-option:focus-within:not( [data-selected='true'] ) {
+	outline: 2px solid var( --wpds-color-stroke-focus );
+	outline-offset: -1px;
+}
+
+// The card itself shows the selection and focus; the input stays for keyboards and screen readers.
+.payment-gateway-option input {
+	position: absolute;
+	opacity: 0;
+	pointer-events: none;
+}
+
+.payment-gateway-option__label {
+	color: var( --wpds-color-foreground-content-neutral );
+	font-weight: var( --wpds-typography-font-weight-emphasis );
+}
+
+// Makes the whole card a target for the radio.
+.payment-gateway-option__label::after {
+	position: absolute;
+	inset: 0;
+	content: '';
+	cursor: pointer;
+}
+
+.payment-gateway-option__header {
+	min-block-size: 28px;
+}

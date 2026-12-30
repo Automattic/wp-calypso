@@ -24,7 +24,7 @@ interface IneligibleReasonInfo {
 	linkText: string;
 }
 
-const getIneligibleReasonInfo = ( reason: string ): IneligibleReasonInfo => {
+export const getIneligibleReasonInfo = ( reason: string ): IneligibleReasonInfo => {
 	const defaultLink =
 		'https://agencieshelp.automattic.com/knowledge-base/automattic-for-agencies-earnings/';
 	const defaultLinkText = __( 'Learn more about the incentive ↗' );
