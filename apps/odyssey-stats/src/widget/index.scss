@@ -11,7 +11,7 @@
 	margin: -11px -12px -12px;
 	// The postbox rounds its corners without clipping, so pulled flush to its edges our
 	// square bottom corners would poke out past them.
-	border-radius: 0 0 var(--wpds-border-radius-lg, 8px) var(--wpds-border-radius-lg, 8px);
+	border-radius: 0 0 var(--wpds-border-radius-lg) var(--wpds-border-radius-lg);
 	overflow: hidden;
 
 	// The skeleton pulls itself flush to the postbox's edges while the widget's stylesheet is
@@ -53,8 +53,8 @@
 .stats-widget-wrapper {
 	display: flex;
 	flex-direction: column;
-	gap: var(--wpds-dimension-gap-sm, 8px);
-	padding: var(--wpds-dimension-padding-sm, 8px);
+	gap: var(--wpds-dimension-gap-sm);
+	padding: var(--wpds-dimension-padding-sm);
 	background-color: var(--color-surface-backdrop);
 }
 
@@ -62,7 +62,7 @@
 	display: flex;
 	justify-content: space-between;
 	align-items: center;
-	padding: var(--wpds-dimension-padding-sm, 8px);
+	padding: var(--wpds-dimension-padding-sm);
 
 	// Flex so the logo link is only as tall as the logo, not sitting on the text baseline.
 	a {

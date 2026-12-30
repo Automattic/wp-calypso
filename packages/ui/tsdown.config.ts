@@ -1,4 +1,5 @@
 import path from 'path';
+import dsTokenFallbacks from '@wordpress/theme-build-tools/postcss-plugins/postcss-ds-token-fallbacks';
 import { defineConfig } from 'tsdown';
 
 export default defineConfig( {
@@ -16,6 +17,7 @@ export default defineConfig( {
 	css: {
 		fileName: 'index.css',
 		transformer: 'postcss',
+		postcss: { plugins: [ dsTokenFallbacks ] },
 		preprocessorOptions: {
 			// Resolves `@use "calypso/…"` through the `calypso` link in the repo's `node_modules`.
 			scss: { loadPaths: [ path.resolve( import.meta.dirname, '../../node_modules' ) ] },

@@ -16,7 +16,7 @@
 	overflow: hidden;
 	height: 6px;
 	border-radius: 3px;
-	background: var( --wpds-color-stroke-surface-neutral, var( --color-border-subtle ) );
+	background: var( --wpds-color-stroke-surface-neutral );
 }
 
 .static-site-import-stage-progress__fill {
@@ -54,13 +54,13 @@
 
 .static-site-import-stage-progress__label {
 	flex: none;
-	color: var( --wpds-color-foreground-content-neutral, var( --color-text ) );
+	color: var( --wpds-color-foreground-content-neutral );
 }
 
 // A stage that hasn't started yet.
 .static-site-import-stage-progress__stage:not( .is-done, .is-current )
 	.static-site-import-stage-progress__label {
-	color: var( --wpds-color-foreground-content-neutral-weak, var( --color-text-subtle ) );
+	color: var( --wpds-color-foreground-content-neutral-weak );
 }
 
 .static-site-import-stage-progress__detail {
@@ -69,7 +69,7 @@
 	justify-content: flex-end;
 	gap: 4px;
 	min-width: 0;
-	color: var( --wpds-color-foreground-content-neutral-weak, var( --color-text-subtle ) );
+	color: var( --wpds-color-foreground-content-neutral-weak );
 	font-size: $font-size-small;
 	line-height: 16px;
 	letter-spacing: 0;
@@ -78,7 +78,7 @@
 
 	svg {
 		flex: none;
-		color: var( --wpds-color-foreground-content-success-weak, var( --color-success ) );
+		color: var( --wpds-color-foreground-content-success-weak );
 	}
 
 	span {

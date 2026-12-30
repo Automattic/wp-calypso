@@ -17,7 +17,7 @@ module.exports.loader = ( { includePaths, postCssOptions } ) => ( {
 		{
 			loader: require.resolve( 'css-loader' ),
 			options: {
-				importLoaders: 2,
+				importLoaders: 3,
 				// We do not want css-loader to resolve absolute paths. We
 				// typically use `/` to indicate the start of the base URL,
 				// but starting with css-loader v4, it started trying to handle
@@ -29,6 +29,7 @@ module.exports.loader = ( { includePaths, postCssOptions } ) => ( {
 				modules: { auto: true, namedExport: false, exportLocalsConvention: 'as-is' },
 			},
 		},
+		require.resolve( './ds-token-fallbacks-css-loader' ),
 		{
 			loader: require.resolve( 'postcss-loader' ),
 			options: {

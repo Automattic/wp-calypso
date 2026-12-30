@@ -160,7 +160,9 @@ This mixin generates alias variables for a color palette. For example, the
 	);
 	--wp-components-color-gray-200: var( --wpds-color-stroke-surface-neutral );
 	--wp-components-color-gray-100: var( --wpds-color-background-surface-neutral-strong );
-	--wp-admin-theme-color: var( --wpds-color-background-interactive-brand-strong );
+	// The generated fallback is this same property, a cycle that makes it invalid in older browsers.
+	// stylelint-disable-next-line plugin-wpds/no-token-fallback-values
+	--wp-admin-theme-color: var( --wpds-color-background-interactive-brand-strong, #3858e9 );
 	--wp-admin-theme-color-darker-10: color-mix(
 		in srgb,
 		var( --wpds-color-background-interactive-brand-strong ),

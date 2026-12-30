@@ -1,5 +1,7 @@
 import { createRequire } from 'node:module';
 import path from 'node:path';
+import dsTokenFallbacksCss from '@wordpress/theme-build-tools/postcss-plugins/postcss-ds-token-fallbacks';
+import dsTokenFallbacksJs from '@wordpress/theme-build-tools/vite-plugins/vite-ds-token-fallbacks';
 import { mergeConfig } from 'vite';
 import { CALYPSO_SRC, root } from '../../../build-tools/vite/base.mjs';
 import { workspaceDeepImportAliases } from '../../../build-tools/vite/dev.mjs';
@@ -29,6 +31,7 @@ export default function storybookViteConfig( {
 		},
 		viteFinal: ( config ) =>
 			mergeConfig( config, {
+				plugins: [ dsTokenFallbacksJs() ],
 				// Classic Calypso has JSX in .js files.
 				oxc: {
 					include: /\.(m?[jt]sx?)$/,
@@ -96,6 +99,7 @@ export default function storybookViteConfig( {
 					},
 				},
 				css: {
+					postcss: { plugins: [ dsTokenFallbacksCss ] },
 					preprocessorOptions: {
 						scss: {
 							quietDeps: true,

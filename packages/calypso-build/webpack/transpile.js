@@ -45,5 +45,6 @@ module.exports.loader = ( {
 				plugins,
 			},
 		},
+		require.resolve( './ds-token-fallbacks-loader' ),
 	],
 } );

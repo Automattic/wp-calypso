@@ -2,8 +2,8 @@
 // bundling it. Each use sizes the bar to the content it stands in for.
 .stats-widget-skeleton {
 	display: block;
-	border-radius: var(--wpds-border-radius-md, 4px);
-	background-color: var(--wpds-color-background-surface-neutral-weak, #f4f4f4);
+	border-radius: var(--wpds-border-radius-md);
+	background-color: var(--wpds-color-background-surface-neutral-weak);
 
 	@media not (prefers-reduced-motion) {
 		animation: stats-widget-skeleton-pulse 1.5s ease-in-out infinite;
@@ -11,8 +11,8 @@
 
 	// An outline, not a border, so the bar keeps its size.
 	@media (forced-colors: active) {
-		outline: var(--wpds-border-width-xs, 1px) solid CanvasText;
-		outline-offset: calc(-1 * var(--wpds-border-width-xs, 1px));
+		outline: var(--wpds-border-width-xs) solid CanvasText;
+		outline-offset: calc(-1 * var(--wpds-border-width-xs));
 	}
 }
 

@@ -134,7 +134,7 @@ body.is-section-site-redesign .step-container-v2__sticky-bottom-bar button:focus
 	&:active {
 		color: var(
 			--wp-components-color-foreground,
-			var( --wpds-color-foreground-content-neutral, var( --color-neutral-100 ) )
+			var( --wpds-color-foreground-content-neutral )
 		);
 	}
 

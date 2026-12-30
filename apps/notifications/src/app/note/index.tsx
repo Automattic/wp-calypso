@@ -129,11 +129,7 @@ const Note = ( { isDismissible, noteId, setSelectedNoteId, noteNavigation }: Not
 			>
 				<HStack>
 					<HStack justify="flex-start">
-						<Heading
-							level={ 3 }
-							size={ 15 }
-							weight="var(--wpds-typography-font-weight-emphasis, 600)"
-						>
+						<Heading level={ 3 } size={ 15 } weight="var(--wpds-typography-font-weight-emphasis)">
 							{ isLargeScreen ? (
 								title
 							) : (

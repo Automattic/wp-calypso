@@ -79,6 +79,8 @@ const webpackCacheBuildDependencies = [
 	require.resolve( '../build-tools/webpack/require-chunk-callback-plugin' ),
 	require.resolve( '../build-tools/webpack/sections-loader' ),
 	// Workspace config helper modules used to build rules/plugins
+	require.resolve( '@automattic/calypso-build/webpack/ds-token-fallbacks-css-loader' ),
+	require.resolve( '@automattic/calypso-build/webpack/ds-token-fallbacks-loader' ),
 	require.resolve( '@automattic/calypso-build/webpack/file-loader' ),
 	require.resolve( '@automattic/calypso-build/webpack/mini-css-runtime-full-hash' ),
 	require.resolve( '@automattic/calypso-build/webpack/mini-css-with-rtl' ),
@@ -267,8 +269,13 @@ const webpackConfig = {
 			{
 				test: /\.[jt]sx?$/,
 				exclude: /node_modules\//,
-				loader: require.resolve( '../build-tools/webpack/oxc-loader' ),
-				options: { refresh: shouldHotReload },
+				use: [
+					{
+						loader: require.resolve( '../build-tools/webpack/oxc-loader' ),
+						options: { refresh: shouldHotReload },
+					},
+					require.resolve( '@automattic/calypso-build/webpack/ds-token-fallbacks-loader' ),
+				],
 			},
 			SassConfig.loader( {
 				postCssOptions: {

@@ -72,8 +72,7 @@ export default function TeamMembersContent( {
 					justify="space-between"
 					style={ {
 						boxSizing: 'border-box',
-						padding:
-							'var(--wpds-dimension-padding-lg, 16px) var(--wpds-dimension-padding-2xl, 24px)',
+						padding: 'var(--wpds-dimension-padding-lg) var(--wpds-dimension-padding-2xl)',
 					} }
 				>
 					<Stack gap="md" align="center" justify="flex-start">

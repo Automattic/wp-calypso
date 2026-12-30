@@ -1,5 +1,5 @@
 .domain-cards {
-	padding: 0 var( --wpds-dimension-padding-2xl, 24px ) var( --wpds-dimension-padding-2xl, 24px );
+	padding: 0 var( --wpds-dimension-padding-2xl ) var( --wpds-dimension-padding-2xl );
 
 	// Matches the inset `app/dataviews-overrides.scss` gives the native grid on small screens.
 	@media ( max-width: 782px ) {

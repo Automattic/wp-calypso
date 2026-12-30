@@ -1,6 +1,6 @@
 .dashboard-divider {
 	border: 0;
-	border-block-end: var( --wpds-border-width-xs, 1px ) solid currentColor;
+	border-block-end: var( --wpds-border-width-xs ) solid currentColor;
 	block-size: 0;
 	margin: 0;
 }
@@ -8,6 +8,6 @@
 .dashboard-divider.is-vertical {
 	align-self: stretch;
 	border-block-end: 0;
-	border-inline-start: var( --wpds-border-width-xs, 1px ) solid currentColor;
+	border-inline-start: var( --wpds-border-width-xs ) solid currentColor;
 	block-size: auto;
 }

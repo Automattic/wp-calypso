@@ -21,7 +21,7 @@ body.is-section-jetpack-monetize {
 .earn-navigation {
 	.section-nav {
 		box-shadow: none;
-		border-bottom: var(--wpds-border-width-xs, 1px) solid var(--wpds-color-stroke-surface-neutral-weak, #e0e0e0);
+		border-bottom: var(--wpds-border-width-xs) solid var(--wpds-color-stroke-surface-neutral-weak);
 	}
 
 	// Keep the nav transparent on the earn page surface: the base bar, the

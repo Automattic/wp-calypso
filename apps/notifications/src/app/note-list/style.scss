@@ -63,7 +63,7 @@
 			margin-inline-start: -2px;
 			vertical-align: middle;
 			transform: translateY(-1px);
-			fill: var(--wpds-color-foreground-interactive-neutral-weak, #707070);
+			fill: var(--wpds-color-foreground-interactive-neutral-weak);
 		}
 	}
 
@@ -71,8 +71,8 @@
 	.wpnc__excerpt {
 		--wpnc-excerpt-color: color-mix(
 			in srgb,
-			var(--wpds-color-foreground-content-neutral-weak, #707070) 75%,
-			var(--wpds-color-foreground-content-neutral, #1e1e1e)
+			var(--wpds-color-foreground-content-neutral-weak) 75%,
+			var(--wpds-color-foreground-content-neutral)
 		);
 		color: var(--wpnc-excerpt-color);
 		line-height: 18px;
@@ -133,13 +133,13 @@
 
 	// Warnings stay red, read or unread, unless the comment is pending (below).
 	.wpnc__note-type-badge .is-warning circle {
-		fill: var(--wpds-color-background-interactive-error-strong, #cc1818);
+		fill: var(--wpds-color-background-interactive-error-strong);
 	}
 
 	// Amber goes muddy on the unread blue, so the label turns white there, with a
 	// faint edge. The edge is a shadow, so it doesn't move the layout.
 	div[role="article"]:has(.wpnc__subject.is-unread) .wpnc__pending-badge {
-		background-color: var(--wpds-color-background-surface-neutral-strong, #fff);
+		background-color: var(--wpds-color-background-surface-neutral-strong);
 		box-shadow: 0 0 0 1px color-mix(in srgb, #000 12%, transparent);
 	}
 

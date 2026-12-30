@@ -282,7 +282,7 @@ $resource-brands: (
 	}
 
 	&:focus-visible::after {
-		outline: 2px solid var( --wpds-color-stroke-focus, var( --wp-admin-theme-color ) );
+		outline: 2px solid var( --wpds-color-stroke-focus );
 		outline-offset: -2px;
 	}
 }
@@ -319,8 +319,8 @@ $resource-brands: (
 	padding: 36px clamp( 36px, 13%, 72px ) 0;
 	overflow: hidden;
 	color: var( --resource-brand );
-	background: var( --wpds-color-background-surface-neutral, #{$gray-100} );
-	border-block-end: 1px solid var( --wpds-color-stroke-surface-neutral, #{$gray-300} );
+	background: var( --wpds-color-background-surface-neutral );
+	border-block-end: 1px solid var( --wpds-color-stroke-surface-neutral );
 
 	.dashboard-resource-illustration {
 		inline-size: 120px;

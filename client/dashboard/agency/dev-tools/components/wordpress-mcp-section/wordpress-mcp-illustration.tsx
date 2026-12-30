@@ -9,13 +9,13 @@ const SAMPLE_UPDATES = [
 ];
 
 const bubble: CSSProperties = {
-	background: 'var( --wpds-color-background-surface-neutral, #fff )',
-	border: '1px solid var( --wpds-color-stroke-surface-neutral, rgba( 0, 0, 0, 0.1 ) )',
-	borderRadius: 'var( --wpds-border-radius-lg, 12px )',
+	background: 'var( --wpds-color-background-surface-neutral )',
+	border: '1px solid var( --wpds-color-stroke-surface-neutral )',
+	borderRadius: 'var( --wpds-border-radius-lg )',
 	padding: '10px 14px',
 	fontSize: 13,
 	lineHeight: 1.4,
-	color: 'var( --wpds-color-foreground-content-neutral, #1e1e1e )',
+	color: 'var( --wpds-color-foreground-content-neutral )',
 };
 
 /**
@@ -44,8 +44,8 @@ export default function WordPressMcpIllustration() {
 				style={ {
 					...bubble,
 					alignSelf: 'flex-end',
-					background: 'var( --wpds-color-foreground-content-neutral, #1e1e1e )',
-					color: 'var( --wpds-color-background-surface-neutral, #fff )',
+					background: 'var( --wpds-color-foreground-content-neutral )',
+					color: 'var( --wpds-color-background-surface-neutral )',
 				} }
 			>
 				{ __( 'Update plugins on all client sites and send me a report' ) }
@@ -60,9 +60,7 @@ export default function WordPressMcpIllustration() {
 						style={ { display: 'flex', justifyContent: 'space-between', gap: 8, fontSize: 12 } }
 					>
 						<span>{ `${ site } · ${ plugin }` }</span>
-						<span
-							style={ { color: 'var( --wpds-color-foreground-content-neutral-weak, #757575 )' } }
-						>
+						<span style={ { color: 'var( --wpds-color-foreground-content-neutral-weak )' } }>
 							{ versions }
 						</span>
 					</div>
@@ -81,8 +79,8 @@ export default function WordPressMcpIllustration() {
 				<span>{ __( 'Client report ready · All sites healthy' ) }</span>
 				<span
 					style={ {
-						background: 'var( --wpds-color-background-interactive-brand-strong, #3858e9 )',
-						color: 'var( --wpds-color-foreground-interactive-brand-strong, #fff )',
+						background: 'var( --wpds-color-background-interactive-brand-strong )',
+						color: 'var( --wpds-color-foreground-interactive-brand-strong )',
 						borderRadius: 4,
 						padding: '4px 10px',
 						fontSize: 12,

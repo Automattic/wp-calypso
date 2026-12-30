@@ -22,6 +22,7 @@
 - Use logical properties (`margin-inline-start`, not `margin-left`).
 - Write class names in full, without `&--` or `&__`.
 - Don't hardcode colors. Use `--wpds-*` tokens in the Dashboard and semantic variables such as `var(--color-text)` elsewhere.
+- Don't write fallbacks for `--wpds-*` tokens (`var(--wpds-border-radius-md, 4px)`): the build adds them, in stylesheets and scripts. Write the full token name, since the build can't add one to a name assembled at runtime.
 - Import the stylesheet for every class a component renders. Don't rely on another component having imported it.
 
 ## Internationalization
