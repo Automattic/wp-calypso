@@ -7,6 +7,7 @@ describe( 'emailStatsAlltimeTransform', () => {
 			total_opens: 0,
 			unique_opens: 0,
 			opens_rate: null,
+			clicks_rate: null,
 			tracking_disabled: true,
 		} );
 
@@ -15,6 +16,7 @@ describe( 'emailStatsAlltimeTransform', () => {
 			total_opens: 0,
 			unique_opens: 0,
 			opens_rate: null,
+			clicks_rate: null,
 			tracking_disabled: true,
 		} );
 	} );

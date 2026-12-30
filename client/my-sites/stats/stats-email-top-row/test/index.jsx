@@ -97,26 +97,34 @@ describe( 'StatsEmailTopRow', () => {
 		);
 	} );
 
-	it( 'renders numeric counts and formatted rate when tracking is enabled', () => {
-		renderTopRow( {
+	it.each( [
+		{
 			statType: 'opens',
-			rateData: {
-				total_sends: 120,
-				total_opens: 45,
-				unique_opens: 30,
-				opens_rate: 0.25,
-				tracking_disabled: false,
-			},
-		} );
+			rateData: { total_opens: 45, unique_opens: 30, opens_rate: 0.25 },
+			headings: [ 'Total opens', 'Unique opens', 'Open rate' ],
+		},
+		{
+			statType: 'clicks',
+			rateData: { total_clicks: 45, unique_clicks: 30, clicks_rate: 0.25 },
+			headings: [ 'Total clicks', 'Unique clicks', 'Click rate' ],
+		},
+	] )(
+		'renders numeric $statType counts and formatted rate when tracking is enabled',
+		( { statType, rateData, headings: [ total, unique, rate ] } ) => {
+			renderTopRow( {
+				statType,
+				rateData: { total_sends: 120, tracking_disabled: false, ...rateData },
+			} );
 
-		expect( getCardValue( 'Total emails sent' ) ).toHaveTextContent( '120' );
-		expect( getCardValue( 'Total opens' ) ).toHaveTextContent( '45' );
-		expect( getCardValue( 'Unique opens' ) ).toHaveTextContent( '30' );
-		expect( getCardValue( 'Open rate' ) ).toHaveTextContent( '25%' );
-		expect( getCardValue( 'Open rate' ).closest( '.highlight-card-count' ) ).not.toHaveClass(
-			'is-tracking-disabled'
-		);
-	} );
+			expect( getCardValue( 'Total emails sent' ) ).toHaveTextContent( '120' );
+			expect( getCardValue( total ) ).toHaveTextContent( '45' );
+			expect( getCardValue( unique ) ).toHaveTextContent( '30' );
+			expect( getCardValue( rate ) ).toHaveTextContent( '25%' );
+			expect( getCardValue( rate ).closest( '.highlight-card-count' ) ).not.toHaveClass(
+				'is-tracking-disabled'
+			);
+		}
+	);
 
 	it( 'preserves true zero open counts and 0% rate when tracking is enabled', () => {
 		renderTopRow( {
