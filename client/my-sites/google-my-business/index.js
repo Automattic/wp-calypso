@@ -70,13 +70,12 @@ export default function ( router ) {
 		( context, next ) => {
 			const state = context.store.getState();
 			const siteId = getSelectedSiteId( state );
-			const siteIsGMBEligible = siteHasFeature( state, siteId, FEATURE_GOOGLE_MY_BUSINESS );
 			const hasConnectedLocation = isGoogleMyBusinessLocationConnected( state, siteId );
 			const hasLocationsAvailable = getGoogleMyBusinessLocations( state, siteId ).length > 0;
 
 			if ( hasConnectedLocation ) {
 				next();
-			} else if ( hasLocationsAvailable && siteIsGMBEligible ) {
+			} else if ( hasLocationsAvailable ) {
 				redirectToConnections( context );
 			} else {
 				page.redirect( getSiteHomeUrl( state, siteId ) );
