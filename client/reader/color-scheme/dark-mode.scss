@@ -44,9 +44,9 @@
 	}
 
 	:where( a, button, [role='button'] ) {
-		> svg:not( .reader-facebook, .reader-x, .sidebar_svg-a8c ),
+		> svg:not( .reader-facebook, .reader-x, .sidebar_svg-a8c, .reader-gravatar-icon ),
 		> .components-button__icon
-			> svg:not( .reader-facebook, .reader-x, .sidebar_svg-a8c ) {
+			> svg:not( .reader-facebook, .reader-x, .sidebar_svg-a8c, .reader-gravatar-icon ) {
 			fill: currentColor;
 		}
 	}
@@ -252,6 +252,17 @@
 
 	.reader-tumblr-icon {
 		fill: var( --color-text );
+	}
+
+	.reader-gravatar-icon {
+		fill: #fff;
+	}
+
+	.streak-badge.is-inactive {
+		--streak-badge-background: url( calypso/assets/images/achievements/streak-badge-inactive-dark.svg )
+			no-repeat center / cover;
+		--streak-badge-color: #4a4a4a;
+		--streak-badge-shadow: transparent;
 	}
 
 	.social-post-card.components-surface.components-card {

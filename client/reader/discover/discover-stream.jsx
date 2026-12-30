@@ -28,7 +28,7 @@ const DiscoverStream = ( props ) => {
 	if ( ADD_SUBSCRIPTION_CONFIGS[ selectedTab ] ) {
 		return (
 			<ReaderMain className={ clsx( 'following main', props.className ) }>
-				<DiscoverHeaderAndNavigation { ...headerAndNavigationProps } />
+				<DiscoverHeaderAndNavigation { ...headerAndNavigationProps } showViewMenu={ false } />
 				<SiteSubscriptionsQueryPropsProvider>
 					<AddSubscriptionForm type={ selectedTab } />
 				</SiteSubscriptionsQueryPropsProvider>

@@ -8,13 +8,10 @@ import { JetpackLogo } from '@automattic/components/src/logos/jetpack-logo';
 import { WordPressLogo } from '@automattic/components/src/logos/wordpress-logo';
 import { useQuery } from '@tanstack/react-query';
 import { useLinkProps } from '@tanstack/react-router';
-import {
-	__experimentalHStack as HStack,
-	__experimentalVStack as VStack,
-} from '@wordpress/components';
 import { useViewportMatch } from '@wordpress/compose';
 import { __, _n, sprintf } from '@wordpress/i18n';
 import { Icon, globe } from '@wordpress/icons';
+import { Stack } from '@wordpress/ui';
 import { useState } from 'react';
 import pressableIcon from 'calypso/assets/images/pressable/pressable-icon.svg';
 import { useAnalytics } from '../../../../app/analytics';
@@ -76,8 +73,6 @@ function AddNewSite( { onSelectAction }: AddNewSiteProps ) {
 	const canCreateDevSite = !! devLicenses?.available && isAgencyApproved( agency );
 
 	const isDesktop = useViewportMatch( 'medium' );
-	const Wrapper = isDesktop ? HStack : VStack;
-
 	const recordNavigation = ( action: string ) => {
 		recordTracksEvent( 'calypso_a4a_sites_new_site_action_click_item', { action } );
 	};
@@ -107,7 +102,7 @@ function AddNewSite( { onSelectAction }: AddNewSiteProps ) {
 	};
 
 	return (
-		<Wrapper alignment="flex-start" spacing={ 6 }>
+		<Stack direction={ isDesktop ? 'row' : 'column' } gap="xl" align="flex-start" justify="center">
 			<Column title={ __( 'Import existing sites' ) }>
 				<MenuItem
 					icon={ <WordPressLogo /> }
@@ -189,7 +184,7 @@ function AddNewSite( { onSelectAction }: AddNewSiteProps ) {
 					onClick={ () => selectAction( 'dev-site-configurations' ) }
 				/>
 			</Column>
-		</Wrapper>
+		</Stack>
 	);
 }
 

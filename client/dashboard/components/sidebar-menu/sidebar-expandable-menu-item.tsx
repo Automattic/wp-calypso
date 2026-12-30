@@ -1,5 +1,5 @@
 import { useRouterState } from '@tanstack/react-router';
-import { Button, __experimentalVStack as VStack } from '@wordpress/components';
+import { Button } from '@wordpress/components';
 import { Icon, chevronDown, chevronUp } from '@wordpress/icons';
 import { Stack } from '@wordpress/ui';
 import clsx from 'clsx';
@@ -38,7 +38,11 @@ export function SidebarExpandableMenuItem( {
 	}, [ isActive ] );
 
 	return (
-		<VStack className="dashboard-sidebar__expandable" spacing={ isOpen ? 1 : 0 }>
+		<Stack
+			direction="column"
+			gap={ isOpen ? 'xs' : undefined }
+			className="dashboard-sidebar__expandable"
+		>
 			<Button
 				className="dashboard-sidebar__menu-item"
 				variant="tertiary"
@@ -62,7 +66,7 @@ export function SidebarExpandableMenuItem( {
 					<Icon icon={ isOpen ? chevronUp : chevronDown } size={ 18 } />
 				</Stack>
 			</Button>
-			{ /* Wrapper div is needed because VStack's flex layout interferes with the CSS height animation. */ }
+			{ /* Wrapper div is needed because Stack's flex layout interferes with the CSS height animation. */ }
 			<div
 				className={ clsx( 'dashboard-sidebar__expandable-panel', {
 					'is-open': isOpen,
@@ -73,6 +77,6 @@ export function SidebarExpandableMenuItem( {
 					{ children }
 				</Stack>
 			</div>
-		</VStack>
+		</Stack>
 	);
 }

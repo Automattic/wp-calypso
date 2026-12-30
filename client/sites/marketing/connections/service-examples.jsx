@@ -25,7 +25,6 @@ import './service-examples.scss';
 export const SERVICES_WITH_EXAMPLES = [
 	'bandpage',
 	'google-drive',
-	'google_my_business',
 	'google_photos',
 	'google_plus',
 	'instagram-basic-display',
@@ -96,28 +95,6 @@ class SharingServiceExamples extends Component {
 				},
 				label: this.props.translate(
 					'{{strong}}Connect{{/strong}} to use Google sheets in Jetpack forms.',
-					{
-						components: {
-							strong: <strong />,
-						},
-					}
-				),
-			},
-		];
-	}
-
-	google_my_business() {
-		return [
-			{
-				image: {
-					src: '/calypso/images/google-my-business/stats-screenshot-cropped.webp',
-					alt: this.props.translate( 'Manage Google Business Profile locations', {
-						textOnly: true,
-					} ),
-				},
-				label: this.props.translate(
-					'{{strong}}Connect{{/strong}} to view stats and other useful information from your ' +
-						'Google Business Profile account inside WordPress.com.',
 					{
 						components: {
 							strong: <strong />,

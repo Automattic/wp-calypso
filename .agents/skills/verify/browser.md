@@ -24,20 +24,21 @@ node .agents/skills/verify/scripts/browse.cjs <url> [options]
 - **Run the script from the checkout you're verifying**: it uses that checkout's port. It reads `PORT` from the environment or `.env` itself, so don't open `.env`. It accepts whatever server answers, so if you set `PORT` by hand, make sure it's this checkout's server.
 - **Don't pipe the output** (e.g. through `tail`): you'd lose the exit code.
 
-| Option                                 | Purpose                                                                                                                                                   |
-| -------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `--as <accounts>`                      | E2E account names separated by commas, or `me`. Default `defaultUser`, or `automatticForAgenciesUser` on A4A URLs.                                        |
-| `--wait-for <selector>`                | Wait for a Playwright selector, e.g. `'text=Latest activity'`.                                                                                            |
-| `--eval <code>` / `--eval-file <path>` | Async Playwright code with `page`, `context`, `screenshot( path, { selector, fullPage, arrow } )` and `loaded()` in scope; its `return` value is printed. |
-| `--screenshot <path>`                  | Save a screenshot outside the repo; add `--full-page` for the whole page.                                                                                 |
-| `--clip <selector>`                    | Crop the screenshot to the first element matching the selector.                                                                                           |
-| `--arrow <selector>`                   | Point a red arrow at the first element matching the selector in the screenshot.                                                                           |
-| `--no-snapshot`                        | Skip the ARIA snapshot of `<main>`, printed by default.                                                                                                   |
-| `--viewport <WxH>`                     | Default `1440x1000`; e.g. `390x844` for mobile.                                                                                                           |
-| `--settle <ms>`                        | Extra wait before reporting. Default `2000`.                                                                                                              |
-| `--log-requests <regex>`               | List matching responses with their status and envelope code. Match an API path, e.g. `/rest/v1\.\d/me/`: a bare word also matches script files.           |
-| `--stub <code>` / `--stub-file <path>` | Change responses before the page loads; see [Stubbing responses](#stubbing-responses).                                                                    |
-| `--offline`                            | Sign in as a made-up account and answer the API from fixtures, with no network; see [Offline](offline.md).                                                |
+| Option                                 | Purpose                                                                                                                                                                      |
+| -------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `--as <accounts>`                      | E2E account names separated by commas, or `me`. Default `defaultUser`, or `automatticForAgenciesUser` on A4A URLs.                                                           |
+| `--wait-for <selector>`                | Wait for a Playwright selector, e.g. `'text=Latest activity'`.                                                                                                               |
+| `--eval <code>` / `--eval-file <path>` | Async Playwright code with `page`, `context`, `screenshot( path, { selector, fullPage, arrow } )` and `loaded()` in scope; its `return` value is printed.                    |
+| `--screenshot <path>`                  | Save a screenshot outside the repo; add `--full-page` for the whole page.                                                                                                    |
+| `--clip <selector>`                    | Crop the screenshot to the first element matching the selector.                                                                                                              |
+| `--arrow <selector>`                   | Point a red arrow at the first element matching the selector in the screenshot.                                                                                              |
+| `--no-snapshot`                        | Skip the ARIA snapshot of `<main>`, printed by default.                                                                                                                      |
+| `--viewport <WxH>`                     | Default `1440x1000`; e.g. `390x844` for mobile.                                                                                                                              |
+| `--settle <ms>`                        | Extra wait before reporting. Default `2000`.                                                                                                                                 |
+| `--log-requests <regex>`               | List matching responses with their status and envelope code. Match an API path, e.g. `/rest/v1\.\d/me/`: a bare word also matches script files.                              |
+| `--stub <code>` / `--stub-file <path>` | Change responses before the page loads; see [Stubbing responses](#stubbing-responses).                                                                                       |
+| `--offline`                            | Sign in as a made-up account and answer the API from fixtures, with no network; see [Offline](offline.md).                                                                   |
+| `--blackbox <outcome>`                 | Blackbox's answer: `allow` (default), `block`, `challenge`, or `real` to let it judge the browser. See [Login, signup and password reset](#login-signup-and-password-reset). |
 
 With several accounts, the script reports on each in turn and adds `-<account>` to screenshot names.
 
@@ -96,6 +97,16 @@ node .agents/skills/verify/scripts/browse.cjs '/sites/{site}' --screenshot /tmp/
 The `jetpackAtomic…` sites run a pre-release Jetpack. Avoid accounts named for a login method (Apple, Google, GitHub, SMS, TOTP) or a pre-release editor (Edge, Nightlies), and `i18nUser`, whose language the E2E tests change.
 
 **No test account owns a domain**, so a domain screen needs the user's own account or stubbed responses, as above.
+
+## Login, signup and password reset
+
+Use `browse.cjs --as logged-out` for these, not a script of your own: Blackbox blocks scripted browsers, and `browse.cjs` gives it a test key so they get through. Test keys are allowed only via a8c proxy. To check a refusal, use `--blackbox block`, where `logIn()` returns `false`. `--blackbox challenge` shows the “I am not a robot” checkbox: take a screenshot, since `logIn()` can't get past it.
+
+```bash
+node .agents/skills/verify/scripts/browse.cjs 'http://calypso.localhost/log-in' --as logged-out --eval 'return logIn();'
+```
+
+`logIn( account )` submits the login form as an E2E test account (default `defaultUser`) and returns whether it succeeded; writes are blocked from then on. Nothing else is blocked when logged out, so ask the user before submitting a signup or password reset: it creates a real account or sends an email.
 
 ## Stubbing responses
 

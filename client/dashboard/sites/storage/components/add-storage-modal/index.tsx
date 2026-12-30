@@ -1,13 +1,7 @@
 import { productsQuery, siteMediaStorageQuery, sitePurchasesQuery } from '@automattic/api-queries';
 import { formatCurrency } from '@automattic/number-formatters';
 import { useQuery } from '@tanstack/react-query';
-import {
-	Modal,
-	Button,
-	Spinner,
-	__experimentalVStack as VStack,
-	CustomSelectControl,
-} from '@wordpress/components';
+import { Modal, Button, Spinner, CustomSelectControl } from '@wordpress/components';
 import { __, sprintf } from '@wordpress/i18n';
 import { Stack } from '@wordpress/ui';
 import { addQueryArgs } from '@wordpress/url';
@@ -169,7 +163,7 @@ export function AddStorageModal( { site, isOpen, onClose }: AddStorageModalProps
 					/>
 				</Stack>
 
-				<VStack spacing={ 2 } direction="row" justify="flex-end">
+				<Stack gap="sm" align="stretch" justify="flex-end">
 					<Button __next40pxDefaultSize variant="tertiary" onClick={ onClose }>
 						{ __( 'Cancel' ) }
 					</Button>
@@ -181,7 +175,7 @@ export function AddStorageModal( { site, isOpen, onClose }: AddStorageModalProps
 					>
 						{ __( 'Buy storage' ) }
 					</Button>
-				</VStack>
+				</Stack>
 			</Stack>
 		</Modal>
 	);

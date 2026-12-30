@@ -1,4 +1,5 @@
-import type { ReactNode } from 'react';
+import type { Stack } from '@wordpress/ui';
+import type { ComponentProps, ReactNode } from 'react';
 
 export type RenderItemProps< T > = {
 	item: T;
@@ -20,5 +21,5 @@ export type SwitcherLoadingState = {
 	hasMedia: boolean;
 	hasDescription: boolean;
 	mediaSize?: number;
-	spacing?: number;
+	spacing?: ComponentProps< typeof Stack >[ 'gap' ];
 };

@@ -5,8 +5,8 @@ import { connect } from 'react-redux';
 import { withLocalizedMoment } from 'calypso/components/localized-moment';
 import { getSiteStatsNormalizedData } from 'calypso/state/stats/lists/selectors';
 import { getPeriodFormat } from 'calypso/state/stats/lists/utils';
-import Sparkline from '../../../components/d3/sparkline';
 import Delta from '../../../components/delta';
+import Sparkline from '../../../components/sparkline';
 import Table from '../../../components/table';
 import TableItem from '../../../components/table/table-item';
 import TableRow from '../../../components/table/table-row';
@@ -70,14 +70,7 @@ class StoreStatsWidgetList extends Component {
 			return {
 				title: widget.title,
 				value: formatValue( timeSeries[ selectedIndex ], widget.format, sincePeriod.currency ),
-				sparkline: (
-					<Sparkline
-						aspectRatio={ 3 }
-						data={ timeSeries }
-						highlightIndex={ selectedIndex }
-						maxHeight={ 50 }
-					/>
-				),
+				sparkline: <Sparkline data={ timeSeries } highlightIndex={ selectedIndex } />,
 				delta: (
 					<Delta
 						value={ `${ deltaValue }%` }

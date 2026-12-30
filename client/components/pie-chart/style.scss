@@ -1,5 +1,4 @@
 @import "@automattic/typography/styles/variables";
-@import "calypso/assets/stylesheets/shared/mixins/placeholder";
 
 /**
  * Pie Chart Tooltip styles section
@@ -15,7 +14,6 @@
 .pie-chart__tooltip {
 	display: flex;
 	align-items: center;
-	visibility: hidden;
 	box-sizing: border-box;
 	position: absolute;
 	width: 244px;
@@ -55,18 +53,15 @@
  * Pie Chart Tooltip styles section
  */
 
-.pie-chart__placeholder,
 .pie-chart {
 	display: flex;
 	flex-direction: column;
 	align-items: center;
 }
 
-.pie-chart__placeholder-drawing,
 .pie-chart__chart-drawing {
 	max-width: 40%;
 }
-.pie-chart__placeholder-title,
 .pie-chart__title {
 	margin-top: 15px;
 	font-size: $font-body;
@@ -101,29 +96,4 @@
 	.legend-item:not(:first-child) {
 		margin-top: 20px;
 	}
-}
-
-.pie-chart__placeholder-legend {
-	display: flex;
-	flex-direction: column;
-	align-items: flex-start;
-
-	.legend-item__placeholder:not(:first-child) {
-		margin-top: 20px;
-	}
-}
-
-.pie-chart__placeholder-legend-drawing {
-	height: 12px;
-	width: 12px;
-	margin-right: 7px;
-}
-
-.pie-chart__placeholder-title {
-	@include placeholder();
-}
-
-.pie-chart__placeholder-drawing-element {
-	@include placeholder();
-	fill: var(--color-neutral-0);
 }
