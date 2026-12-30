@@ -88,7 +88,6 @@ export default defineConfig( [
 - [`jsx-gridicon-size`](docs/rules/jsx-gridicon-size.md): Enforce recommended Gridicon size attributes
 - [`no-import-lodash`](docs/rules/no-import-lodash.md): Disallow importing lodash
 - [`no-fake-window-location`](docs/rules/no-fake-window-location.md): Disallow replacing `window.location` or writing its URL in tests
-- [`no-token-fallback-values`](docs/rules/no-token-fallback-values.md): Disallow fallback values for `--wpds-*` design tokens
 - [`post-message-no-wildcard-targets`](docs/rules/post-message-no-wildcard-targets.md): Disallow using the wildcard '\*' in `postMessage`
 - [`redux-no-bound-selectors`](docs/rules/redux-no-bound-selectors.md): Disallow creation of selectors bound to Redux state
 

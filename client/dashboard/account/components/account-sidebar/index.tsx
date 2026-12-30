@@ -28,6 +28,7 @@ export default function MeSidebar() {
 					</div>
 					<Stack
 						direction="column"
+						// eslint-disable-next-line @wordpress/no-ds-tokens -- TODO: Move to the stylesheet.
 						style={ { minWidth: 0, color: 'var( --wpds-color-foreground-content-neutral )' } }
 					>
 						<Text variant="heading-md" truncate>

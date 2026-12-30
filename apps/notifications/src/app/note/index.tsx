@@ -129,6 +129,7 @@ const Note = ( { isDismissible, noteId, setSelectedNoteId, noteNavigation }: Not
 			>
 				<HStack>
 					<HStack justify="flex-start">
+						{ /* eslint-disable-next-line @wordpress/no-ds-tokens -- TODO: Move to the stylesheet. */ }
 						<Heading level={ 3 } size={ 15 } weight="var(--wpds-typography-font-weight-emphasis)">
 							{ isLargeScreen ? (
 								title

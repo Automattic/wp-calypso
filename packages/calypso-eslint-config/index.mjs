@@ -230,9 +230,7 @@ function build( rootDir ) {
 
 				'no-restricted-imports': restrictedImports,
 				'wpcalypso/no-import-lodash': 'error',
-				'wpcalypso/no-token-fallback-values': 'error',
-				// Use semantic variables such as `var( --color-text )` instead. The apps built with the
-				// WordPress Design System, such as the Dashboard, turn this off in their own configs.
+				// Tokens belong in stylesheets, where Stylelint also rejects hand-written fallbacks.
 				'@wordpress/no-ds-tokens': 'error',
 				'@wordpress/no-setting-ds-tokens': 'error',
 				'@wordpress/no-unknown-ds-tokens': 'error',
@@ -546,7 +544,6 @@ function build( rootDir ) {
 				'wpcalypso/jsx-classname-namespace': 'off',
 				// Example snippets may show lodash for illustration.
 				'wpcalypso/no-import-lodash': 'off',
-				'wpcalypso/no-token-fallback-values': 'off',
 				'@wordpress/no-ds-tokens': 'off',
 				'@wordpress/no-setting-ds-tokens': 'off',
 				'@wordpress/no-unknown-ds-tokens': 'off',

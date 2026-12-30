@@ -50,8 +50,6 @@ export default defineConfig( [
 		rules: {
 			'wpcalypso/no-conditional-text-nodes-with-siblings': 'error',
 			'wpcalypso/no-return-text-nodes': 'error',
-			// The Dashboard is styled with the WordPress Design System.
-			'@wordpress/no-ds-tokens': 'off',
 			'no-restricted-imports': [
 				'error',
 				{

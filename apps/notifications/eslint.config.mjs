@@ -9,8 +9,6 @@ export default defineConfig( [
 			// This app imports `combineReducers` from redux directly, so the root
 			// `no-restricted-imports` rule (which forbids it) is turned off here.
 			'no-restricted-imports': 'off',
-			// This app is styled with the WordPress Design System.
-			'@wordpress/no-ds-tokens': 'off',
 		},
 	},
 ] );

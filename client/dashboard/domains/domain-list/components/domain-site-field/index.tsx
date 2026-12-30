@@ -35,6 +35,7 @@ export const DomainSiteField = ( { domain, value }: { domain: DomainSummary; val
 				params={ { siteSlug: domain?.site_slug } }
 				style={ {
 					textDecoration: 'none',
+					// eslint-disable-next-line @wordpress/no-ds-tokens -- TODO: Move to the stylesheet.
 					color: 'var( --wpds-color-foreground-content-neutral )',
 				} }
 			>

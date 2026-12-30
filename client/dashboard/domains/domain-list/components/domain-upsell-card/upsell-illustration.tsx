@@ -1,3 +1,4 @@
+/* eslint-disable @wordpress/no-ds-tokens -- TODO: Move to the stylesheet. */
 import { isRTL } from '@wordpress/i18n';
 import { SVG, Rect, Path, G, Circle, Stop } from '@wordpress/primitives';
 

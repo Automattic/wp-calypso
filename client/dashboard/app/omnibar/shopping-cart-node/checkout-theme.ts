@@ -1,3 +1,4 @@
+/* eslint-disable @wordpress/no-ds-tokens -- Checkout takes its colors from this theme object, not from a stylesheet. */
 import { checkoutTheme } from '@automattic/composite-checkout';
 import type { Theme } from '@automattic/composite-checkout';
 
