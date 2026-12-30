@@ -1,18 +1,5 @@
+import type { GapSize } from '@wordpress/theme';
 import type { ComponentProps, CSSProperties } from 'react';
-
-// Local fallbacks rather than importing `@wordpress/theme/design-tokens.css`: loaded lazily,
-// that stylesheet resets Calypso's `:root` token overrides.
-const GAP_FALLBACKS = {
-	xs: '4px',
-	sm: '8px',
-	md: '12px',
-	lg: '16px',
-	xl: '24px',
-	'2xl': '32px',
-	'3xl': '40px',
-};
-
-export type GapSize = keyof typeof GAP_FALLBACKS;
 
 interface GridProps extends ComponentProps< 'div' > {
 	columns?: number;
@@ -41,7 +28,7 @@ export default function Grid( {
 				gridTemplateColumns:
 					templateColumns ?? ( columns ? `repeat( ${ columns }, 1fr )` : undefined ),
 				gridTemplateRows: templateRows ?? ( rows ? `repeat( ${ rows }, 1fr )` : undefined ),
-				gap: gap && `var( --wpds-dimension-gap-${ gap }, ${ GAP_FALLBACKS[ gap ] } )`,
+				gap: gap && `var( --wpds-dimension-gap-${ gap } )`,
 				alignItems: align,
 				...style,
 			} }

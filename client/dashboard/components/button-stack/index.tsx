@@ -11,7 +11,7 @@ type ButtonStackProps = Omit<
 > & {
 	children: ReactNode;
 	alignment?: 'edge' | 'left' | 'right' | 'top' | 'center' | CSSProperties[ 'alignItems' ];
-	justify?: CSSProperties[ 'justifyContent' ];
+	justify?: StackProps[ 'justify' ];
 	direction?: CSSProperties[ 'flexDirection' ];
 	expanded?: boolean;
 	wrap?: boolean;

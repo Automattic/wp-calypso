@@ -4,7 +4,7 @@ import { DataViews as WPDataViews } from '@wordpress/dataviews';
 import { __ } from '@wordpress/i18n';
 import { store as noticesStore } from '@wordpress/notices';
 import { Stack } from '@wordpress/ui';
-import { useId, useState } from 'react';
+import { type ComponentProps, useId, useState } from 'react';
 import { Card, CardBody, CardFooter } from '../../../../components/card';
 import { DataViewsActionModal } from '../../../../components/dataviews-action-modal';
 import Grid from '../../../../components/grid';
@@ -12,7 +12,6 @@ import { Text } from '../../../../components/text';
 import { getDomainId } from '../../utils/get-domain-id';
 import { textOverflowStyles } from '../../utils/text-overflow-styles';
 import { PrimaryDomainBadge, useDomainNameNote } from '../domain-name-field';
-import type { GapSize } from '../../../../components/grid';
 import type { DomainSummary, Site } from '@automattic/api-core';
 import type {
 	Action,
@@ -32,7 +31,7 @@ import './style.scss';
 const GRID_TEMPLATE_COLUMNS =
 	'repeat( auto-fill, minmax( max( min( 280px, 100% ), calc( ( 100% - 64px ) / 3 ) ), 1fr ) )';
 
-const GAP_BY_DENSITY: Record< Density, GapSize > = {
+const GAP_BY_DENSITY: Record< Density, ComponentProps< typeof Grid >[ 'gap' ] > = {
 	compact: 'lg',
 	balanced: 'xl',
 	comfortable: '2xl',

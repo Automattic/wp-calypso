@@ -7,13 +7,13 @@ import { wordpress } from '@wordpress/icons';
 import { Stack } from '@wordpress/ui';
 import { addQueryArgs } from '@wordpress/url';
 import clsx from 'clsx';
-import { useRef } from 'react';
+import { type ComponentProps, useRef } from 'react';
 import { useAnalytics } from '../../../../app/analytics';
 import { useAppContext } from '../../../../app/context';
 import { PerformanceTrackerStop } from '../../../../app/performance-tracking';
 import Divider from '../../../../components/divider';
 import FlashMessage from '../../../../components/flash-message';
-import Grid, { type GapSize } from '../../../../components/grid';
+import Grid from '../../../../components/grid';
 import { GuidedTourContextProvider, GuidedTourStep } from '../../../../components/guided-tour';
 import OverviewCard from '../../../../components/overview-card';
 import { PageHeader } from '../../../../components/page-header';
@@ -119,7 +119,7 @@ function SiteOverviewPrimaryCards( {
 	planOffer,
 }: {
 	site: Site;
-	gap: GapSize;
+	gap: ComponentProps< typeof Grid >[ 'gap' ];
 	planOffer: SiteOverviewUpsell< 'planOffer' >;
 } ) {
 	const renderPlanCard = () => {
@@ -173,7 +173,7 @@ function SiteOverviewSecondaryCards( {
 	isSmallViewport,
 }: {
 	site: Site;
-	gap: GapSize;
+	gap: ComponentProps< typeof Stack >[ 'gap' ];
 	isLargeViewport: boolean;
 	isSmallViewport: boolean;
 } ) {
