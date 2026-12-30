@@ -102,7 +102,7 @@ function PreviewSiteWindow( {
 					tabIndex={ -1 }
 					onClick={ onView }
 				>
-					<span className="preview-site-overview__window-label components-button is-secondary is-next-40px-default-size">
+					<span className="preview-site-overview__window-label components-button is-next-40px-default-size">
 						{ __( 'View site' ) }
 					</span>
 				</a>

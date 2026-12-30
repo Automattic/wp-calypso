@@ -96,9 +96,11 @@
 	}
 }
 
-.preview-site-overview__window-label.components-button.is-secondary {
-	--wp-components-color-accent: #{$white};
-	--wp-components-color-accent-darker-20: #{$white};
+.preview-site-overview__window-label.components-button {
+	border-color: $white;
+	color: $white;
+	// The link around it takes the hover, so the button's own hover colors stay out.
+	pointer-events: none;
 }
 
 // Domain and AI: the picture moves under the words when the card is too narrow for both.
