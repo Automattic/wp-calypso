@@ -23,6 +23,7 @@
 			{ "ignoreSelectors": [ "acronym", "applet", "big", "font", "strike", "tt" ] }
 		],
 		"value-keyword-case": null,
+		"scss/declaration-property-value-no-unknown": true,
 		"scss/operator-no-unspaced": null,
 		"scss/selector-no-redundant-nesting-selector": null,
 		"scss/load-partial-extension": null,

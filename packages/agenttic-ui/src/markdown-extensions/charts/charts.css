@@ -179,9 +179,9 @@
 	}
 
 	.chart-block .visx-legend-shape circle {
-		r: 6;
-		cx: 6;
-		cy: 6;
+		r: 6px;
+		cx: 6px;
+		cy: 6px;
 	}
 
 	.chart-block .visx-legend > div {
