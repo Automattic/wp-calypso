@@ -17,6 +17,7 @@ import { __ } from '@wordpress/i18n';
  * Internal dependencies
  */
 import { revealSidebarField } from '../utils/reveal-sidebar-field';
+import { useIsEditingPage } from '../utils/review-post-context';
 import { notifySuggestionActionComplete } from '../utils/suggestion-events';
 import BaseSuggestionPicker from './base-suggestion-picker';
 import type { OnResponseAction } from '../utils/response-action';
@@ -42,6 +43,7 @@ export default function ExcerptPicker( {
 	onResponseAction,
 }: ExcerptPickerProps ) {
 	const { editPost } = useDispatch( 'core/editor' );
+	const isPage = useIsEditingPage();
 	const currentExcerpt = useSelect( ( select ) => {
 		return (
 			select( 'core/editor' ) as {
@@ -71,10 +73,17 @@ export default function ExcerptPicker( {
 
 	return (
 		<BaseSuggestionPicker
-			intro={ __(
-				'Choose an excerpt for your post — ask for a different length or tone if you’d like:',
-				'jetpack'
-			) }
+			intro={
+				isPage
+					? __(
+							'Choose an excerpt for your page — ask for a different length or tone if you’d like:',
+							__i18n_text_domain__
+						)
+					: __(
+							'Choose an excerpt for your post — ask for a different length or tone if you’d like:',
+							'jetpack'
+						)
+			}
 			options={ options }
 			onApply={ handleApply }
 			onComplete={ onComplete }

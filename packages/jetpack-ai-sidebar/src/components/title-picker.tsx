@@ -15,6 +15,7 @@ import { __ } from '@wordpress/i18n';
 /**
  * Internal dependencies
  */
+import { useIsEditingPage } from '../utils/review-post-context';
 import { notifySuggestionActionComplete } from '../utils/suggestion-events';
 import BaseSuggestionPicker from './base-suggestion-picker';
 import type { OnResponseAction } from '../utils/response-action';
@@ -36,6 +37,7 @@ interface TitlePickerProps {
 /** Renders title suggestions and applies the selected title to the post. */
 export default function TitlePicker( { titles, onComplete, onResponseAction }: TitlePickerProps ) {
 	const { editPost } = useDispatch( 'core/editor' );
+	const isPage = useIsEditingPage();
 	const currentTitle = useSelect(
 		( select ) =>
 			(
@@ -64,7 +66,11 @@ export default function TitlePicker( { titles, onComplete, onResponseAction }: T
 
 	return (
 		<BaseSuggestionPicker
-			intro={ __( 'Choose a title for your post:', __i18n_text_domain__ ) }
+			intro={
+				isPage
+					? __( 'Choose a title for your page:', __i18n_text_domain__ )
+					: __( 'Choose a title for your post:', __i18n_text_domain__ )
+			}
 			options={ options }
 			onApply={ handleApply }
 			onComplete={ onComplete }

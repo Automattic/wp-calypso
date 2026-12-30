@@ -272,6 +272,45 @@ const PROOFREAD_OPTION = {
 	),
 };
 
+const PAGE_PROMPTS: Record< string, string > = {
+	[ OPTIMIZE_TITLE_SUGGESTION.id ]: __( 'Optimize the title of this page', __i18n_text_domain__ ),
+	[ GENERATE_EXCERPT_SUGGESTION.id ]: __(
+		'Generate an excerpt for this page',
+		__i18n_text_domain__
+	),
+	'seo-title': __( 'Generate an SEO title (meta title) for this page', __i18n_text_domain__ ),
+	'seo-description': __( 'Generate an SEO meta description for this page', __i18n_text_domain__ ),
+	'image-alt-text': __(
+		'Generate descriptive alt text for the images on this page',
+		__i18n_text_domain__
+	),
+	[ AI_EDITORIAL_REVIEW_OPTION.id ]: __(
+		'Run an AI Editorial Review for this page. Check the content, reviewer notes, and site guidelines, then surface conflicts, implications, guideline issues, and suggested edits.',
+		__i18n_text_domain__
+	),
+	[ POST_FEEDBACK_OPTION.id ]: __(
+		'Generate feedback for this saved page. Review the saved title and saved block content for content structure, reader clarity, completeness, media/caption/link issues, and obvious publishability concerns. Return practical feedback with one-click suggestions when safe.',
+		__i18n_text_domain__
+	),
+	[ PROOFREAD_OPTION.id ]: __(
+		'Proofread this saved page for spelling, grammar, and punctuation. Review the saved title and saved block content, and return practical fixes with one-click suggestions when safe.',
+		__i18n_text_domain__
+	),
+};
+
+function withPagePrompts<
+	T extends { id: string; prompt: string; options?: { id: string; value: string }[] },
+>( suggestion: T ): T {
+	return {
+		...suggestion,
+		prompt: PAGE_PROMPTS[ suggestion.id ] ?? suggestion.prompt,
+		options: suggestion.options?.map( ( option ) => ( {
+			...option,
+			value: PAGE_PROMPTS[ option.id ] ?? option.value,
+		} ) ),
+	};
+}
+
 /**
  * Both abilities read the saved post, so the edited page content would mislead
  * them. Matched by prompt rather than id: a dropdown submits its parent's id.
@@ -279,6 +318,8 @@ const PROOFREAD_OPTION = {
 const SAVED_POST_PROMPTS: Set< string > = new Set( [
 	POST_FEEDBACK_OPTION.value,
 	PROOFREAD_OPTION.value,
+	PAGE_PROMPTS[ POST_FEEDBACK_OPTION.id ],
+	PAGE_PROMPTS[ PROOFREAD_OPTION.id ],
 ] );
 
 const LIMITED_BLOCK_SUGGESTION_PRIORITY = [
@@ -496,7 +537,7 @@ function getPostLevelSuggestions(
 		return [];
 	}
 
-	const suggestions = [
+	const postSuggestions = [
 		...( isFeaturedImageSuggestionAvailable( currentPostType )
 			? [ GENERATE_FEATURED_IMAGE_SUGGESTION ]
 			: [] ),
@@ -508,6 +549,8 @@ function getPostLevelSuggestions(
 		// Surface the SEO Enhancer dropdown last.
 		...( isSeoSuggestionsEnabled() ? [ SEO_ENHANCER_SUGGESTION ] : [] ),
 	];
+	const suggestions =
+		currentPostType === 'page' ? postSuggestions.map( withPagePrompts ) : postSuggestions;
 
 	if ( ! isPostContentEmpty() ) {
 		return suggestions;

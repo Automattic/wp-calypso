@@ -14,6 +14,7 @@ import { __ } from '@wordpress/i18n';
 /**
  * Internal dependencies
  */
+import { useIsEditingPage } from '../utils/review-post-context';
 import FeedbackList, {
 	type EditorPostId,
 	type FeedbackListItem,
@@ -41,6 +42,8 @@ export default function PostFeedback( {
 	toolCallId,
 	onResponseAction,
 }: PostFeedbackProps ) {
+	const isPage = useIsEditingPage();
+
 	return (
 		<FeedbackList
 			componentType="post-feedback"
@@ -52,10 +55,17 @@ export default function PostFeedback( {
 			toolCallId={ toolCallId }
 			onResponseAction={ onResponseAction }
 			sectionFallbackTitle={ __( 'Suggested edits', __i18n_text_domain__ ) }
-			staleWarning={ __(
-				'Feedback context changed. Generate feedback again for this post.',
-				__i18n_text_domain__
-			) }
+			staleWarning={
+				isPage
+					? __(
+							'Feedback context changed. Generate feedback again for this page.',
+							__i18n_text_domain__
+						)
+					: __(
+							'Feedback context changed. Generate feedback again for this post.',
+							__i18n_text_domain__
+						)
+			}
 			failureMessage={ __(
 				'Could not apply this rewrite. Check the text and try again.',
 				__i18n_text_domain__

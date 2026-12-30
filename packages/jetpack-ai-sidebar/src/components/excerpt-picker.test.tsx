@@ -9,6 +9,7 @@ import ExcerptPicker from './excerpt-picker';
 const mockEditPost = vi.fn();
 const mockRevealSidebarField = vi.fn().mockResolvedValue( true );
 let mockCurrentExcerpt: string | undefined;
+let mockPostType = 'post';
 
 vi.mock( '../utils/reveal-sidebar-field', () => ( {
 	revealSidebarField: ( ...args: unknown[] ) => mockRevealSidebarField( ...args ),
@@ -25,6 +26,7 @@ vi.mock( '@wordpress/data', () => ( {
 		mapSelect( ( store: string ) => {
 			if ( store === 'core/editor' ) {
 				return {
+					getCurrentPostType: () => mockPostType,
 					getEditedPostAttribute: ( attr: string ) =>
 						attr === 'excerpt' ? mockCurrentExcerpt : undefined,
 				};
@@ -35,6 +37,7 @@ vi.mock( '@wordpress/data', () => ( {
 
 describe( 'ExcerptPicker', () => {
 	beforeEach( () => {
+		mockPostType = 'post';
 		mockEditPost.mockClear();
 		mockRevealSidebarField.mockClear();
 		mockCurrentExcerpt = undefined;
@@ -50,6 +53,16 @@ describe( 'ExcerptPicker', () => {
 			explanation: 'b',
 		},
 	];
+
+	it.each( [ 'post', 'page' ] )( 'names the edited %s in its intro', ( postType ) => {
+		mockPostType = postType;
+		render( <ExcerptPicker excerpts={ excerpts } /> );
+		expect(
+			screen.getByText(
+				`Choose an excerpt for your ${ postType } — ask for a different length or tone if you’d like:`
+			)
+		).toBeInTheDocument();
+	} );
 
 	it( 'renders every suggested excerpt', () => {
 		render( <ExcerptPicker excerpts={ excerpts } /> );

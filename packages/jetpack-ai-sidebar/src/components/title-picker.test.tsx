@@ -8,6 +8,7 @@ import TitlePicker from './title-picker';
 
 const mockEditPost = vi.fn();
 let mockCurrentTitle: string | undefined;
+let mockPostType = 'post';
 
 vi.mock( '@wordpress/data', () => ( {
 	useDispatch: ( store: string ) => {
@@ -20,6 +21,7 @@ vi.mock( '@wordpress/data', () => ( {
 		mapSelect( ( store: string ) => {
 			if ( store === 'core/editor' ) {
 				return {
+					getCurrentPostType: () => mockPostType,
 					getEditedPostAttribute: ( attr: string ) =>
 						attr === 'title' ? mockCurrentTitle : undefined,
 				};
@@ -30,6 +32,7 @@ vi.mock( '@wordpress/data', () => ( {
 
 describe( 'TitlePicker', () => {
 	beforeEach( () => {
+		mockPostType = 'post';
 		mockEditPost.mockClear();
 		mockCurrentTitle = undefined;
 	} );
@@ -38,6 +41,12 @@ describe( 'TitlePicker', () => {
 		{ title: 'A Great Post Title', explanation: 'a' },
 		{ title: 'Another Strong Title', explanation: 'b' },
 	];
+
+	it.each( [ 'post', 'page' ] )( 'names the edited %s in its intro', ( postType ) => {
+		mockPostType = postType;
+		render( <TitlePicker titles={ titles } /> );
+		expect( screen.getByText( `Choose a title for your ${ postType }:` ) ).toBeInTheDocument();
+	} );
 
 	it( 'renders every suggested title', () => {
 		render( <TitlePicker titles={ titles } /> );
