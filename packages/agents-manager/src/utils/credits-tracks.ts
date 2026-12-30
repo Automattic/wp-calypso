@@ -21,6 +21,12 @@ export type CreditsTracksEventName =
 	| 'calypso_agents_manager_credits_cta_clicked'
 	| 'calypso_agents_manager_credits_show_clicked';
 
+/**
+ * Where a purchase click came from: the notice above the composer, the credits popover, the
+ * `/credits` reply's card, or the card of a reply refused for no credits.
+ */
+export type CreditsClickPlacement = 'notice' | 'popover' | 'credits_card' | 'refusal';
+
 /** By the same rules as the meter and the notices. */
 export function getCreditsState( status: CreditsStatus ): CreditsState {
 	if ( isCreditsExhausted( status ) ) {

@@ -34,6 +34,7 @@ import {
 } from '../utils/credits-added';
 import {
 	CREDITS_EXHAUSTED_REFUSAL,
+	type CreditsClickPlacement,
 	type CreditsState,
 	type CreditsTracksEventName,
 	getCreditsState,
@@ -778,7 +779,7 @@ export function useCredits( {
 
 	// Every click counts; the link opens in a new tab without waiting for the event.
 	const recordPurchaseClick = useCallback(
-		( placement: 'refusal' | 'none' = 'none', shown?: LiveCredits ) =>
+		( placement: CreditsClickPlacement, shown?: LiveCredits ) =>
 			recordCreditsEvent(
 				'calypso_agents_manager_credits_cta_clicked',
 				{ cta_type: ctaType, ref: CREDITS_UPGRADE_SOURCE, placement, cta_position: 'primary' },
@@ -787,14 +788,14 @@ export function useCredits( {
 		[ ctaType, recordCreditsEvent ]
 	);
 
-	// One action for the notice and the popover.
+	// The notice's action. Each other surface takes it with its own `placement` on the click.
 	const purchaseAction = useMemo( () => {
 		const action = getCreditsPurchaseAction( { purchaseUrl, purchaseKind } );
-		return action && { ...action, onClick: () => recordPurchaseClick() };
+		return action && { ...action, onClick: () => recordPurchaseClick( 'notice' ) };
 	}, [ purchaseUrl, purchaseKind, recordPurchaseClick ] );
 
 	const recordTopUpClick = useCallback(
-		( shown?: LiveCredits, placement: 'refusal' | 'none' = 'none' ) =>
+		( placement: CreditsClickPlacement, shown?: LiveCredits ) =>
 			recordCreditsEvent(
 				'calypso_agents_manager_credits_cta_clicked',
 				{
@@ -810,7 +811,7 @@ export function useCredits( {
 
 	const addCreditsAction = useMemo< CreditsAnswerAction | undefined >( () => {
 		const action = getCreditsPurchaseAction( { purchaseUrl: topUpUrl, purchaseKind: 'top_up' } );
-		return action && { ...action, kind: 'top_up', onClick: () => recordTopUpClick() };
+		return action && { ...action, kind: 'top_up', onClick: () => recordTopUpClick( 'notice' ) };
 	}, [ topUpUrl, recordTopUpClick ] );
 
 	const trailingActions = useMemo< TrailingActions | undefined >( () => {
@@ -824,8 +825,18 @@ export function useCredits( {
 				isOpen={ isPopoverOpen }
 				onToggle={ toggleMeter }
 				onAction={ siteId ? undefined : handleAction }
-				action={ purchaseAction }
-				secondaryAction={ addCreditsAction }
+				action={
+					purchaseAction && {
+						...purchaseAction,
+						onClick: () => recordPurchaseClick( 'popover' ),
+					}
+				}
+				secondaryAction={
+					addCreditsAction && {
+						...addCreditsAction,
+						onClick: () => recordTopUpClick( 'popover' ),
+					}
+				}
 				purchaseHint={ purchaseHint }
 				onShowCredits={ canShowCredits ? showCredits : undefined }
 			/>
@@ -839,6 +850,8 @@ export function useCredits( {
 		purchaseAction,
 		addCreditsAction,
 		purchaseHint,
+		recordPurchaseClick,
+		recordTopUpClick,
 		canShowCredits,
 		showCredits,
 	] );
@@ -1002,7 +1015,7 @@ export function useCredits( {
 			hasTurnOutput,
 			addCreditsAction && {
 				...addCreditsAction,
-				onClick: () => recordTopUpClick( shown, 'refusal' ),
+				onClick: () => recordTopUpClick( 'refusal', shown ),
 			},
 			askToUpgrade === 'production-site' ? purchaseHint : undefined
 		);
@@ -1133,12 +1146,15 @@ export function useCredits( {
 			actions.push( {
 				...purchaseAction,
 				kind: purchaseKind,
-				onClick: () => recordPurchaseClick( 'none', shown ),
+				onClick: () => recordPurchaseClick( 'credits_card', shown ),
 			} );
 		}
 
 		if ( addCreditsAction ) {
-			actions.push( { ...addCreditsAction, onClick: () => recordTopUpClick( shown ) } );
+			actions.push( {
+				...addCreditsAction,
+				onClick: () => recordTopUpClick( 'credits_card', shown ),
+			} );
 		}
 
 		return {

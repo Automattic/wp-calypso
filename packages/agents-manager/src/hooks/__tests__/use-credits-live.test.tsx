@@ -208,7 +208,10 @@ it.each( [ 'personal', 'premium' ] as const )(
 			rel: 'noopener noreferrer',
 			onClick: expect.any( Function ),
 		} );
-		expect( props( result.current ).action ).toEqual( result.current.notice?.action );
+		expect( props( result.current ).action ).toEqual( {
+			...result.current.notice?.action,
+			onClick: expect.any( Function ),
+		} );
 		act( () => expect( result.current.beforeSubmit() ).toBe( false ) );
 	}
 );
@@ -228,7 +231,10 @@ it.each( [ 'business', 'commerce' ] as const )(
 			rel: 'noopener noreferrer',
 			onClick: expect.any( Function ),
 		} );
-		expect( props( result.current ).action ).toEqual( result.current.notice?.action );
+		expect( props( result.current ).action ).toEqual( {
+			...result.current.notice?.action,
+			onClick: expect.any( Function ),
+		} );
 		act( () => expect( result.current.beforeSubmit() ).toBe( false ) );
 	}
 );
@@ -2746,7 +2752,7 @@ describe( 'credits Tracks events', () => {
 		const upgrade = {
 			cta_type: 'upgrade',
 			ref: 'wp_ai_credits',
-			placement: 'none',
+			placement: 'notice',
 			cta_position: 'primary',
 		};
 
@@ -2788,7 +2794,7 @@ describe( 'credits Tracks events', () => {
 						plan_tier: 'commerce',
 						cta_type: 'top_up',
 						ref: 'wp_ai_credits',
-						placement: 'none',
+						placement: 'notice',
 						cta_position: 'primary',
 					},
 				],
@@ -2805,7 +2811,7 @@ describe( 'credits Tracks events', () => {
 					clicked,
 					expect.objectContaining( {
 						cta_type: 'top_up',
-						placement: 'none',
+						placement: 'notice',
 						cta_position: 'secondary',
 					} ),
 				],
@@ -2816,7 +2822,7 @@ describe( 'credits Tracks events', () => {
 			[ 'Upgrade', 'premium', 'upgrade' ],
 			[ 'Add credits', 'business', 'top_up' ],
 		] as const )(
-			'records a click on the popover’s %s link, as ok on a healthy balance',
+			'records a click on the popover’s %s link with its placement, as ok on a healthy balance',
 			async ( label, plan_tier, ctaType ) => {
 				fetchMock.mockResolvedValueOnce( response( { ...healthy(), plan_tier } ) );
 				const { result } = renderCredits( freshScope() );
@@ -2834,13 +2840,30 @@ describe( 'credits Tracks events', () => {
 							plan_tier,
 							cta_type: ctaType,
 							ref: 'wp_ai_credits',
-							placement: 'none',
+							placement: 'popover',
 							cta_position: 'primary',
 						},
 					],
 				] );
 			}
 		);
+
+		it( 'records the popover’s Add credits after Upgrade with its placement', async () => {
+			fetchMock.mockResolvedValueOnce( response( low() ) );
+			const { result } = renderCredits( freshScope() );
+			await flush();
+			act( () => props( result.current ).secondaryAction?.onClick?.() );
+			expect( clicks() ).toEqual( [
+				[
+					clicked,
+					expect.objectContaining( {
+						cta_type: 'top_up',
+						placement: 'popover',
+						cta_position: 'secondary',
+					} ),
+				],
+			] );
+		} );
 
 		describe( 'after a refusal', () => {
 			const zeroClick = {
@@ -2939,13 +2962,13 @@ describe( 'credits Tracks events', () => {
 				} );
 			} );
 
-			it( 'records clicks on the notice’s and popover’s links with placement none', async () => {
+			it( 'records clicks on the notice’s and popover’s links with their own placements', async () => {
 				const result = await refused();
 				act( () => result.current.notice?.action?.onClick?.() );
 				act( () => props( result.current ).action?.onClick?.() );
 				expect( clicks() ).toEqual( [
-					[ clicked, { ...zeroClick, placement: 'none' } ],
-					[ clicked, { ...zeroClick, placement: 'none' } ],
+					[ clicked, { ...zeroClick, placement: 'notice' } ],
+					[ clicked, { ...zeroClick, placement: 'popover' } ],
 				] );
 			} );
 		} );
@@ -3567,12 +3590,16 @@ describe( 'credits answer', () => {
 			expect( recordAgentsManagerTracksEvent ).toHaveBeenNthCalledWith(
 				1,
 				'calypso_agents_manager_credits_cta_clicked',
-				expect.objectContaining( { cta_type: 'upgrade', placement: 'none' } )
+				expect.objectContaining( { cta_type: 'upgrade', placement: 'credits_card' } )
 			);
 			expect( recordAgentsManagerTracksEvent ).toHaveBeenNthCalledWith(
 				2,
 				'calypso_agents_manager_credits_cta_clicked',
-				expect.objectContaining( { cta_type: 'top_up', ref: 'wp_ai_credits', placement: 'none' } )
+				expect.objectContaining( {
+					cta_type: 'top_up',
+					ref: 'wp_ai_credits',
+					placement: 'credits_card',
+				} )
 			);
 		}
 	);
@@ -3765,12 +3792,12 @@ describe( 'credits answer', () => {
 			expect( recordAgentsManagerTracksEvent ).toHaveBeenNthCalledWith(
 				1,
 				'calypso_agents_manager_credits_cta_clicked',
-				expect.objectContaining( { cta_type: 'upgrade', placement: 'none' } )
+				expect.objectContaining( { cta_type: 'upgrade', placement: 'credits_card' } )
 			);
 			expect( recordAgentsManagerTracksEvent ).toHaveBeenNthCalledWith(
 				2,
 				'calypso_agents_manager_credits_cta_clicked',
-				expect.objectContaining( { cta_type: 'top_up', placement: 'none' } )
+				expect.objectContaining( { cta_type: 'top_up', placement: 'credits_card' } )
 			);
 		} );
 	} );
