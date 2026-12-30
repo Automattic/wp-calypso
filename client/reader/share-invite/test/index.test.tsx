@@ -62,7 +62,9 @@ it( 'focuses the heading, subscribes with attribution, and confirms only a succe
 		.reply( 200, { subscribed: true } );
 	mountEligible();
 	expect( await screen.findByRole( 'dialog' ) ).toBeVisible();
-	expect( screen.getByRole( 'heading', { name: 'June Ellis shared this post' } ) ).toHaveFocus();
+	await waitFor( () =>
+		expect( screen.getByRole( 'heading', { name: 'June Ellis shared this post' } ) ).toHaveFocus()
+	);
 	await user.click( screen.getByRole( 'button', { name: 'Subscribe to June’s Notebook' } ) );
 	expect( await screen.findByRole( 'status' ) ).toHaveTextContent(
 		'You’re now subscribed to June’s Notebook'
