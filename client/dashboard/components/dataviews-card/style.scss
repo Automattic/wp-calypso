@@ -1,0 +1,19 @@
+// Temporary: DataViews hides a table's inline row actions until hover and has no option to keep them
+// visible or to set their button variant. Remove once it does.
+.dataviews-card--has-visible-actions
+	:is( .dataviews-view-table tr .dataviews-item-actions, .dataviews-view-list__item-actions )
+	.components-button:not( .dataviews-all-actions-button, .has-icon ) {
+	opacity: 1;
+	font-weight: var( --wpds-typography-font-weight-default );
+	text-decoration: underline;
+	text-underline-offset: 0.2em;
+	text-decoration-thickness: from-font;
+
+	&:not( :disabled, [aria-disabled='true'] ) {
+		color: var( --wpds-color-foreground-interactive-brand );
+	}
+
+	&:focus:not( :active ) {
+		text-decoration: none;
+	}
+}

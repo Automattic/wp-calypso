@@ -111,7 +111,7 @@ export default function DomainsScreen() {
 						<EmptyDomainsStateUpsell />
 					</DataViewsEmptyStateLayout>
 				) : (
-					<DataViewsCard className={ DOMAINS_TABLE_CLASS_NAME }>
+					<DataViewsCard className={ DOMAINS_TABLE_CLASS_NAME } hasVisibleActions>
 						<DataViews< DomainSummary >
 							data={ filteredData || [] }
 							fields={ fields }

@@ -53,7 +53,9 @@ describe( '<SecuritySessionsScreen>', () => {
 
 		renderRoute( '/me/security/sessions' );
 		expect( await screen.findByText( 'macOS' ) ).toBeVisible();
-		expect( screen.getByText( 'Chrome 145 · Current session' ) ).toBeVisible();
+		expect( screen.getByText( 'Chrome 145' ) ).toBeVisible();
+		expect( screen.getByText( 'California' ) ).toBeVisible();
+		expect( screen.getByText( 'Current session' ) ).toBeVisible();
 		expect( screen.getByText( 'Unknown device' ) ).toBeVisible();
 		expect( screen.getByText( 'Location unavailable' ) ).toBeVisible();
 		expect( screen.getByText( 'Sign-in time unavailable' ) ).toBeVisible();
