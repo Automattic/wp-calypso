@@ -1,0 +1,33 @@
+// Covers the dialog, border included, and sits behind its content.
+.site-launch-foil-edge {
+	position: absolute;
+	inset: calc( -1 * var( --wpds-border-width-xs ) );
+	z-index: -1;
+	border-radius: var( --wpds-border-radius-lg );
+	pointer-events: none;
+
+	@media ( forced-colors: active ) {
+		display: none;
+	}
+}
+
+.site-launch-foil-edge__foil,
+.site-launch-foil-edge__glow {
+	position: absolute;
+	max-width: none;
+}
+
+// Matches `FOIL_OUTSET`.
+.site-launch-foil-edge__foil {
+	inset: -6px;
+	inline-size: calc( 100% + 12px );
+	block-size: calc( 100% + 12px );
+}
+
+// Matches `GLOW_OUTSET`.
+.site-launch-foil-edge__glow {
+	inset: -60px;
+	inline-size: calc( 100% + 120px );
+	block-size: calc( 100% + 120px );
+	filter: blur( 10px ) saturate( 1.3 );
+}
