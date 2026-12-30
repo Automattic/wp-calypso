@@ -5,7 +5,11 @@ declare module '@wordpress/format-library/build-module/default-formats' {
 
 	export default formats;
 }
-declare const VERBUM_CACHE_BUSTER: string;
+declare module '*.css?inline' {
+	const css: string;
+
+	export default css;
+}
 
 declare module '@wordpress/block-library/build-module/*' {
 	import { Block } from '@wordpress/blocks';

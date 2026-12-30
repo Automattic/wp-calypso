@@ -12,6 +12,8 @@ const MiniCSSWithRTLPlugin = require( './mini-css-with-rtl' );
  */
 module.exports.loader = ( { includePaths, postCssOptions } ) => ( {
 	test: /\.(sc|sa|c)ss$/,
+	// Left to a rule of the app's own, which returns the CSS as a string, as in Vite.
+	resourceQuery: { not: [ /^\?inline$/ ] },
 	use: [
 		MiniCssExtractPlugin.loader,
 		{

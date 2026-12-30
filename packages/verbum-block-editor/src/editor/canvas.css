@@ -1,27 +1,27 @@
 /**
  * Editor styles.
  *
- * The editor links this stylesheet into its canvas iframe, which gets no other styles.
+ * The editor passes this to its canvas iframe as a string, with `?inline`; the iframe gets no other styles.
  */
 
 /* Import the default block editor styles. */
-@import "@wordpress/components/build-style/style.css";
-@import "@wordpress/block-editor/build-style/content.css";
-@import "@wordpress/block-library/build-style/common.css";
-@import "@wordpress/block-library/build-style/paragraph/style.css";
-@import "@wordpress/block-library/build-style/paragraph/editor.css";
-@import "@wordpress/block-library/build-style/list/style.css";
-@import "@wordpress/block-library/build-style/quote/style.css";
-@import "@wordpress/block-library/build-style/quote/theme.css";
-@import "@wordpress/block-library/build-style/image/style.css";
-@import "@wordpress/block-library/build-style/image/editor.css";
-@import "@wordpress/block-library/build-style/image/theme.css";
-@import "@wordpress/block-library/build-style/embed/style.css";
-@import "@wordpress/block-library/build-style/embed/editor.css";
-@import "@wordpress/block-library/build-style/embed/theme.css";
+@import '@wordpress/components/build-style/style.css';
+@import '@wordpress/block-editor/build-style/content.css';
+@import '@wordpress/block-library/build-style/common.css';
+@import '@wordpress/block-library/build-style/paragraph/style.css';
+@import '@wordpress/block-library/build-style/paragraph/editor.css';
+@import '@wordpress/block-library/build-style/list/style.css';
+@import '@wordpress/block-library/build-style/quote/style.css';
+@import '@wordpress/block-library/build-style/quote/theme.css';
+@import '@wordpress/block-library/build-style/image/style.css';
+@import '@wordpress/block-library/build-style/image/editor.css';
+@import '@wordpress/block-library/build-style/image/theme.css';
+@import '@wordpress/block-library/build-style/embed/style.css';
+@import '@wordpress/block-library/build-style/embed/editor.css';
+@import '@wordpress/block-library/build-style/embed/theme.css';
 
 /* From block-library's combined editor.css: embed previews' iframes have no frameborder. */
-:where(.editor-styles-wrapper) iframe:not([frameborder]) {
+:where( .editor-styles-wrapper ) iframe:not( [frameborder] ) {
 	border: 0;
 }
 
@@ -29,15 +29,8 @@ body {
 	overflow-y: hidden;
 	background-color: transparent;
 	font-family:
-		-apple-system,
-		BlinkMacSystemFont,
-		"Segoe UI",
-		Roboto,
-		Oxygen-Sans,
-		Ubuntu,
-		Cantarell,
-		"Helvetica Neue",
-		sans-serif;
+		-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen-Sans, Ubuntu, Cantarell,
+		'Helvetica Neue', sans-serif;
 }
 
 /* This is needed for useResizeObserver to work. */
@@ -58,6 +51,6 @@ body {
 }
 
 /* Prevent embed interaction when selecting the block. */
-.wp-block:not(.is-selected) .wp-block-embed__wrapper iframe {
+.wp-block:not( .is-selected ) .wp-block-embed__wrapper iframe {
 	pointer-events: none;
 }

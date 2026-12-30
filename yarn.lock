@@ -2827,6 +2827,7 @@ __metadata:
     "@wordpress/rich-text": "catalog:"
     "@wordpress/url": "catalog:"
     clsx: "npm:^2.1.1"
+    css-loader: "npm:^7.1.5"
     eslint: "npm:^10.17.0"
     jsdom: "npm:^31.3.0"
     postcss: "npm:^8.5.35"

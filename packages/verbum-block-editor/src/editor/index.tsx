@@ -13,15 +13,15 @@ import { useState, useCallback, useMemo } from '@wordpress/element';
 import { rawShortcut } from '@wordpress/keycodes';
 import clsx from 'clsx';
 import { safeParse } from '../utils';
+import canvasCss from './canvas.css?inline';
 import InitialBlockSelector from './components/InitialBlockSelector';
-import { CANVAS_STYLES_URL, editorSettings } from './editor-settings';
+import { editorSettings } from './editor-settings';
 import { EditorProps, StateWithUndoManager } from './editor-types';
 import type { FC, MouseEvent } from 'react';
 import './editor-style.scss';
 
 const EDITOR_MAIN_CLASS: string = 'editor__main';
-// Repeats the canvas stylesheet's transparent background, so the text stays readable if it fails to load.
-const DARK_MODE_CSS = 'body { background-color: transparent; color: #fff; }';
+const DARK_MODE_CSS = 'body { color: #fff; }';
 
 /**
  * Editor component
@@ -124,12 +124,7 @@ export const Editor: FC< EditorProps > = ( {
 							<BlockCanvas
 								styles={ [
 									{
-										// Imported here too, so the canvas styles come after, and win over, the theme
-										// styles Gutenberg copies into the iframe's head.
-										css:
-											`@import url("${ CANVAS_STYLES_URL }");` +
-											( isDarkMode ? DARK_MODE_CSS : '' ) +
-											customStyles,
+										css: canvasCss + ( isDarkMode ? DARK_MODE_CSS : '' ) + customStyles,
 									},
 								] }
 								// `null` before the first measurement; `auto` leaves the height unset as before

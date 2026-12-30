@@ -33,7 +33,7 @@ The Verbum Block Editor stubs out heavy dependencies that are pulled in transiti
 
 The webpack config uses `NormalModuleReplacementPlugin` to replace these modules with a consolidated stub file (`src/stubs/index.js`) that exports no-op functions and null components. Modules whose default export must be a component or a block-editor hook use their own stub files in `src/stubs`. Only stub modules that export nothing but components rendered in UI Verbum doesn't show; a stubbed hook or helper breaks every block that calls it.
 
-The editor canvas loads only the stylesheets of the blocks registered in `load-blocks.ts` (`src/editor/inline-iframe-style.scss`); add a block's CSS there when registering a new block.
+The editor canvas loads only the stylesheets of the blocks registered in `load-blocks.ts` (`src/editor/canvas.css`); add a block's CSS there when registering a new block.
 
 ### Adding New Stubs
 
