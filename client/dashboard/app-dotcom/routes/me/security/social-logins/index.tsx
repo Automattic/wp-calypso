@@ -6,9 +6,9 @@ import {
 import config from '@automattic/calypso-config';
 import { useMutation, useQuery } from '@tanstack/react-query';
 import { useRouter } from '@tanstack/react-router';
-import { Icon, __experimentalVStack as VStack } from '@wordpress/components';
+import { Icon } from '@wordpress/components';
 import { __, sprintf } from '@wordpress/i18n';
-import { Link } from '@wordpress/ui';
+import { Link, Stack } from '@wordpress/ui';
 import { useState } from 'react';
 import {
 	getChatGPTDescription,
@@ -145,11 +145,11 @@ const SocialLoginItem = ( {
 				title={ service }
 				description={
 					description || ( isConnected && connectedLink ) ? (
-						<VStack as="span" spacing={ 1 }>
+						<Stack direction="column" gap="xs" render={ <span /> }>
 							{ email && <span>{ email }</span> }
 							{ description && <span>{ description }</span> }
 							{ isConnected && connectedLink }
-						</VStack>
+						</Stack>
 					) : (
 						email
 					)

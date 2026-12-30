@@ -1,13 +1,10 @@
 import { siteBySlugQuery, useStaticSiteImport } from '@automattic/api-queries';
 import { useSuspenseQuery } from '@tanstack/react-query';
-import {
-	__experimentalHStack as HStack,
-	__experimentalVStack as VStack,
-	Button,
-} from '@wordpress/components';
+import { Button } from '@wordpress/components';
 import { useViewportMatch } from '@wordpress/compose';
 import { __ } from '@wordpress/i18n';
 import { wordpress } from '@wordpress/icons';
+import { Stack } from '@wordpress/ui';
 import { addQueryArgs } from '@wordpress/url';
 import clsx from 'clsx';
 import { useRef } from 'react';
@@ -86,11 +83,6 @@ import './style.scss';
 export type SiteOverviewSearch = StaticSiteImportSearch & MigrationCompletedSearch;
 
 const HEADER_UPGRADE_UPSELL_ID = 'site-overview-header-upgrade';
-
-const SPACING = {
-	DEFAULT: 6,
-	SMALL: 4,
-};
 
 function getGridLayout( {
 	count,
@@ -176,12 +168,12 @@ function SiteOverviewPrimaryCards( {
 
 function SiteOverviewSecondaryCards( {
 	site,
-	spacing,
+	gap,
 	isLargeViewport,
 	isSmallViewport,
 }: {
 	site: Site;
-	spacing: number;
+	gap: GapSize;
 	isLargeViewport: boolean;
 	isSmallViewport: boolean;
 } ) {
@@ -189,26 +181,27 @@ function SiteOverviewSecondaryCards( {
 
 	return (
 		<>
-			<HStack
+			<Stack
 				className={ clsx( 'site-overview-cards', 'site-overview-cards--secondary', {
 					'is-large': isLargeViewport,
 				} ) }
-				spacing={ spacing }
-				alignment="flex-start"
+				gap={ gap }
+				align="flex-start"
+				justify="center"
 			>
 				{ ! site.__inaccessible_jetpack_error && (
 					<LatestActivityCard site={ site } isCompact={ isSmallViewport } />
 				) }
-				<VStack spacing={ spacing } justify="start">
+				<Stack direction="column" gap={ gap }>
 					{ ! isSelfHostedJetpackConnectedSite && ! site.is_wpcom_staging_site && (
 						<>
 							<DIFMOfferCard site={ site } />
 							<DomainsCard site={ site } />
 						</>
 					) }
-				</VStack>
-			</HStack>
-			{ /* Divider re-ordered by CSS to appear above the HStack */ }
+				</Stack>
+			</Stack>
+			{ /* Divider re-ordered by CSS to appear above the Stack */ }
 			<Divider
 				className="site-overview-divider"
 				style={ { color: 'var(--dashboard-overview__divider-color)' } }
@@ -229,7 +222,6 @@ export default function SiteOverviewScreen( {
 	const isLargeViewport = useViewportMatch( 'wide' );
 	const isSmallViewport = useViewportMatch( 'medium', '<' );
 	const isSingleColumnGrid = useViewportMatch( 'large', '<' );
-	const spacing = isSmallViewport ? SPACING.SMALL : SPACING.DEFAULT;
 	const gap = isSmallViewport ? 'lg' : 'xl';
 	const gridLayout = getGridLayout( {
 		count: 3,
@@ -364,17 +356,17 @@ export default function SiteOverviewScreen( {
 				! showImportFailed &&
 				! preview.isLoading &&
 				! preview.isPreview && (
-					<VStack alignment="stretch" spacing={ isSmallViewport ? 5 : 10 }>
+					<Stack direction="column" gap={ isSmallViewport ? 'lg' : '3xl' }>
 						<Grid { ...gridLayout } gap={ gap }>
 							<SiteOverviewPrimaryCards site={ site } gap={ gap } planOffer={ planOffer } />
 						</Grid>
 						<SiteOverviewSecondaryCards
 							site={ site }
-							spacing={ spacing }
+							gap={ gap }
 							isLargeViewport={ isLargeViewport }
 							isSmallViewport={ isSmallViewport }
 						/>
-					</VStack>
+					</Stack>
 				) }
 			<GuidedTourContextProvider
 				tourId="hosting-dashboard-tours-site-overview"

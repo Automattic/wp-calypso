@@ -1,9 +1,10 @@
 import { type DnsTemplateVariables } from '@automattic/api-core';
 import { domainDnsApplyTemplateMutation } from '@automattic/api-queries';
 import { useMutation } from '@tanstack/react-query';
-import { __experimentalVStack as VStack, Button } from '@wordpress/components';
+import { Button } from '@wordpress/components';
 import { DataForm, Field, useFormValidity } from '@wordpress/dataviews';
 import { __, sprintf } from '@wordpress/i18n';
+import { Stack } from '@wordpress/ui';
 import { useState } from 'react';
 import { withSnackbar } from '../../../../app/snackbars/with-snackbar';
 import { domainRoute } from '../../../../app-dotcom/routes/domains/domain/route';
@@ -109,7 +110,7 @@ export default function EmailSetupForm( {
 	return (
 		<div>
 			<form onSubmit={ handleSubmit }>
-				<VStack spacing={ 5 }>
+				<Stack direction="column" gap="lg">
 					<ol className="dashboard-domain-dns-email-setup-form__steps">
 						{ steps.map( ( step, index ) => (
 							<li key={ index }>{ step }</li>
@@ -140,7 +141,7 @@ export default function EmailSetupForm( {
 							}
 						</Button>
 					</ButtonStack>
-				</VStack>
+				</Stack>
 			</form>
 		</div>
 	);

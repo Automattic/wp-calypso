@@ -1,6 +1,5 @@
 import { countryListQuery } from '@automattic/api-queries';
 import { useSuspenseQuery } from '@tanstack/react-query';
-import { __experimentalVStack as VStack } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
 import { Stack } from '@wordpress/ui';
 import { Text } from '../../../../components/text';
@@ -50,13 +49,13 @@ export default function ReceiptTaxDetails( { receipt }: { receipt: Receipt } ) {
 			<Text variant="heading-sm" tone="muted">
 				{ __( 'Tax details' ) }
 			</Text>
-			<VStack spacing={ 0.5 } alignment="flex-start">
+			<Stack direction="column" gap="xs" align="flex-start">
 				{ taxDetails.map( ( { key, label, value } ) => (
 					<div key={ key }>
 						<strong>{ label }</strong> { value }
 					</div>
 				) ) }
-			</VStack>
+			</Stack>
 		</Stack>
 	);
 }

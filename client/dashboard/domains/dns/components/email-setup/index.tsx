@@ -1,12 +1,9 @@
 import { DnsTemplates } from '@automattic/api-core';
-import {
-	__experimentalSpacer as Spacer,
-	__experimentalVStack as VStack,
-	TabPanel,
-} from '@wordpress/components';
+import { __experimentalSpacer as Spacer, TabPanel } from '@wordpress/components';
 import { useViewportMatch } from '@wordpress/compose';
 import { createInterpolateElement } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
+import { Stack } from '@wordpress/ui';
 import { Card, CardBody } from '../../../../components/card';
 import InlineSupportLink from '../../../../components/inline-support-link';
 import { SectionHeader } from '../../../../components/section-header';
@@ -116,7 +113,7 @@ export default function EmailSetup() {
 	return (
 		<Card>
 			<CardBody>
-				<VStack spacing={ 5 }>
+				<Stack direction="column" gap="lg">
 					<SectionHeader
 						title={ __( 'Email setup' ) }
 						description={ __( 'Set up an existing email service for this domain.' ) }
@@ -129,7 +126,7 @@ export default function EmailSetup() {
 							</Spacer>
 						) }
 					</TabPanel>
-				</VStack>
+				</Stack>
 			</CardBody>
 		</Card>
 	);

@@ -1,5 +1,5 @@
 import { Domain, DomainConnectionSetupMode } from '@automattic/api-core';
-import { Icon, Button, __experimentalVStack as VStack } from '@wordpress/components';
+import { Icon, Button } from '@wordpress/components';
 import { createInterpolateElement } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
 import { layout, swatch, atSymbol, published } from '@wordpress/icons';
@@ -62,7 +62,7 @@ export default function DomainConnectionVerification( {
 			className={ `dashboard-domain-connection-verification dashboard-domain-connection-verification--${ status }` }
 		>
 			<CardBody>
-				<VStack spacing={ 7 }>
+				<Stack direction="column" gap="xl">
 					<Stack gap="sm" align="center" justify="flex-start">
 						<Icon
 							className="dashboard-domain-connection-verification__icon"
@@ -189,7 +189,7 @@ export default function DomainConnectionVerification( {
 							</InlineSupportLink>
 						</Stack>
 					</Stack>
-				</VStack>
+				</Stack>
 			</CardBody>
 		</Card>
 	);

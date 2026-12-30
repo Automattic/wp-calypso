@@ -6,14 +6,11 @@ import {
 } from '@automattic/api-queries';
 import { formatCurrency } from '@automattic/number-formatters';
 import { useQuery } from '@tanstack/react-query';
-import {
-	__experimentalHStack as HStack,
-	__experimentalVStack as VStack,
-	Icon,
-} from '@wordpress/components';
+import { Icon } from '@wordpress/components';
 import { createInterpolateElement } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
 import { check, wordpress } from '@wordpress/icons';
+import { Stack } from '@wordpress/ui';
 import { addQueryArgs } from '@wordpress/url';
 import { useId } from 'react';
 import { useIntlLocale } from '../../../../app/locale';
@@ -82,14 +79,14 @@ function usePersonalMonthlyPriceLabel( site: Site ) {
 
 function Feature( { children }: { children: React.ReactNode } ) {
 	return (
-		<HStack role="listitem" spacing={ 1 } justify="flex-start" alignment="center">
+		<Stack role="listitem" gap="xs" align="center" justify="flex-start">
 			<Icon
 				icon={ check }
 				size={ 20 }
 				style={ { flexShrink: 0, color: 'var( --dashboard__foreground-color-success )' } }
 			/>
 			<Text variant="body-sm">{ children }</Text>
-		</HStack>
+		</Stack>
 	);
 }
 
@@ -148,15 +145,15 @@ export default function PlanOfferCard( {
 			tracksId="site-overview-plan"
 			tracksProperties={ { variation } }
 			bottom={
-				<VStack spacing={ 4 }>
-					<VStack spacing={ 1.5 }>
+				<Stack direction="column" gap="lg">
+					<Stack direction="column" gap="sm">
 						<Text id={ featuresLabelId } variant="heading-sm" tone="muted">
 							{
 								/* translators: Personal is a plan name. Introduces the list of what the plan adds to a Free site. */
 								__( 'Personal adds' )
 							}
 						</Text>
-						<VStack role="list" aria-labelledby={ featuresLabelId } spacing={ 1.5 }>
+						<Stack direction="column" role="list" aria-labelledby={ featuresLabelId } gap="sm">
 							<Feature>
 								{ createInterpolateElement( domainLine, {
 									// Keep it mounted and blur it while it loads, to dodge a Google Translate DOM
@@ -185,9 +182,9 @@ export default function PlanOfferCard( {
 											) }
 								</Feature>
 							) }
-						</VStack>
-					</VStack>
-					<HStack spacing={ 3 } justify="flex-start" wrap>
+						</Stack>
+					</Stack>
+					<Stack gap="md" align="center" justify="flex-start" wrap="wrap">
 						<UpsellCTAButton
 							__next40pxDefaultSize
 							size="compact"
@@ -203,9 +200,9 @@ export default function PlanOfferCard( {
 								{ priceLabel }
 							</TextBlur>
 						</Text>
-					</HStack>
+					</Stack>
 					{ !! purchases?.length && <SeeAllPurchasesLink site={ site } /> }
-				</VStack>
+				</Stack>
 			}
 		/>
 	);

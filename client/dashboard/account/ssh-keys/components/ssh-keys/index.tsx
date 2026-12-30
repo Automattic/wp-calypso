@@ -2,7 +2,7 @@ import { deleteSshKeyMutation, sshKeysQuery } from '@automattic/api-queries';
 import { localizeUrl } from '@automattic/i18n-utils';
 import { formatNumber } from '@automattic/number-formatters';
 import { useMutation, useSuspenseQuery } from '@tanstack/react-query';
-import { Button, __experimentalHStack as HStack } from '@wordpress/components';
+import { Button } from '@wordpress/components';
 import { createInterpolateElement } from '@wordpress/element';
 import { __, _n, sprintf } from '@wordpress/i18n';
 import { Stack } from '@wordpress/ui';
@@ -122,7 +122,11 @@ export default function SshKeys() {
 			>
 				<ActionList>
 					<Stack direction="column" gap="lg" style={ { paddingBlock: '16px' } }>
-						<HStack justify="space-between" alignment={ hasReachedLimit ? 'top' : 'center' }>
+						<Stack
+							gap="sm"
+							align={ hasReachedLimit ? 'flex-start' : 'center' }
+							justify="space-between"
+						>
 							<SectionHeader
 								level={ 3 }
 								title={ __( 'Your SSH keys' ) }
@@ -148,7 +152,7 @@ export default function SshKeys() {
 									{ __( 'Add SSH key' ) }
 								</Button>
 							</Stack>
-						</HStack>
+						</Stack>
 					</Stack>
 					{ sshKeys.map( ( sshKey ) => (
 						<SshKeyItem

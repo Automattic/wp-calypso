@@ -10,17 +10,6 @@ import nock from 'nock';
 import { type Mock, type MockInstance, vi } from 'vitest';
 import { LogsDownloader } from '..';
 import { render } from '../../../../../test-utils';
-import type { JSX } from 'react';
-
-type VStackProps = {
-	children: React.ReactNode;
-	as?: keyof JSX.IntrinsicElements;
-};
-
-type HStackProps = {
-	children: React.ReactNode;
-	as?: keyof JSX.IntrinsicElements;
-};
 
 type ChildrenProps = { children?: React.ReactNode };
 
@@ -30,8 +19,6 @@ interface MockButtonProps {
 }
 
 vi.mock( '@wordpress/components', () => ( {
-	__experimentalVStack: ( { children }: VStackProps ) => <div>{ children }</div>,
-	__experimentalHStack: ( { children }: HStackProps ) => <div>{ children }</div>,
 	Tooltip: ( { children }: ChildrenProps ) => <div>{ children }</div>,
 	Spinner: () => null,
 	Button: ( { onClick, 'aria-label': ariaLabel }: MockButtonProps ) => (

@@ -1,7 +1,6 @@
 import { EmailBox } from '@automattic/api-core';
 import { useNavigate } from '@tanstack/react-router';
 import {
-	__experimentalHStack as HStack,
 	__experimentalItem as Item,
 	__experimentalItemGroup as ItemGroup,
 	Button,
@@ -10,7 +9,7 @@ import {
 } from '@wordpress/components';
 import { createInterpolateElement } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
-import { Link } from '@wordpress/ui';
+import { Link, Stack } from '@wordpress/ui';
 import { useCallback, useEffect } from 'react';
 import { useAuth } from '../../../../../app/auth';
 import { PageHeader } from '../../../../../components/page-header';
@@ -109,7 +108,7 @@ export default function EmailsMailboxesReadyScreen() {
 				<ItemGroup className="mailboxes-ready__item-group" isBordered isSeparated>
 					{ emails.map( ( email: EmailBox ) => (
 						<Item key={ email.mailbox }>
-							<HStack>
+							<Stack gap="sm" align="center" justify="space-between" style={ { width: '100%' } }>
 								<FlexBlock>{ email.mailbox + '@' + email.domain }</FlexBlock>
 								<Button
 									__next40pxDefaultSize
@@ -127,7 +126,7 @@ export default function EmailsMailboxesReadyScreen() {
 								>
 									{ status === 'ready' ? __( 'View mailbox ↗' ) : __( 'Finish setup ↗' ) }
 								</Button>
-							</HStack>
+							</Stack>
 						</Item>
 					) ) }
 				</ItemGroup>

@@ -2,7 +2,7 @@ import { type Site } from '@automattic/api-core';
 import { siteApmAggregateRollingQuery, siteBySlugQuery } from '@automattic/api-queries';
 import { useSuspenseQuery } from '@tanstack/react-query';
 import { useRouter } from '@tanstack/react-router';
-import { __experimentalHStack as HStack, privateApis } from '@wordpress/components';
+import { privateApis } from '@wordpress/components';
 import { useViewportMatch } from '@wordpress/compose';
 import { __dangerousOptInToUnstableAPIsOnlyForCoreModules } from '@wordpress/private-apis';
 import { Stack } from '@wordpress/ui';
@@ -130,7 +130,13 @@ function ApmDashboard( {
 				selectedTabId={ tab }
 				onSelect={ handleTabChange }
 			>
-				<HStack wrap={ ! isDesktop } alignment="flex-start" justify="flex-start" spacing={ 6 }>
+				<Stack
+					gap="xl"
+					align="flex-start"
+					justify="flex-start"
+					wrap={ isDesktop ? undefined : 'wrap' }
+					style={ { width: '100%' } }
+				>
 					<Card
 						style={ {
 							flex: '0 0 auto',
@@ -143,7 +149,7 @@ function ApmDashboard( {
 					<div style={ { flex: '1 1 auto', minWidth: 0, width: '100%' } }>
 						<Tabs.TabPanel tabId={ tab }>{ renderTab() }</Tabs.TabPanel>
 					</div>
-				</HStack>
+				</Stack>
 			</Tabs>
 		</Stack>
 	);
