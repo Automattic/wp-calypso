@@ -31,4 +31,27 @@ body.is-section-reader {
 			padding-bottom: 0;
 		}
 	}
+
+	// A collapsed sidebar, which the Reader controller restores before the sidebar loads.
+	&.is-reader-sidebar-collapsed:not( .is-mobile-app-view ) {
+		@media only screen and ( min-width: 782px ) {
+			.is-global-sidebar-visible {
+				--sidebar-width-max: 56px;
+				--sidebar-width-min: 56px;
+
+				.layout__secondary {
+					// Keep the sidebar at full width while sliding off-screen so items do not wrap mid-transition.
+					width: 295px;
+					transform: translateX( -100% );
+					opacity: 0;
+					visibility: hidden;
+					pointer-events: none;
+					transition:
+						transform 0.15s ease-in-out,
+						opacity 0.15s ease-out,
+						visibility 0s linear 0.15s;
+				}
+			}
+		}
+	}
 }

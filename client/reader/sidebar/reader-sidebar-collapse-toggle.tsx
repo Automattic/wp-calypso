@@ -6,42 +6,20 @@ import { createPortal } from 'react-dom';
 import { useSelector } from 'calypso/state';
 import { getCurrentUserId } from 'calypso/state/current-user/selectors';
 import { useRecordReaderTracksEvent } from 'calypso/state/reader/analytics/useRecordReaderTracksEvent';
+import {
+	COLLAPSED_BODY_CLASS,
+	getStorageKey,
+	readCollapsedPreference,
+	writeCollapsedPreference,
+} from './collapsed-preference';
 
-const COLLAPSED_BODY_CLASS = 'is-reader-sidebar-collapsed';
 // Turns on the layout transitions in `style.scss` for the toggle only, so spacing that changes
 // while the Reader loads doesn't animate. Kept past the 150ms transition so it isn't cut short.
 const TOGGLING_BODY_CLASS = 'is-reader-sidebar-toggling';
 const TOGGLING_DURATION_MS = 200;
 const PORTAL_HOST_CLASS = 'reader-sidebar-collapse-toggle__portal';
-const STORAGE_KEY_PREFIX = 'calypso_reader_sidebar_collapsed_v1';
 
 const useIsomorphicLayoutEffect = typeof window !== 'undefined' ? useLayoutEffect : useEffect;
-
-function getStorageKey( userId: number | null ): string | null {
-	return userId ? `${ STORAGE_KEY_PREFIX }:${ userId }` : null;
-}
-
-function readCollapsedPreference( storageKey: string | null ): boolean {
-	if ( ! storageKey || typeof window === 'undefined' ) {
-		return false;
-	}
-	try {
-		return window.localStorage.getItem( storageKey ) === 'true';
-	} catch {
-		return false;
-	}
-}
-
-function writeCollapsedPreference( storageKey: string | null, isCollapsed: boolean ): void {
-	if ( ! storageKey || typeof window === 'undefined' ) {
-		return;
-	}
-	try {
-		window.localStorage.setItem( storageKey, String( isCollapsed ) );
-	} catch {
-		// Ignore storage errors so the toggle keeps working for the current session.
-	}
-}
 
 export function ReaderSidebarCollapseToggle() {
 	const translate = useTranslate();
