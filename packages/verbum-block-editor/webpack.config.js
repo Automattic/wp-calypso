@@ -1,4 +1,3 @@
-const { spawnSync } = require( 'child_process' );
 const path = require( 'path' );
 const getBaseWebpackConfig = require( '@automattic/calypso-build/webpack.config.js' );
 const webpack = require( 'webpack' );
@@ -52,8 +51,6 @@ function getWebpackConfig( env = { source: '' }, argv = {} ) {
 		mode: 'production',
 		entry: {
 			'block-editor': path.join( __dirname, 'src', 'index.ts' ),
-			// The editor links this into its canvas iframe; see `editor-settings.ts`.
-			'block-editor-canvas': path.join( __dirname, 'src', 'editor', 'canvas.scss' ),
 		},
 		output: {
 			...webpackConfig.output,
@@ -68,13 +65,6 @@ function getWebpackConfig( env = { source: '' }, argv = {} ) {
 			...webpackConfig.plugins,
 			new webpack.DefinePlugin( {
 				'process.env.IS_GUTENBERG_PLUGIN': true,
-				// The same value as `cache_buster` in the `build_meta.json` that calypso-apps-builder writes.
-				VERBUM_CACHE_BUSTER: JSON.stringify(
-					(
-						process.env.commit_sha ??
-						spawnSync( 'git', [ 'rev-parse', 'HEAD' ], { encoding: 'utf8' } ).stdout.trim()
-					).slice( 0, 11 )
-				),
 			} ),
 
 			// Ignore moment.js locales
