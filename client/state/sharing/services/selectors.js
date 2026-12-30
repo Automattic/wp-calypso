@@ -3,6 +3,7 @@ import { FEATURE_GOOGLE_MY_BUSINESS } from '@automattic/calypso-products';
 import { canCurrentUser } from 'calypso/state/selectors/can-current-user';
 import isJetpackModuleActive from 'calypso/state/selectors/is-jetpack-module-active';
 import siteHasFeature from 'calypso/state/selectors/site-has-feature';
+import { getSiteKeyringsForService } from 'calypso/state/site-keyrings/selectors';
 import { isJetpackSite } from 'calypso/state/sites/selectors';
 
 import 'calypso/state/sharing/init';
@@ -79,12 +80,13 @@ export function getEligibleKeyringServices( state, siteId, type ) {
 			return false;
 		}
 
-		// Omit if site is not eligible or user cannot manage
+		// Google shut down the stats behind this service, so only list it where it can be disconnected
 		if (
 			'google_my_business' === service.ID &&
 			( ! canCurrentUser( state, siteId, 'manage_options' ) ||
 				! siteHasFeature( state, siteId, FEATURE_GOOGLE_MY_BUSINESS ) ||
-				! config.isEnabled( 'google-my-business' ) )
+				! config.isEnabled( 'google-my-business' ) ||
+				! getSiteKeyringsForService( state, siteId, 'google_my_business' ).length )
 		) {
 			return false;
 		}
