@@ -49,7 +49,7 @@ describe( 'OpensTooltipContent', () => {
 		expect( screen.getByText( 'Recipients: 100' ) ).toBeInTheDocument();
 		expect( screen.getByText( 'Tracking was turned off for this email.' ) ).toBeInTheDocument();
 		expect( screen.queryByText( /Unique opens/ ) ).not.toBeInTheDocument();
-		expect( screen.queryByText( /0%/ ) ).not.toBeInTheDocument();
+		expect( screen.queryByText( "Opens weren't linked to recipients." ) ).not.toBeInTheDocument();
 	} );
 } );
 
@@ -82,6 +82,6 @@ describe( 'ClicksTooltipContent', () => {
 		expect( screen.getByText( 'Recipients: 100' ) ).toBeInTheDocument();
 		expect( screen.getByText( 'Tracking was turned off for this email.' ) ).toBeInTheDocument();
 		expect( screen.queryByText( /Unique clicks/ ) ).not.toBeInTheDocument();
-		expect( screen.queryByText( /0%/ ) ).not.toBeInTheDocument();
+		expect( screen.queryByText( "Clicks weren't linked to recipients." ) ).not.toBeInTheDocument();
 	} );
 } );

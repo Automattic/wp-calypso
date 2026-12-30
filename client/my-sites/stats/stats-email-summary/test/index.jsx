@@ -110,10 +110,10 @@ describe( 'StatsEmailSummary', () => {
 		expect( untrackedRow.queryByText( '0%' ) ).not.toBeInTheDocument();
 
 		const trackedRow = within( screen.getByTestId( 'summary-row-11' ) );
-		expect( trackedRow.getByText( '20' ) ).toBeInTheDocument();
-		expect( trackedRow.getByText( '25%' ) ).toBeInTheDocument();
-		expect( trackedRow.getByText( '8' ) ).toBeInTheDocument();
-		expect( trackedRow.getByText( '10%' ) ).toBeInTheDocument();
+		expect( trackedRow.getByText( '20' ) ).toBeVisible();
+		expect( trackedRow.getByText( '25%' ) ).toBeVisible();
+		expect( trackedRow.getByText( '8' ) ).toBeVisible();
+		expect( trackedRow.getByText( '10%' ) ).toBeVisible();
 		expect( trackedRow.queryByText( 'Tracking off' ) ).not.toBeInTheDocument();
 	} );
 } );

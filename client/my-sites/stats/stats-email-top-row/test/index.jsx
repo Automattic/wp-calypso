@@ -135,4 +135,20 @@ describe( 'StatsEmailTopRow', () => {
 		expect( getCardValue( 'Unique opens' ) ).toHaveTextContent( '0' );
 		expect( getCardValue( 'Open rate' ) ).toHaveTextContent( '0%' );
 	} );
+
+	it( 'shows Tracking off instead of the sending notice when an untracked email was just published', () => {
+		renderTopRow( {
+			statType: 'opens',
+			rateData: {
+				total_sends: 120,
+				total_opens: 0,
+				unique_opens: 0,
+				opens_rate: null,
+				tracking_disabled: true,
+			},
+			post: { date: new Date().toISOString() },
+		} );
+
+		expect( getCardValue( 'Open rate' ) ).toHaveTextContent( 'Tracking off' );
+	} );
 } );

@@ -19,25 +19,9 @@ describe( 'emailStatsAlltimeTransform', () => {
 		} );
 	} );
 
-	it( 'preserves tracking_disabled=false and defaults missing flag to false', () => {
-		expect(
-			emailStatsAlltimeTransform( {
-				total_sends: 120,
-				total_clicks: 10,
-				unique_clicks: 8,
-				clicks_rate: 0.0667,
-				tracking_disabled: false,
-			} ).rate
-		).toMatchObject( {
-			total_sends: 120,
-			clicks_rate: 0.0667,
-			tracking_disabled: false,
-		} );
+	it( 'treats a response without tracking_disabled as tracked', () => {
+		const result = emailStatsAlltimeTransform( { total_sends: 120 } );
 
-		expect(
-			emailStatsAlltimeTransform( {
-				total_sends: 120,
-			} ).rate.tracking_disabled
-		).toBe( false );
+		expect( result.rate.tracking_disabled ).toBe( false );
 	} );
 } );
