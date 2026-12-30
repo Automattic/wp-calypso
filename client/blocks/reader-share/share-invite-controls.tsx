@@ -22,7 +22,12 @@ export function ShareInviteControls( { onClick }: { onClick?: () => void } ) {
 	const descriptionId = useId();
 	const primarySiteId = useSelector( getPrimarySiteId );
 	const blogName = useSelector( ( state ) => getSiteTitle( state, primarySiteId ) );
-	const { isLoaded: isVisible, isSharingEnabled, isNoticeSeen } = useShareInviteSettings();
+	const {
+		isLoaded: isVisible,
+		isSharingEnabled,
+		isSaving,
+		isNoticeSeen,
+	} = useShareInviteSettings();
 	const { mutate } = useMutation( userSettingsMutation( queryClient ) );
 	const { mutate: saveSharing } = useMutation( {
 		...userSettingsMutation( queryClient ),
@@ -50,18 +55,20 @@ export function ShareInviteControls( { onClick }: { onClick?: () => void } ) {
 		},
 	} );
 
-	// Captured when the controls first show, so the notice stays up for this opening after
-	// it's marked seen. With sharing off there is nothing to tell, so it waits until it's on.
-	const showNotice = useRef< boolean | null >( null );
-	if ( showNotice.current === null && isVisible ) {
-		showNotice.current = isSharingEnabled && ! isNoticeSeen;
+	// With sharing off there is nothing to tell, and while a change saves the menu is closing.
+	const shouldShowNotice = isVisible && isSharingEnabled && ! isSaving && ! isNoticeSeen;
+
+	// Remembered so the notice stays up for this opening after it's marked seen.
+	const showNotice = useRef( false );
+	if ( shouldShowNotice ) {
+		showNotice.current = true;
 	}
 
 	useEffect( () => {
-		if ( isVisible && showNotice.current && ! isNoticeSeen ) {
+		if ( shouldShowNotice ) {
 			mutate( { share_invite_notice_seen: true } );
 		}
-	}, [ isVisible, isNoticeSeen, mutate ] );
+	}, [ shouldShowNotice, mutate ] );
 
 	if ( ! isVisible ) {
 		return null;

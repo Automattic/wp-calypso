@@ -55,8 +55,8 @@ const signedInState = {
 	sites: { items: { 77: { ID: 77, name: 'June’s Notebook', URL: 'https://june.example' } } },
 };
 
-// Like the share button, this unmounts the menu when it closes.
-function Menu( { sharedPost = post } ) {
+// Like the share button, this unmounts the menu just after it closes.
+function Menu( { sharedPost = post, closeDelay = 0 } ) {
 	const trigger = useRef< HTMLButtonElement >( null );
 	const [ isOpen, setIsOpen ] = useState( true );
 	return (
@@ -68,7 +68,7 @@ function Menu( { sharedPost = post } ) {
 				<ReaderSocialShareSelection
 					post={ sharedPost }
 					popoverProps={ { isVisible: true, context: trigger } }
-					closeMenu={ () => setIsOpen( false ) }
+					closeMenu={ () => setTimeout( () => setIsOpen( false ), closeDelay ) }
 				/>
 			) }
 			<GlobalNotices />
@@ -78,9 +78,10 @@ function Menu( { sharedPost = post } ) {
 
 function renderMenu( {
 	sharedPost,
+	closeDelay,
 	queryClient,
-}: { sharedPost?: typeof post; queryClient?: QueryClient } = {} ) {
-	renderWithProvider( <Menu sharedPost={ sharedPost } />, {
+}: { sharedPost?: typeof post; closeDelay?: number; queryClient?: QueryClient } = {} ) {
+	renderWithProvider( <Menu sharedPost={ sharedPost } closeDelay={ closeDelay } />, {
 		initialState: signedInState,
 		reducers,
 		queryClient,
@@ -325,6 +326,42 @@ describe( 'ReaderSocialShareSelection with share codes', () => {
 		await new Promise( ( resolve ) => setTimeout( resolve, 50 ) );
 
 		expect( screen.queryByText( 'Your shares can help people find you' ) ).not.toBeInTheDocument();
+		expect( seen.isDone() ).toBe( false );
+	} );
+
+	test( 'shows the notice when sharing turns out to be on after a refresh', async () => {
+		const queryClient = new QueryClient();
+		queryClient.setQueryData( userSettingsQuery().queryKey, {
+			share_invite_enabled: false,
+			share_invite_notice_seen: false,
+		} as UserSettings );
+		mockSettings( { share_invite_notice_seen: false } );
+		nock( API ).post( '/rest/v1.1/me/share-codes/new' ).reply( 200, { code: 'abc' } );
+		const seen = nock( API )
+			.post( '/rest/v1.1/me/settings', { share_invite_notice_seen: true } )
+			.reply( 200, { share_invite_notice_seen: true } );
+		renderMenu( { queryClient } );
+
+		expect( screen.getByRole( 'menuitem', { name: /^Show me as the sharer/ } ) ).toBeVisible();
+		expect( await screen.findByText( 'Your shares can help people find you' ) ).toBeVisible();
+		await waitFor( () => expect( seen.isDone() ).toBe( true ) );
+	} );
+
+	test( 'does not mark the notice seen while the menu closes after turning sharing on', async () => {
+		mockSettings( { share_invite_enabled: false, share_invite_notice_seen: false } );
+		nock( API )
+			.post( '/rest/v1.1/me/settings', { share_invite_enabled: true } )
+			.delay( 50 )
+			.reply( 200, { share_invite_enabled: true } );
+		const seen = nock( API )
+			.post( '/rest/v1.1/me/settings', { share_invite_notice_seen: true } )
+			.reply( 200, { share_invite_notice_seen: true } );
+		const user = userEvent.setup();
+		renderMenu( { closeDelay: 20 } );
+
+		await user.click( await screen.findByRole( 'menuitem', { name: /^Show me as the sharer/ } ) );
+		await screen.findByText( 'Links you share will show your name again.' );
+
 		expect( seen.isDone() ).toBe( false );
 	} );
 
