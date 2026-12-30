@@ -12666,7 +12666,7 @@ __metadata:
     cookie: "npm:^0.7.2"
     cookie-parser: "npm:^1.4.7"
     creditcards: "npm:^3.1.0"
-    cronstrue: "npm:^3.70.0"
+    cronstrue: "npm:^3.71.0"
     d3-scale: "npm:^4.0.2"
     date-fns: "npm:^4.4.0"
     debug: "npm:^4.4.3"
@@ -12705,7 +12705,7 @@ __metadata:
     postcss: "npm:^8.5.35"
     postcss-scss: "npm:^4.0.9"
     prismjs: "npm:^1.30.0"
-    qrcode.react: "npm:^3.1.0"
+    qrcode.react: "npm:^3.2.0"
     qs: "npm:^6.17.2"
     react: "npm:19.3.1"
     react-day-picker-7: "npm:react-day-picker@^7.4.10"
@@ -13446,12 +13446,12 @@ __metadata:
   languageName: node
   linkType: hard
 
-"cronstrue@npm:^3.70.0":
-  version: 3.70.0
-  resolution: "cronstrue@npm:3.70.0"
+"cronstrue@npm:^3.71.0":
+  version: 3.71.0
+  resolution: "cronstrue@npm:3.71.0"
   bin:
     cronstrue: bin/cli.js
-  checksum: 10c0/bdd0dfff2fa5ae068b89097d14725d9c432661bf1547d505e38a15ccab932dcb730482fb59b759295d2e71429d53d9abf449c6b6e98793d6f3324ae82f48b7fc
+  checksum: 10c0/800a6dc0a6d6af8c6d294f754d74df7dff13010fce14263b1c1e4e59bc4cb39ca0057ede7b596b9f13458e74c362f27c3df58204c1da88ed0dd185e3a75be8ec
   languageName: node
   linkType: hard
 
@@ -21536,12 +21536,12 @@ __metadata:
   languageName: node
   linkType: hard
 
-"qrcode.react@npm:^3.1.0":
-  version: 3.1.0
-  resolution: "qrcode.react@npm:3.1.0"
+"qrcode.react@npm:^3.2.0":
+  version: 3.2.0
+  resolution: "qrcode.react@npm:3.2.0"
   peerDependencies:
     react: ^16.8.0 || ^17.0.0 || ^18.0.0
-  checksum: 10c0/af183e99ecaad90f7ef14bd027510ae7866935693c53ccf81b172438abbbf7f29c283c5dc7c2141b420d2413960b8f8dca8d9949646475afe669ed638e8fb722
+  checksum: 10c0/86479ce19c7711baccf4a4d84ffddf008823e080f5209fc38c84b9d47435bc0568a81972e021eb147ee9dc3090638731f4169ec07a1e243185e5a548d75a18cc
   languageName: node
   linkType: hard
 
