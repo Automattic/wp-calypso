@@ -79,7 +79,7 @@ export function DeploymentLogsModalContent( {
 						<BranchDisplay branchName={ deployment.branch_name } />
 					</div>
 
-					<Stack gap="sm" align="center" justify="flex-start" style={ { flexShrink: 0 } }>
+					<Stack gap="xs" align="center" justify="flex-start" style={ { flexShrink: 0 } }>
 						<img
 							src={ author.avatar_url }
 							alt={ author.name }
