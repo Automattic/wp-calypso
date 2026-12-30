@@ -18,14 +18,20 @@ export const readShareInviteQuery = ( request: ReadShareInviteRequest ) =>
 		meta: { persist: false },
 	} );
 
+// Offline, React Query would pause these and Calypso would save them, share code included, to
+// browser storage. Failing at once keeps the code out of it.
+const networkMode = 'always' as const;
+
 export const markReadShareInviteSeenMutation = () =>
 	mutationOptions( {
 		mutationFn: markReadShareInviteSeen,
+		networkMode,
 		meta: { statId: 'read-share-invite-seen-mark' },
 	} );
 
 export const subscribeReadShareInviteMutation = () =>
 	mutationOptions( {
 		mutationFn: subscribeReadShareInvite,
+		networkMode,
 		meta: { statId: 'read-share-invite-subscribe' },
 	} );

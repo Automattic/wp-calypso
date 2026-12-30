@@ -1,9 +1,12 @@
 /** @vitest-environment jsdom */
 import { webcrypto } from 'node:crypto';
-import { QueryClient } from '@tanstack/react-query';
+import { CookieBanner } from '@automattic/privacy-toolset';
+import { dehydrate, onlineManager, QueryClient } from '@tanstack/react-query';
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import nock from 'nock';
+import { useState } from 'react';
+import { useCookieBannerContent } from 'calypso/blocks/cookie-banner/use-cookie-banner-content';
 import AsyncLoad from 'calypso/components/async-load';
 import { renderWithProvider } from 'calypso/test-helpers/testing-library';
 import { ReaderShareInvite } from '../index';
@@ -146,6 +149,54 @@ it( 'waits for a competing dialog and records seen only when the invitation open
 	await user.click( await screen.findByRole( 'button', { name: 'Keep reading' } ) );
 	await waitFor( () => expect( seen.isDone() ).toBe( true ) );
 	expect( screen.queryByRole( 'dialog' ) ).not.toBeInTheDocument();
+} );
+
+it( 'waits until the cookie banner is answered', async () => {
+	const user = userEvent.setup();
+	const Page = () => {
+		const [ hasBanner, setHasBanner ] = useState( true );
+		const content = useCookieBannerContent();
+		return (
+			<>
+				{ hasBanner && (
+					<CookieBanner content={ content } onAccept={ () => setHasBanner( false ) } />
+				) }
+				<ReaderShareInvite code={ code } blogId={ 7 } postId={ 8 } />
+			</>
+		);
+	};
+	const request = resolve();
+	const seen = markSeen();
+	renderWithProvider( <Page />, {
+		initialState: { currentUser: { id: ++account } },
+		queryClient: new QueryClient(),
+	} );
+	await waitFor( () => expect( request.isDone() ).toBe( true ) );
+	await new Promise( ( done ) => setTimeout( done, 50 ) );
+	expect( screen.queryByRole( 'dialog' ) ).not.toBeInTheDocument();
+	expect( seen.isDone() ).toBe( false );
+	await user.click( screen.getByRole( 'button', { name: 'Accept all' } ) );
+	expect( await screen.findByRole( 'dialog' ) ).toBeVisible();
+} );
+
+it( 'fails at once when offline, so the share code is never saved with a paused request', async () => {
+	const user = userEvent.setup();
+	const queryClient = new QueryClient();
+	resolve();
+	markSeen();
+	mount( queryClient );
+	const button = await screen.findByRole( 'button', { name: 'Subscribe to June’s Notebook' } );
+	nock( api ).post( '/rest/v1.1/read/following/mine/new' ).replyWithError( 'offline' );
+	onlineManager.setOnline( false );
+	try {
+		await user.click( button );
+		expect( JSON.stringify( dehydrate( queryClient ).mutations ) ).not.toContain( code );
+		expect( await screen.findByRole( 'alert' ) ).toHaveTextContent(
+			'Couldn’t subscribe. Try again.'
+		);
+	} finally {
+		onlineManager.setOnline( true );
+	}
 } );
 
 it( 'preserves the complete accessible blog name while shortening long visible labels', async () => {

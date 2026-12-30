@@ -104,7 +104,7 @@ export function ReaderShareInvite( {
 			setReady(
 				! Array.from(
 					document.querySelectorAll(
-						'.components-modal__screen-overlay, dialog[open], [data-cookie-banner], [aria-modal="true"]'
+						'.components-modal__screen-overlay, dialog[open], .cookie-banner, [aria-modal="true"]'
 					)
 				).some(
 					( element ) =>
