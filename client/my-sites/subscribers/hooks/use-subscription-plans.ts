@@ -39,12 +39,12 @@ const useSubscriptionPlans = ( subscriber: Subscriber ): SubscriptionPlanData[] 
 		renew_interval: string | null,
 		inactive_renew_interval: string | null
 	): string => {
-		const renewInterval = renew_interval || inactive_renew_interval;
-		if ( renewInterval === null || renewInterval === PLAN_ONE_TIME_FREQUENCY ) {
+		renew_interval = renew_interval || inactive_renew_interval;
+		if ( renew_interval === null || renew_interval === PLAN_ONE_TIME_FREQUENCY ) {
 			return translate( 'one time' );
-		} else if ( renewInterval === PLAN_MONTHLY_FREQUENCY ) {
+		} else if ( renew_interval === PLAN_MONTHLY_FREQUENCY ) {
 			return translate( 'Monthly' );
-		} else if ( renewInterval === PLAN_YEARLY_FREQUENCY ) {
+		} else if ( renew_interval === PLAN_YEARLY_FREQUENCY ) {
 			return translate( 'Yearly' );
 		}
 

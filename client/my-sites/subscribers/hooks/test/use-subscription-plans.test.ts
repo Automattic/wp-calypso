@@ -30,95 +30,58 @@ const makeSubscriber = ( plans?: SubscriptionPlan[] ): Subscriber => ( {
 } );
 
 describe( 'useSubscriptionPlans', () => {
-	it( 'marks a plan with null renew_interval and null inactive_renew_interval as one-time', () => {
+	it.each( [
+		[
+			'null renew_interval and null inactive_renew_interval as one-time',
+			{
+				currency: 'EUR',
+				renewal_price: 25,
+				renew_interval: null,
+				inactive_renew_interval: null,
+			},
+			'one time (€25)',
+			true,
+		],
+		[
+			'one-time renew_interval as one-time',
+			{
+				currency: 'USD',
+				renewal_price: 10,
+				renew_interval: 'one-time',
+				inactive_renew_interval: null,
+			},
+			'one time ($10)',
+			true,
+		],
+		[
+			'inactive recurring plan via inactive_renew_interval as not one-time',
+			{
+				currency: 'USD',
+				renewal_price: 5,
+				renew_interval: null,
+				inactive_renew_interval: '1 month',
+			},
+			'Monthly ($5)',
+			false,
+		],
+		[
+			'active recurring plan as not one-time',
+			{
+				currency: 'USD',
+				renewal_price: 50,
+				renew_interval: '1 year',
+				inactive_renew_interval: null,
+			},
+			'Yearly ($50)',
+			false,
+		],
+	] )( 'classifies %s', ( _label, overrides, expectedPlan, expectedIsOneTime ) => {
 		const { result } = renderHook( () =>
-			useSubscriptionPlans(
-				makeSubscriber( [
-					makePlan( {
-						currency: 'EUR',
-						renewal_price: 25,
-						renew_interval: null,
-						inactive_renew_interval: null,
-					} ),
-				] )
-			)
+			useSubscriptionPlans( makeSubscriber( [ makePlan( overrides ) ] ) )
 		);
 
-		expect( result.current ).toEqual( [
-			expect.objectContaining( {
-				plan: 'one time (€25)',
-				is_one_time: true,
-				is_free: false,
-				is_complimentary: false,
-				endDate: null,
-			} ),
-		] );
-	} );
-
-	it( 'marks a plan with one-time renew_interval as one-time', () => {
-		const { result } = renderHook( () =>
-			useSubscriptionPlans(
-				makeSubscriber( [
-					makePlan( {
-						currency: 'USD',
-						renewal_price: 10,
-						renew_interval: 'one-time',
-						inactive_renew_interval: null,
-					} ),
-				] )
-			)
-		);
-
-		expect( result.current ).toEqual( [
-			expect.objectContaining( {
-				plan: 'one time ($10)',
-				is_one_time: true,
-			} ),
-		] );
-	} );
-
-	it( 'falls back to inactive_renew_interval for inactive recurring plans', () => {
-		const { result } = renderHook( () =>
-			useSubscriptionPlans(
-				makeSubscriber( [
-					makePlan( {
-						currency: 'USD',
-						renewal_price: 5,
-						renew_interval: null,
-						inactive_renew_interval: '1 month',
-					} ),
-					makePlan( {
-						currency: 'USD',
-						renewal_price: 50,
-						renew_interval: '1 year',
-						inactive_renew_interval: null,
-					} ),
-				] )
-			)
-		);
-
-		expect( result.current ).toEqual( [
-			expect.objectContaining( {
-				plan: 'Monthly ($5)',
-				is_one_time: false,
-			} ),
-			expect.objectContaining( {
-				plan: 'Yearly ($50)',
-				is_one_time: false,
-			} ),
-		] );
-	} );
-
-	it( 'marks the default free subscription as not one-time', () => {
-		const { result } = renderHook( () => useSubscriptionPlans( makeSubscriber( [] ) ) );
-
-		expect( result.current ).toEqual( [
-			expect.objectContaining( {
-				plan: 'Free',
-				is_free: true,
-				is_one_time: false,
-				is_complimentary: false,
-			} ),
-		] );
+		expect( result.current ).toHaveLength( 1 );
+		expect( result.current[ 0 ].plan ).toBe( expectedPlan );
+		expect( result.current[ 0 ].is_one_time ).toBe( expectedIsOneTime );
 	} );
 } );

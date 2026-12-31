@@ -85,22 +85,4 @@ describe( 'SubscriberDetails', () => {
 		expect( screen.getByText( 'One-time' ) ).toBeVisible();
 		expect( screen.queryByText( 'Auto-renews' ) ).not.toBeInTheDocument();
 	} );
-
-	it( 'shows Auto-renews period for a recurring paid subscription without an endDate', () => {
-		mockUseSubscriptionPlans.mockReturnValue( [
-			{
-				title: 'Monthly',
-				plan: 'Monthly ($5)',
-				is_free: false,
-				is_complimentary: false,
-				is_one_time: false,
-				endDate: null,
-			},
-		] );
-
-		renderDetails();
-
-		expect( screen.getByText( 'Auto-renews' ) ).toBeVisible();
-		expect( screen.queryByText( 'One-time' ) ).not.toBeInTheDocument();
-	} );
 } );

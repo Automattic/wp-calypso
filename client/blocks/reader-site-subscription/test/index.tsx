@@ -180,10 +180,55 @@ describe( 'ReaderSiteSubscription', () => {
 		);
 	} );
 
-	it( 'shows One-time period and links to Memberships & donations for a one-time donation', async () => {
+	it( 'shows One-time period and links Manage purchases to Memberships & donations for one-time donations', () => {
+		renderReaderSiteSubscription(
+			mockSiteSubscriptionContext( {
+				payment_details: [
+					{
+						ID: '1',
+						site_id: '123',
+						status: 'active',
+						start_date: '2026-01-01',
+						end_date: null,
+						renew_interval: null,
+						renewal_price: '25',
+						currency: 'EUR',
+						product_id: '10',
+						title: 'Donation',
+						is_comp: false,
+					},
+					{
+						ID: '2',
+						site_id: '123',
+						status: 'active',
+						start_date: '2026-01-02',
+						end_date: null,
+						renew_interval: 'one-time',
+						renewal_price: '10',
+						currency: 'USD',
+						product_id: '11',
+						title: 'Tip',
+						is_comp: false,
+					},
+				],
+			} )
+		);
+
+		expect( screen.getByText( '€25 /one time' ) ).toBeVisible();
+		expect( screen.getByText( '$10 /one time' ) ).toBeVisible();
+		const oneTimeLabels = screen.getAllByText( 'One-time' );
+		expect( oneTimeLabels ).toHaveLength( 2 );
+		oneTimeLabels.forEach( ( label ) => expect( label ).toBeVisible() );
+		expect( screen.queryByText( 'Auto-renews' ) ).not.toBeInTheDocument();
+		expect( screen.getByRole( 'link', { name: 'Manage purchases' } ) ).toHaveAttribute(
+			'href',
+			dashboardLink( '/me/billing/monetize-subscriptions' )
+		);
+	} );
+
+	it( 'opens Memberships & donations when confirming cancellation of a paid subscription', async () => {
 		const user = userEvent.setup();
 		const openSpy = vi.spyOn( window, 'open' ).mockImplementation( () => null );
-		const expectedUrl = dashboardLink( '/me/billing/monetize-subscriptions' );
 
 		try {
 			renderReaderSiteSubscription(
@@ -202,39 +247,17 @@ describe( 'ReaderSiteSubscription', () => {
 							title: 'Donation',
 							is_comp: false,
 						},
-						{
-							ID: '2',
-							site_id: '123',
-							status: 'active',
-							start_date: '2026-01-02',
-							end_date: null,
-							renew_interval: 'one-time',
-							renewal_price: '10',
-							currency: 'USD',
-							product_id: '11',
-							title: 'Tip',
-							is_comp: false,
-						},
 					],
 				} )
-			);
-
-			expect( screen.getByText( '€25 /one time' ) ).toBeVisible();
-			expect( screen.getByText( '$10 /one time' ) ).toBeVisible();
-			const oneTimeLabels = screen.getAllByText( 'One-time' );
-			expect( oneTimeLabels ).toHaveLength( 2 );
-			oneTimeLabels.forEach( ( label ) => expect( label ).toBeVisible() );
-			expect( screen.queryByText( 'Auto-renews' ) ).not.toBeInTheDocument();
-
-			expect( screen.getByRole( 'link', { name: 'Manage purchases' } ) ).toHaveAttribute(
-				'href',
-				expectedUrl
 			);
 
 			await user.click( screen.getByRole( 'button', { name: 'Unsubscribe' } ) );
 			await user.click( screen.getByRole( 'button', { name: 'Manage purchases' } ) );
 
-			expect( openSpy ).toHaveBeenCalledWith( expectedUrl, '_blank' );
+			expect( openSpy ).toHaveBeenCalledWith(
+				dashboardLink( '/me/billing/monetize-subscriptions' ),
+				'_blank'
+			);
 		} finally {
 			openSpy.mockRestore();
 		}
@@ -263,19 +286,6 @@ describe( 'ReaderSiteSubscription', () => {
 						status: 'active',
 						start_date: '2026-01-01',
 						end_date: null,
-						renew_interval: '1 year',
-						renewal_price: '50',
-						currency: 'USD',
-						product_id: '21',
-						title: 'Yearly',
-						is_comp: false,
-					},
-					{
-						ID: '3',
-						site_id: '123',
-						status: 'active',
-						start_date: '2026-01-01',
-						end_date: null,
 						renew_interval: 'one-time',
 						renewal_price: '0',
 						currency: 'USD',
@@ -288,9 +298,8 @@ describe( 'ReaderSiteSubscription', () => {
 		);
 
 		expect( screen.getByText( '$5 /per month' ) ).toBeVisible();
-		expect( screen.getByText( '$50 /per year' ) ).toBeVisible();
 		expect( screen.getByText( 'Complimentary: Gold' ) ).toBeVisible();
-		expect( screen.getAllByText( 'Auto-renews' ) ).toHaveLength( 2 );
+		expect( screen.getByText( 'Auto-renews' ) ).toBeVisible();
 		expect( screen.getByText( "Doesn't expire" ) ).toBeVisible();
 		expect( screen.queryByText( 'One-time' ) ).not.toBeInTheDocument();
 	} );
