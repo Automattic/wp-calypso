@@ -11547,7 +11547,7 @@ __metadata:
     electron: "npm:42.11.18"
     electron-builder: "npm:26.18.0"
     electron-updater: "npm:6.8.11"
-    js-yaml: "npm:5.6.1"
+    js-yaml: "npm:5.6.2"
     playwright: "npm:1.66.1"
     semver: "npm:^7.8.6"
     vite: "npm:^8.4.6"
@@ -17636,14 +17636,14 @@ __metadata:
   languageName: node
   linkType: hard
 
-"js-yaml@npm:5.6.1, js-yaml@npm:^5.4.1":
-  version: 5.6.1
-  resolution: "js-yaml@npm:5.6.1"
+"js-yaml@npm:5.6.2, js-yaml@npm:^5.4.1":
+  version: 5.6.2
+  resolution: "js-yaml@npm:5.6.2"
   dependencies:
     argparse: "npm:^3.0.3"
   bin:
     js-yaml: bin/js-yaml.mjs
-  checksum: 10c0/6b73683797aa43b6cc2aacbf6ab1fb1e3e59d9731ebf83d516921ccb2c5b05f19d4ccd296be8b2d3a70d517182cf68acb69a995bc1925cdf284442b16da36fc9
+  checksum: 10c0/46cdc8ccc80f8670d071e1a598a37a4a524db3a8b00ce9aacb3062ba8c6718aa3377171988ffd3f3cfd35e1e4840e6ae6c2ff2c306449d69bb82581636fce569
   languageName: node
   linkType: hard
 
