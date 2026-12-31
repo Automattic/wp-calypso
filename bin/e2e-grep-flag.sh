@@ -22,8 +22,8 @@ set -o pipefail
 #     TEST_GROUP plus @p2 and any changed specs instead; if P2 code (a P2 spec included) is
 #     mixed with other non-spec changes, run all tests.
 #   - "all tests", an empty TEST_GROUP included, never includes @content-blocker, a scheduled
-#     production check that depends on third-party filter lists, except in Playwright specs
-#     changed on this branch.
+#     production check that depends on third-party filter lists, or @legal, whose own scheduled
+#     build uploads screenshots of production, except in Playwright specs changed on this branch.
 #   - Playwright specs changed (test/e2e/specs/**/*.spec.ts) -> run TEST_GROUP plus those specs
 #     in a single pass. Playwright's `--grep` matches the spec path relative to test/e2e/specs/,
 #     so a test selected by both the tag and a changed path runs once.
@@ -32,7 +32,7 @@ set -o pipefail
 
 # Anchored so a future tag such as "@p2-foo" is not skipped by accident.
 readonly P2_TAG_GREP='@p2(\s|$)'
-readonly CONTENT_BLOCKER_TAG_GREP='@content-blocker(\s|$)'
+readonly SCHEDULED_TAGS_GREP='@(content-blocker|legal)(\s|$)'
 
 # P2-only files. P2 lines in shared files (the accountP2 fixture, p2User secrets) can't be
 # matched by path; such a change skips P2 here and relies on the scheduled P2 job.
@@ -53,7 +53,7 @@ print_group() {
 	if [[ -n "$1" ]]; then
 		printf -- '--grep=%s' "$1"
 	else
-		print_grep_invert "$CONTENT_BLOCKER_TAG_GREP"
+		print_grep_invert "$SCHEDULED_TAGS_GREP"
 	fi
 }
 
@@ -96,9 +96,9 @@ compute_flag() {
 		if grep -qvE "$P2_PATH_RE" <<<"$runtime_changed"; then
 			# P2 code mixed with other runtime changes: anything may break, P2 included.
 			if grep -qE "$P2_PATH_RE" <<<"$relevant_changed"; then
-				print_grep_invert "$CONTENT_BLOCKER_TAG_GREP"
+				print_grep_invert "$SCHEDULED_TAGS_GREP"
 			else
-				print_grep_invert "$P2_TAG_GREP|$CONTENT_BLOCKER_TAG_GREP"
+				print_grep_invert "$P2_TAG_GREP|$SCHEDULED_TAGS_GREP"
 			fi
 			return 0
 		fi
@@ -141,9 +141,9 @@ self_test() {
 	local POM=test/e2e/lib/pages/some-page.ts
 	local SHARED=test/e2e/specs/shared/login.ts
 	local PW_GREP='--grep=@calypso-pr|(^|\s)tools/import__sites-squarespace\.spec\.ts'
-	local NO_P2='--grep-invert=@p2(\s|$)|@content-blocker(\s|$)'
-	local PW_NO_P2='--grep-invert=^(?!.*(^|\s)(tools/import__sites-squarespace\.spec\.ts)).*(@p2(\s|$)|@content-blocker(\s|$))'
-	local ALL='--grep-invert=@content-blocker(\s|$)'
+	local NO_P2='--grep-invert=@p2(\s|$)|@(content-blocker|legal)(\s|$)'
+	local PW_NO_P2='--grep-invert=^(?!.*(^|\s)(tools/import__sites-squarespace\.spec\.ts)).*(@p2(\s|$)|@(content-blocker|legal)(\s|$))'
+	local ALL='--grep-invert=@(content-blocker|legal)(\s|$)'
 	local GROUP_P2='--grep=@calypso-pr|@p2(\s|$)'
 	local P2_SPEC=test/e2e/specs/p2/p2__post.spec.ts
 	local P2_POM=packages/calypso-e2e/src/lib/pages/p2-page.ts
@@ -181,7 +181,7 @@ self_test() {
 	check "PW + POM skips P2 except the spec"     "$PW_NO_P2" "$PW"$'\n'"$POM"
 	check "PW + non-spec skips P2 except the spec" "$PW_NO_P2" "$PW"$'\ntest/e2e/specs/blocks/blocks__core.ts'
 	check "content-blocker spec + POM runs the spec" \
-		'--grep-invert=^(?!.*(^|\s)(onboarding/signup__logged-out-homepage-content-blocker\.spec\.ts)).*(@p2(\s|$)|@content-blocker(\s|$))' \
+		'--grep-invert=^(?!.*(^|\s)(onboarding/signup__logged-out-homepage-content-blocker\.spec\.ts)).*(@p2(\s|$)|@(content-blocker|legal)(\s|$))' \
 		$'test/e2e/specs/onboarding/signup__logged-out-homepage-content-blocker.spec.ts\npackages/calypso-e2e/src/lib/pages/logged-out-home-page.ts'
 	check "ignored + runtime skips P2"      "$NO_P2" $'test/e2e/README.md\npackages/calypso-e2e/src/lib/foo.ts'
 
@@ -198,7 +198,7 @@ self_test() {
 		'--grep=@calypso-pr|@p2(\s|$)|(^|\s)tools/import__sites-squarespace\.spec\.ts' \
 		"$P2_POM"$'\n'"$PW"
 	check "P2 spec + POM runs all" \
-		'--grep-invert=^(?!.*(^|\s)(p2/p2__post\.spec\.ts)).*(@content-blocker(\s|$))' \
+		'--grep-invert=^(?!.*(^|\s)(p2/p2__post\.spec\.ts)).*(@(content-blocker|legal)(\s|$))' \
 		"$P2_SPEC"$'\n'"$POM"
 	check "P2 spec alone unions path" \
 		'--grep=@calypso-pr|(^|\s)p2/p2__post\.spec\.ts' \
@@ -207,7 +207,7 @@ self_test() {
 
 	# Group edge cases.
 	check "PW spec, empty group runs all" \
-		'--grep-invert=^(?!.*(^|\s)(tools/import__sites-squarespace\.spec\.ts)).*(@content-blocker(\s|$))' \
+		'--grep-invert=^(?!.*(^|\s)(tools/import__sites-squarespace\.spec\.ts)).*(@(content-blocker|legal)(\s|$))' \
 		"$PW" ""
 	check "no e2e change, empty group runs all" "$ALL" "client/foo.ts" ""
 	check "E2E docs, empty group runs all"      "$ALL" "test/e2e/README.md" ""
