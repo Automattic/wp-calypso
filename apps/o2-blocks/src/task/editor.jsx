@@ -17,6 +17,8 @@ const name = 'a8c/task';
 
 const formatDate = ( date ) =>
 	new Date( date ).toLocaleDateString( document.documentElement.lang || undefined, {
+		// The date picker shows Gregorian years in every language.
+		calendar: 'gregory',
 		dateStyle: 'medium',
 	} );
 

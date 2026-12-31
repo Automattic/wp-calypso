@@ -17,16 +17,20 @@ interface NoticeData {
 }
 
 function getTimeFromNow( unixTimestamp: string ): string {
-	const minutes = Math.round( ( parseInt( unixTimestamp, 10 ) * 1000 - Date.now() ) / 60_000 );
+	const seconds = parseInt( unixTimestamp, 10 ) - Date.now() / 1000;
+	const minutes = Math.round( seconds / 60 );
+	const hours = Math.round( seconds / 3600 );
 	const formatter = new Intl.RelativeTimeFormat( getWpI18nLocaleSlug() || 'en' );
 
+	if ( Math.abs( seconds ) < 60 ) {
+		return formatter.format( Math.round( seconds ), 'second' );
+	}
 	if ( Math.abs( minutes ) < 60 ) {
 		return formatter.format( minutes, 'minute' );
 	}
-	const hours = Math.round( minutes / 60 );
 	return Math.abs( hours ) < 24
 		? formatter.format( hours, 'hour' )
-		: formatter.format( Math.round( hours / 24 ), 'day' );
+		: formatter.format( Math.round( seconds / 86_400 ), 'day' );
 }
 
 export const getAvailabilityNotice = (

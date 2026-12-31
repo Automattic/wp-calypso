@@ -85,9 +85,11 @@ export function resolveDomainStatus(
 ): ResolveDomainStatusReturn | null {
 	const formatLongDate = ( date?: string | null ) =>
 		date && ! isNaN( Date.parse( date ) )
-			? new Intl.DateTimeFormat( locale, { dateStyle: 'long', timeZone: 'UTC' } ).format(
-					new Date( date )
-				)
+			? new Intl.DateTimeFormat( locale, {
+					calendar: 'gregory',
+					dateStyle: 'long',
+					timeZone: 'UTC',
+				} ).format( new Date( date ) )
 			: '';
 
 	const formatDaysUntil = ( date: string ) =>

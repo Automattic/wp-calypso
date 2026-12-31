@@ -8,6 +8,7 @@
 - Trim hyphens from domain input without a regular expression that slows down on long runs of hyphens.
 - Set `color` alongside `fill` on the search button, suggestion, match-reason, bundle and banner chevron icons, so icons drawn with `currentColor` (such as stroke-drawn `@wordpress/icons`) keep their colors.
 - Require `@wordpress/icons` ^21.2.1, whose icons are drawn with strokes that take their color from `color` rather than `fill`.
+- Remove the `moment` dependency. Maintenance notices now give the remaining time as a number, such as "in 1 day" instead of "in a day". Requires the `@automattic/i18n-utils` release after 2.0.0, which exports `getWpI18nLocaleSlug`.
 
 ## 1.0.1
 
