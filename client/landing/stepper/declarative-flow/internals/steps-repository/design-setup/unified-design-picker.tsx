@@ -1,13 +1,9 @@
 import { WPCOM_FEATURES_PREMIUM_THEMES_UNLIMITED } from '@automattic/calypso-products';
-import { Onboard, useStarterDesignsQuery } from '@automattic/data-stores';
-import {
-	UnifiedDesignPicker,
-	useCategorization,
-	useDesignPickerFilters,
-} from '@automattic/design-picker';
+import { useStarterDesignsQuery } from '@automattic/data-stores';
+import { UnifiedDesignPicker, useCategorization } from '@automattic/design-picker';
 import { useLocale, useHasEnTranslation } from '@automattic/i18n-utils';
 import { updateLaunchpadSettings } from '@automattic/launchpad';
-import { StepContainer, isSiteSetupFlow, Step } from '@automattic/onboarding';
+import { StepContainer, Step } from '@automattic/onboarding';
 import { useSelect, useDispatch } from '@wordpress/data';
 import { useTranslate } from 'i18n-calypso';
 import { useEffect, useCallback, useRef, useState } from 'react';
@@ -45,8 +41,6 @@ import type { Design, StyleVariation } from '@automattic/design-picker';
 import type { GlobalStylesObject } from '@automattic/global-styles';
 import './style.scss';
 
-const SiteIntent = Onboard.SiteIntent;
-
 const EMPTY_ARRAY: Design[] = [];
 const EMPTY_OBJECT = {};
 
@@ -72,7 +66,7 @@ const UnifiedDesignPickerStep: StepType< {
 	const { isEligible: isBigSkyEligible } = useIsBigSkyEligible();
 
 	const queryParams = useQuery();
-	const { goBack, submit, exitFlow } = navigation;
+	const { submit, exitFlow } = navigation;
 
 	const translate = useTranslate();
 	const locale = useLocale();
@@ -131,8 +125,6 @@ const UnifiedDesignPickerStep: StepType< {
 		handleSelect: handleSelectFilter,
 		handleDeselect: handleDeselectFilter,
 	} );
-
-	const designPickerFilters = useDesignPickerFilters();
 
 	// ********** Logic for selecting a design and style variation
 	const {
@@ -322,11 +314,6 @@ const UnifiedDesignPickerStep: StepType< {
 		exitFlow?.( `/theme/${ theme }/${ siteSlug }` );
 	}
 
-	function handleBackClick() {
-		designPickerFilters.resetFilters();
-		goBack?.();
-	}
-
 	function recordStepContainerTracksEvent( eventName: string ) {
 		recordTracksEvent( eventName, {
 			step: 'design-setup',
@@ -445,27 +432,12 @@ const UnifiedDesignPickerStep: StepType< {
 				getOptionsMenu={ isUpdatedBadgeDesign ? getBadge : undefined }
 				oldHighResImageLoading={ oldHighResImageLoading }
 				siteActiveTheme={ siteActiveTheme?.[ 0 ]?.stylesheet ?? null }
-				showActiveThemeBadge={ intent !== SiteIntent.Build && ! isSiteSetupFlow( flow ) }
 				isMultiFilterEnabled
 				isBigSkyEligible={ isBigSkyEligible }
 			/>
 		</>
 	);
 
-	const getGoBackHandler = () => {
-		if ( isComingFromSuccessfulImport ) {
-			return undefined;
-		}
-		// Site Setup enters directly on the design picker, so there is nothing to
-		// go back to. Return no handler so Stepper's automatic history-back button
-		// (which would just leave the flow) is suppressed.
-		if ( isSiteSetupFlow( flow ) ) {
-			return undefined;
-		}
-		return () => handleBackClick();
-	};
-
-	const backButton = getGoBackHandler();
 	const hideSkip = ! isComingFromSuccessfulImport;
 	const skipLabelText = isComingFromSuccessfulImport
 		? translate( 'Skip to dashboard' )
@@ -477,7 +449,6 @@ const UnifiedDesignPickerStep: StepType< {
 				className="step-container-v2--design-picker"
 				topBar={
 					<Step.TopBar
-						leftElement={ backButton ? <Step.BackButton onClick={ backButton } /> : undefined }
 						rightElement={
 							hideSkip ? undefined : (
 								<Step.SkipButton onClick={ () => handleSubmit() }>
@@ -506,7 +477,6 @@ const UnifiedDesignPickerStep: StepType< {
 			stepContent={ stepContent }
 			recordTracksEvent={ recordStepContainerTracksEvent }
 			goNext={ handleSubmit }
-			goBack={ backButton }
 		/>
 	);
 };

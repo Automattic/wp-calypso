@@ -342,7 +342,7 @@ const ProcessingStep: StepType< {
 
 	// Return tailored processing screens for flows that need them
 	if ( isNewsletterFlow( flowName ) ) {
-		return <TailoredFlowPreCheckoutScreen flowName={ flowName } />;
+		return <TailoredFlowPreCheckoutScreen />;
 	}
 
 	if (
