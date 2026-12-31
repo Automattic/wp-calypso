@@ -6084,48 +6084,48 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@php-wasm/logger@npm:3.1.72":
-  version: 3.1.72
-  resolution: "@php-wasm/logger@npm:3.1.72"
-  checksum: 10c0/2eb95320953ad60c77ba181a56da37dcdc0a97de9cc2f328cc8b95cb55e59c239a076a1ad7612d312de0e156ba641dd0733b7a7f80d34ef5e8fa8f39d0227562
+"@php-wasm/logger@npm:3.1.73":
+  version: 3.1.73
+  resolution: "@php-wasm/logger@npm:3.1.73"
+  checksum: 10c0/d96194e56492c9c5612767f3c0223daffb728d631d9f668ef992fe15380097a65102a2c37e4bc4249aa4fc58814c68ddd3258d124478a2668c28e5808ceb799b
   languageName: node
   linkType: hard
 
-"@php-wasm/progress@npm:3.1.72":
-  version: 3.1.72
-  resolution: "@php-wasm/progress@npm:3.1.72"
+"@php-wasm/progress@npm:3.1.73":
+  version: 3.1.73
+  resolution: "@php-wasm/progress@npm:3.1.73"
   dependencies:
-    "@php-wasm/logger": "npm:3.1.72"
-  checksum: 10c0/3c31804016739076765fd8c271eed03ee27ea5b1d447a7974554cb9b5640be7b313f94281e33b6d6ab43da981e5b39d79bda58f5c0d28b7eb35b80b2e4998d6e
+    "@php-wasm/logger": "npm:3.1.73"
+  checksum: 10c0/f2db1edf98027420dedf06c06931a79ab9867cc655ad8923ab8ff8917a1957c65af7c315e78dfa602f62652a4d3c14ac4187c7c0dab47c9f215925b5af042146
   languageName: node
   linkType: hard
 
-"@php-wasm/stream-compression@npm:3.1.72":
-  version: 3.1.72
-  resolution: "@php-wasm/stream-compression@npm:3.1.72"
+"@php-wasm/stream-compression@npm:3.1.73":
+  version: 3.1.73
+  resolution: "@php-wasm/stream-compression@npm:3.1.73"
   dependencies:
-    "@php-wasm/util": "npm:3.1.72"
-  checksum: 10c0/5316c54f288cf3d8f9c22505094bf623c9fe43c4f7c8fcc39c6fc9417536c5d8d23761a5e09251bba0e12f176d3648e73656fdbe90e176043cd481780e630e48
+    "@php-wasm/util": "npm:3.1.73"
+  checksum: 10c0/0fe608ba0a844dd5db4b31c869af2ab443a3de83a74f8e7c78eb1011ce5ca6098b9069f956a5a182466b341af173369e346712fce9a4e32a3d8bbefb96653891
   languageName: node
   linkType: hard
 
-"@php-wasm/universal@npm:3.1.72":
-  version: 3.1.72
-  resolution: "@php-wasm/universal@npm:3.1.72"
+"@php-wasm/universal@npm:3.1.73":
+  version: 3.1.73
+  resolution: "@php-wasm/universal@npm:3.1.73"
   dependencies:
-    "@php-wasm/logger": "npm:3.1.72"
-    "@php-wasm/progress": "npm:3.1.72"
-    "@php-wasm/stream-compression": "npm:3.1.72"
-    "@php-wasm/util": "npm:3.1.72"
+    "@php-wasm/logger": "npm:3.1.73"
+    "@php-wasm/progress": "npm:3.1.73"
+    "@php-wasm/stream-compression": "npm:3.1.73"
+    "@php-wasm/util": "npm:3.1.73"
     ini: "npm:4.1.2"
-  checksum: 10c0/f4fc6374160e7617afd78c859fa01c7becafd22b94823f4cb374c170d34000c5e2e27d64048eed486f558e74b19d3dd6486ab220220e8fcc4b50393e8d6d6152
+  checksum: 10c0/0f10f791c0c45d4b4acfeaeba25874e4f6cd831713bd8ebd08f6120deeb680c3a8621dc73589ae1febf0bafcca9020c5cc37b2e0c19721d489f45264c5867c75
   languageName: node
   linkType: hard
 
-"@php-wasm/util@npm:3.1.72":
-  version: 3.1.72
-  resolution: "@php-wasm/util@npm:3.1.72"
-  checksum: 10c0/d483b17c0cefabebcddbbc18ccbb354ca76259df74aa24f4113f87a37418da5916f8999612c15e8a8fa5e523b462b3ddceba0bbed7c9d6f5aa8da747b49fbee9
+"@php-wasm/util@npm:3.1.73":
+  version: 3.1.73
+  resolution: "@php-wasm/util@npm:3.1.73"
+  checksum: 10c0/a61b17a774841c6f65fd54f1b2f057b0fc9466bc5fc5456850c37c9ffe17ff02f38a8b4170178cea55bb74cc360a039469e2ddcd235bde9699e0010239288e78
   languageName: node
   linkType: hard
 
@@ -11421,28 +11421,28 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@wp-playground/mcp@npm:3.1.72":
-  version: 3.1.72
-  resolution: "@wp-playground/mcp@npm:3.1.72"
+"@wp-playground/mcp@npm:3.1.73":
+  version: 3.1.73
+  resolution: "@wp-playground/mcp@npm:3.1.73"
   dependencies:
     "@modelcontextprotocol/sdk": "npm:^1.27.0"
-    "@php-wasm/logger": "npm:3.1.72"
-    "@php-wasm/universal": "npm:3.1.72"
-    "@wp-playground/remote": "npm:3.1.72"
+    "@php-wasm/logger": "npm:3.1.73"
+    "@php-wasm/universal": "npm:3.1.73"
+    "@wp-playground/remote": "npm:3.1.73"
     file-saver: "npm:^2.0.5"
     postal-mime: "npm:2.7.5"
     ws: "npm:8.23.2"
     zod: "npm:^4.3"
   bin:
     wp-playground-mcp: index.js
-  checksum: 10c0/77b1a967c78905eb15614d506985545a1cee44d6935aec007544d6305ae6618f2364fb4d01da98c2436b0916dbea4c8ae28e3af8eb79874578b1565dbe7c9602
+  checksum: 10c0/cd22a3158a2874afe1d73f5dab691b81deaca69250426abd6fe314b17a6badf53e3e398989220f856ddd41d580fa7c2e3d0b03df8f70ea7e6e82631d96bec9de
   languageName: node
   linkType: hard
 
-"@wp-playground/remote@npm:3.1.72":
-  version: 3.1.72
-  resolution: "@wp-playground/remote@npm:3.1.72"
-  checksum: 10c0/bd46bc870b5a64cc51db54618e6c7d909de4e56dfa17714c153a26dd04b0f0158f8d819dfbca13fb7ce88041a1202a368e6f67d398d61a864fc83641a7b025e8
+"@wp-playground/remote@npm:3.1.73":
+  version: 3.1.73
+  resolution: "@wp-playground/remote@npm:3.1.73"
+  checksum: 10c0/ae8edbd6164bc10fc171a765ad92584f67783dc20f90c9262daecb4fd29d3aacdc732d87204612dd4d7360f896c39329024a164e10ae61568d43f12323654757
   languageName: node
   linkType: hard
 
@@ -12642,7 +12642,7 @@ __metadata:
     "@wordpress/ui": "catalog:"
     "@wordpress/url": "catalog:"
     "@wordpress/warning": "catalog:"
-    "@wp-playground/mcp": "npm:3.1.72"
+    "@wp-playground/mcp": "npm:3.1.73"
     "@zip.js/zip.js": "npm:2.29.0"
     autoprefixer: "npm:^10.7.1"
     autosize: "npm:^4.0.4"
@@ -25725,7 +25725,7 @@ __metadata:
     "@wordpress/rich-text": "catalog:"
     "@wordpress/stylelint-config": "catalog:"
     "@wordpress/url": "catalog:"
-    "@wp-playground/mcp": "npm:3.1.72"
+    "@wp-playground/mcp": "npm:3.1.73"
     "@zip.js/zip.js": "npm:2.29.0"
     autoprefixer: "npm:^10.7.1"
     babel-loader: "npm:^10.1.1"
