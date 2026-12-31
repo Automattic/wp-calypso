@@ -97,12 +97,6 @@
 			rangeStrategy: 'widen',
 		},
 		{
-			// The WordPress packages use it too. A major they don't accept yet would install a second copy.
-			matchPackageNames: [ '@daypicker/react' ],
-			matchUpdateTypes: [ 'major' ],
-			enabled: false,
-		},
-		{
 			groupName: 'size-limit',
 			matchPackageNames: [ '@size-limit/file', 'size-limit' ],
 		},
