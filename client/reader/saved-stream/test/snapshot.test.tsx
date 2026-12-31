@@ -174,6 +174,9 @@ function renderSavedStream( stateOverride = {} ) {
 	);
 }
 
+// In the Compact view, the link's name also says that it opens in a new tab.
+const startsWith = ( title: string ) => ( name: string ) => name.startsWith( title );
+
 /**
  * Renders the Saved stream with these posts and resolves with the title link
  * of the first one once its card is on screen.
@@ -181,11 +184,11 @@ function renderSavedStream( stateOverride = {} ) {
 function renderSnapshots( posts: Array< { title: string } >, stateOverride = {} ) {
 	mockSavedEndpoint( posts );
 	renderSavedStream( stateOverride );
-	return screen.findByRole( 'link', { name: posts[ 0 ].title } );
+	return screen.findByRole( 'link', { name: startsWith( posts[ 0 ].title ) } );
 }
 
 const getCard = ( title: string ) =>
-	screen.getByRole( 'link', { name: title } ).closest( 'article' ) as HTMLElement;
+	screen.getByRole( 'link', { name: startsWith( title ) } ).closest( 'article' ) as HTMLElement;
 
 async function getEnabledSaveButton( title: string ) {
 	const saveButton = getCard( title ).querySelector( '.reader-save-button' ) as HTMLElement;
@@ -269,7 +272,7 @@ describe( 'SavedPostsStream with saved snapshots', () => {
 			URL_SAVE.date_saved
 		);
 		expect( getCard( PRUNED_FEED_ITEM.title ) ).toHaveTextContent(
-			'A deleted feed postJane Writer / Example Blog'
+			'A deleted feed post (opens in a new tab)Jane Writer / Example Blog'
 		);
 	} );
 
@@ -303,9 +306,13 @@ describe( 'SavedPostsStream with saved snapshots', () => {
 		mockSavedEndpoint( [ PRUNED_FEED_ITEM ] );
 		await unsaveFromMenu();
 		await waitFor( () =>
-			expect( screen.queryByRole( 'link', { name: URL_SAVE.title } ) ).not.toBeInTheDocument()
+			expect(
+				screen.queryByRole( 'link', { name: startsWith( URL_SAVE.title ) } )
+			).not.toBeInTheDocument()
 		);
-		expect( screen.getByRole( 'link', { name: PRUNED_FEED_ITEM.title } ) ).toBeVisible();
+		expect(
+			screen.getByRole( 'link', { name: startsWith( PRUNED_FEED_ITEM.title ) } )
+		).toBeVisible();
 	} );
 
 	it( "shows the site's icon, or the globe when the save has none", async () => {

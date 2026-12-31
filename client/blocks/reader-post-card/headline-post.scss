@@ -99,6 +99,20 @@
 	}
 }
 
+.headline-post__link-text {
+	text-decoration: underline;
+	text-decoration-thickness: 1px;
+	text-underline-offset: 3px;
+	// Room for the icon, which would otherwise wrap onto a line of its own.
+	padding-inline-end: 20px;
+}
+
+.headline-post__link-icon {
+	margin-inline-start: -16px;
+	fill: currentcolor;
+	vertical-align: text-bottom;
+}
+
 .headline-post__options {
 	align-self: flex-start;
 
