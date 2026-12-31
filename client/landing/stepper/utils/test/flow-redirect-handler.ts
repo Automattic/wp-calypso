@@ -128,7 +128,7 @@ describe( 'flow redirect handler', () => {
 	] )( 'sends %s links with %o to the Themes page', ( pathname, search, expected ) => {
 		redirectPathIfNecessary( pathname, search );
 
-		expect( browserLocation.assign ).toHaveBeenCalledWith( expected );
+		expect( browserLocation.replace ).toHaveBeenCalledWith( expected );
 	} );
 
 	it( 'sends blog sites’ Launchpad to the build flow without treating write as removed', () => {

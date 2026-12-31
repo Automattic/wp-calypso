@@ -116,7 +116,8 @@ const REMOVED_TAILORED_FLOWS: RedirectRule[] = [
 	{ flow: 'connect-domain', to: '/start:lang?' },
 	{ flow: 'reblogging', to: '/setup/onboarding:lang?' },
 	{ flow: 'update-options', to: toSitePath( '/home' ) },
-	{ flow: 'update-design', to: toSitePath( '/themes' ) },
+	// Still linked from My Home's checklist, so don't leave a Back button that bounces here.
+	{ flow: 'update-design', to: toSitePath( '/themes' ), replace: true },
 	// Still linked from the store admin, so don't leave a Back button that bounces here.
 	{ flow: 'woo-hosted-plans', to: '/setup/plan-upgrade', replace: true },
 ];
