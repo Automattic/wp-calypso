@@ -58,6 +58,7 @@ const UNSUPPORTED_BROWSERS = new Map( [
 	[ 'Chrome', ( ua ) => getMajorVersion( ua.version ) <= 79 ],
 	[ 'Safari', ( ua ) => getMajorVersion( ua.version ) <= 13 ],
 	[ 'Opera', ( ua ) => getMajorVersion( ua.version ) <= 66 ],
+	[ 'Android Browser', () => true ],
 ] );
 
 /**
