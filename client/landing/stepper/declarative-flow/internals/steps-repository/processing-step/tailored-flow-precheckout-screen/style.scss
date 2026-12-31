@@ -8,8 +8,7 @@
 			z-index: 1;
 		}
 	}
-	.newsletter,
-	.update-design {
+	.newsletter {
 		.signup-header {
 			.signup-header__right {
 				visibility: hidden;
@@ -17,6 +16,7 @@
 		}
 
 		.processing-step__container {
+			background-color: var(--studio-gray-0);
 			height: 100%;
 			width: 100%;
 			position: fixed;
@@ -39,12 +39,6 @@
 			@include break-medium {
 				width: 540px;
 			}
-		}
-	}
-
-	.newsletter {
-		.processing-step__container {
-			background-color: var(--studio-gray-0);
 		}
 
 		.wpcom__loading-progress-bar {

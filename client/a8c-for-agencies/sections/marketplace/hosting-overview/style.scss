@@ -12,7 +12,6 @@
 	background: $header-background-color !important;
 
 	.hosting-dashboard-layout__body {
-		max-height: auto;
 		padding: 0;
 		background: var( --color-surface );
 
@@ -30,7 +29,6 @@
 	}
 
 	.hosting-dashboard-layout__top-wrapper {
-		max-height: auto;
 		background: $header-background-color;
 		border-block-end: none;
 		padding-block-end: 0;

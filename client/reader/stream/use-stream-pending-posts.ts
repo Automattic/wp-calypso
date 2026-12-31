@@ -12,6 +12,7 @@ import { buildStreamQueryParams, normalizeStreamPage } from 'calypso/reader/data
 import { analyticsForStream } from 'calypso/reader/data/stream/normalization';
 import { keyToString } from 'calypso/reader/post-key';
 import { useDispatch } from 'calypso/state';
+import { removeCrossPostedComments } from './utils';
 import type { ReadStreamQueryParams, ReadStreamResponse } from '@automattic/api-core';
 import type { StreamItem } from 'calypso/reader/data/stream';
 
@@ -26,6 +27,8 @@ interface UseStreamPendingPostsOptions {
 	 * stream itself is suppressed (`forcePlaceholders`).
 	 */
 	shouldPoll?: boolean;
+	/** Whether to leave cross-posted comments out of `pendingCount`. */
+	hideComments?: boolean;
 	/**
 	 * Currently rendered items, used to compute how many polled head items are
 	 * "new" (not yet visible). Coming from `useInfiniteStream(...)` upstream.
@@ -76,11 +79,11 @@ const railcarId = ( railcar: unknown ): string | null => {
 
 type StreamInfiniteData = InfiniteData< ReadStreamResponse, PageHandle >;
 
-const countPendingItems = (
+const getPendingItems = (
 	pollPage: ReadStreamResponse | null | undefined,
 	items: StreamItem[],
 	streamType: string
-): number => {
+): StreamItem[] => {
 	const streamItems = pollPage ? normalizeStreamPage( pollPage, streamType ).streamItems : [];
 	const seen = new Set( items.map( postKeyId ) );
 	// Stop at the first polled-head item the user has already seen. Items past
@@ -88,7 +91,7 @@ const countPendingItems = (
 	// fetches `PER_POLL` items > `INITIAL_FETCH`), not new content. Mirrors the
 	// legacy reducer's `lastUpdated` date pre-filter.
 	const firstSeen = streamItems.findIndex( ( k ) => seen.has( postKeyId( k ) ) );
-	return firstSeen === -1 ? streamItems.length : firstSeen;
+	return firstSeen === -1 ? streamItems : streamItems.slice( 0, firstSeen );
 };
 
 const countPendingItemsFromPages = (
@@ -238,6 +241,7 @@ export function useStreamPendingPosts( {
 	localeSlug = null,
 	startDate = null,
 	shouldPoll = true,
+	hideComments = false,
 	items,
 }: UseStreamPendingPostsOptions ): UseStreamPendingPostsResult {
 	const dispatch = useDispatch();
@@ -313,10 +317,10 @@ export function useStreamPendingPosts( {
 		}
 	}, [ pollHead.data, streamKey, streamType, queryClient, dispatch ] );
 
-	const pendingCount = useMemo(
-		() => countPendingItems( pollHead.data, items, streamType ),
-		[ pollHead.data, items, streamType ]
-	);
+	const pendingCount = useMemo( () => {
+		const pendingItems = getPendingItems( pollHead.data, items, streamType );
+		return ( hideComments ? removeCrossPostedComments( pendingItems ) : pendingItems ).length;
+	}, [ pollHead.data, items, streamType, hideComments ] );
 
 	const reset = useCallback( () => {
 		void queryClient.cancelQueries( { queryKey: pollQueryKey, exact: true }, { silent: true } );
@@ -334,7 +338,7 @@ export function useStreamPendingPosts( {
 			queryClient.setQueryData< StreamInfiniteData >( streamQueryKey, ( current ) => {
 				const currentPendingCount = current?.pages.length
 					? countPendingItemsFromPages( pollHead.data, current.pages, streamType )
-					: countPendingItems( pollHead.data, items, streamType );
+					: getPendingItems( pollHead.data, items, streamType ).length;
 				return currentPendingCount > 0
 					? prependPendingPage(
 							current,

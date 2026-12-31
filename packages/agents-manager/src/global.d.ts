@@ -44,6 +44,8 @@ declare const agentsManagerData:
 			sectionName?: string;
 			/** The site's canonical identity; injected on wp-admin only. */
 			site?: { ID?: number; domain?: string };
+			/** Whether Settings → Guidelines exists for this user. Absent on hosts that predate the flag. */
+			hasGuidelines?: boolean;
 			emptyViewHeading?: string;
 			emptyViewHelp?: string;
 			/** Set where Big Sky is enabled; AM then sends Big Sky's page context and shows AM's editor suggestions. */

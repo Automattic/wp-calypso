@@ -79,7 +79,6 @@ button {
 .copy-site,
 .use-my-domain:not( :has( .step-container-v2 ) ),
 .hundred-year-domain-transfer,
-.update-design,
 .hundred-year-plan,
 .hundred-year-domain,
 .entrepreneur,
@@ -350,12 +349,6 @@ button {
 				box-shadow: none;
 			}
 		}
-	}
-}
-
-.update-design {
-	.signup-header h1 {
-		display: none;
 	}
 }
 

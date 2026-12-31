@@ -1,5 +1,5 @@
 import { formatCurrency } from '@automattic/number-formatters';
-import { Icon, __experimentalVStack as VStack } from '@wordpress/components';
+import { Icon } from '@wordpress/components';
 import { createInterpolateElement } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
 import { check, code, lock, plus, trendingUp } from '@wordpress/icons';
@@ -245,13 +245,13 @@ export function Testimonials( { brand }: { brand: HostingBrand } ) {
 									alt=""
 									className="dashboard-marketplace-hosting__avatar"
 								/>
-								<VStack spacing={ 0.5 }>
+								<Stack direction="column" gap="xs" justify="center">
 									<Text variant="heading-md">{ testimonial.name }</Text>
 									<Text tone="muted">{ testimonial.title }</Text>
 									<Link openInNewTab href={ testimonial.link.url }>
 										{ testimonial.link.label }
 									</Link>
-								</VStack>
+								</Stack>
 							</Stack>
 						</Stack>
 					) ) }

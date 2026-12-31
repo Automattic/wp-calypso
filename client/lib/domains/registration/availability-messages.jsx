@@ -1,7 +1,7 @@
 /* eslint-disable no-case-declarations */
 
 import page from '@automattic/calypso-router';
-import { getTld } from '@automattic/domain-search';
+import { getTimeFromNow, getTld } from '@automattic/domain-search';
 import { localizeUrl } from '@automattic/i18n-utils';
 import {
 	CALYPSO_HELP_WITH_HELP_CENTER,
@@ -12,7 +12,6 @@ import {
 } from '@automattic/urls';
 import { addQueryArgs } from '@wordpress/url';
 import { translate } from 'i18n-calypso';
-import moment from 'moment';
 import { dashboardLink, wpcomLink } from 'calypso/dashboard/utils/link';
 import { domainAvailability } from 'calypso/lib/domains/constants';
 import { hasNonAsciiCharacters } from 'calypso/lib/domains/has-non-ascii-characters';
@@ -314,7 +313,7 @@ function getAvailabilityNotice(
 					comment: 'If a specific maintenance end time is unavailable, we will show this instead.',
 				} );
 				if ( maintenanceEndTime ) {
-					maintenanceEnd = moment.unix( maintenanceEndTime ).fromNow();
+					maintenanceEnd = getTimeFromNow( maintenanceEndTime );
 				}
 
 				message = translate(
@@ -338,7 +337,7 @@ function getAvailabilityNotice(
 				comment: 'If a specific maintenance end time is unavailable, we will show this instead.',
 			} );
 			if ( maintenanceEndTime ) {
-				maintenanceEnd = moment.unix( maintenanceEndTime ).fromNow();
+				maintenanceEnd = getTimeFromNow( maintenanceEndTime );
 			}
 
 			message = translate(

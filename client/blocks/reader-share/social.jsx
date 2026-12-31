@@ -6,10 +6,12 @@ import PopoverMenuItemClipboard from 'calypso/components/popover-menu/item-clipb
 import ReaderFacebookIcon from 'calypso/reader/components/icons/facebook-icon';
 import ReaderXIcon from 'calypso/reader/components/icons/x-icon';
 import ReaderPopoverMenu from 'calypso/reader/components/reader-popover/menu';
+import { useShareLink } from 'calypso/reader/data/share-codes';
 import * as stats from 'calypso/reader/stats';
 import { useDispatch } from 'calypso/state';
 import { infoNotice } from 'calypso/state/notices/actions';
 import { recordReaderTracksEvent } from 'calypso/state/reader/analytics/actions';
+import { ShareInviteControls } from './share-invite-controls';
 
 const getWindowCenterPosition = ( targetWidth, targetHeight ) => {
 	return {
@@ -22,7 +24,7 @@ const getWindowCenterPosition = ( targetWidth, targetHeight ) => {
  * Local variables
  */
 const actionMap = {
-	x( post ) {
+	x( post, url ) {
 		// Note: Changing the base URL to x.com breaks the sharing of the featured image
 		// when sharing the post; it seems the Twitter API may have been updated in the move
 		// to X. This works well as is, so let's just leave it for now. In the future, we can
@@ -30,7 +32,7 @@ const actionMap = {
 		const baseUrl = new URL( 'https://twitter.com/intent/tweet' );
 		const params = new URLSearchParams( {
 			text: post.title,
-			url: post.URL,
+			url,
 		} );
 		baseUrl.search = params.toString();
 
@@ -51,10 +53,10 @@ const actionMap = {
 			window.open( xUrl, '_blank' );
 		}
 	},
-	facebook( post ) {
+	facebook( post, url ) {
 		const baseUrl = new URL( 'https://www.facebook.com/sharer.php' );
 		const params = new URLSearchParams( {
-			u: post.URL,
+			u: url,
 			app_id: config( 'facebook_api_key' ),
 		} );
 		baseUrl.search = params.toString();
@@ -79,14 +81,31 @@ const actionMap = {
 			window.open( facebookUrl, '_blank' );
 		}
 	},
-	copy_link() {},
 };
 
 const ReaderSocialShareSelection = ( props ) => {
 	const translate = useTranslate();
 	const dispatch = useDispatch();
+	const shareUrl = useShareLink( props.post );
 
+	const recordShare = ( action ) => {
+		stats.recordAction( 'share_' + action );
+		stats.recordGaEvent( 'Clicked on Share to ' + action );
+		dispatch(
+			recordReaderTracksEvent(
+				'calypso_reader_share_action_picked',
+				{
+					action: action,
+					with_share_code: shareUrl !== props.post.URL,
+				},
+				{ post: props.post }
+			)
+		);
+	};
+
+	// The clipboard button doesn't call the menu's onClose, so record the share here.
 	const onCopyLinkClick = () => {
+		recordShare( 'copy_link' );
 		dispatch( infoNotice( translate( 'Link copied to clipboard.' ), { duration: 3000 } ) );
 	};
 
@@ -94,18 +113,8 @@ const ReaderSocialShareSelection = ( props ) => {
 		props.closeMenu();
 		const actionFunc = actionMap[ action ];
 		if ( actionFunc ) {
-			stats.recordAction( 'share_' + action );
-			stats.recordGaEvent( 'Clicked on Share to ' + action );
-			dispatch(
-				recordReaderTracksEvent(
-					'calypso_reader_share_action_picked',
-					{
-						action: action,
-					},
-					{ post: props.post }
-				)
-			);
-			actionFunc( props.post );
+			recordShare( action );
+			actionFunc( props.post, shareUrl );
 		}
 	};
 
@@ -135,12 +144,13 @@ const ReaderSocialShareSelection = ( props ) => {
 			</PopoverMenuItem>
 			<PopoverMenuItemClipboard
 				action="copy_link"
-				text={ props.post.URL }
+				text={ shareUrl }
 				onCopy={ onCopyLinkClick }
 				icon="link"
 			>
 				{ translate( 'Copy link' ) }
 			</PopoverMenuItemClipboard>
+			<ShareInviteControls />
 		</ReaderPopoverMenu>
 	);
 };

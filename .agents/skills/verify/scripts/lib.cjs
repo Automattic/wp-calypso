@@ -155,6 +155,54 @@ function watchForRefusedLogin( page ) {
 	return () => refused;
 }
 
+// Blackbox's public test keys.
+const BLACKBOX_TEST_KEYS = {
+	allow: '1xAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA',
+	block: '2xAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA',
+	challenge: '3xAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA',
+};
+const BLACKBOX_OUTCOMES = [ ...Object.keys( BLACKBOX_TEST_KEYS ), 'real' ];
+
+// Blackbox blocks scripted browsers. Test keys are allowed only via a8c proxy.
+async function routeBlackboxKey( context, outcome = 'allow' ) {
+	const testKey = BLACKBOX_TEST_KEYS[ outcome ];
+	if ( ! testKey ) {
+		return;
+	}
+	await context.route( 'https://blackbox-api.wp.com/v1/collect**', async ( route ) => {
+		const request = route.request();
+		if ( request.method() === 'GET' ) {
+			const url = new URL( request.url() );
+			url.searchParams.set( 'apikey', testKey );
+			await route.continue( { url: url.toString() } );
+			return;
+		}
+		if ( request.method() === 'POST' ) {
+			await route.continue( {
+				headers: { ...request.headers(), 'x-blackbox-api-key': testKey },
+			} );
+			return;
+		}
+		await route.continue();
+	} );
+}
+
+// Keeps the password out of --eval code.
+async function submitLoginForm( page, account ) {
+	const { TestAccount } = e2eRequire( '@automattic/calypso-e2e' );
+	const { credentials } = new TestAccount( account );
+	if ( ! credentials ) {
+		throw new UserActionRequired( `"${ account }" isn't an account in the E2E secrets.` );
+	}
+	const submit = page.locator( 'form button[type="submit"]' ).first();
+	await page.locator( '#usernameOrEmail' ).fill( credentials.username );
+	await submit.click();
+	await page.locator( '#password' ).fill( credentials.password );
+	const response = page.waitForResponse( /action=login-endpoint/ );
+	await submit.click();
+	return ( await response ).json();
+}
+
 async function logInTestAccount( account ) {
 	// Logging in on calypso.localhost can't set the wordpress.com session cookie (it would
 	// be a cross-site cookie), so log in on wordpress.com itself.
@@ -182,6 +230,7 @@ async function logInTestAccount( account ) {
 	const browser = await launchBrowser();
 	try {
 		const context = await browser.newContext();
+		await routeBlackboxKey( context );
 		const page = await context.newPage();
 		// The same steps as TestAccount.authenticate() on a first login, without its login lock:
 		// a killed login leaves that lock behind, and every later login waits on it forever.
@@ -261,6 +310,7 @@ async function logInOwnAccount( { timeoutMs = 10 * 60 * 1000 } = {} ) {
 module.exports = {
 	AGENCY_ACCOUNT,
 	AUTH_COMMAND,
+	BLACKBOX_OUTCOMES,
 	DEFAULT_ACCOUNT,
 	REPO_ROOT,
 	OWN_ACCOUNT,
@@ -271,7 +321,9 @@ module.exports = {
 	launchBrowser,
 	logInOwnAccount,
 	logInTestAccount,
+	routeBlackboxKey,
 	saveState,
 	statePath,
+	submitLoginForm,
 	testAccountSite,
 };

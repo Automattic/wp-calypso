@@ -5,14 +5,8 @@ declare module '@wordpress/format-library/build-module/default-formats' {
 
 	export default formats;
 }
-declare module '!!css-loader!sass-loader!./inline-iframe-style.scss' {
-	const css: Array< [ string, string ] >;
-
-	export default css;
-}
-
-declare module '!!css-loader!sass-loader!./inline-iframe-style-dark-mode.scss' {
-	const css: Array< [ string, string ] >;
+declare module '*.css?inline' {
+	const css: string;
 
 	export default css;
 }

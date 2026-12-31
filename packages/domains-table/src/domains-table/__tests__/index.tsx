@@ -1,6 +1,6 @@
 import { fireEvent, getByText, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import moment from 'moment';
+import { addDays, subDays } from 'date-fns';
 import React from 'react';
 import { vi } from 'vitest';
 import '@testing-library/jest-dom/vitest';
@@ -648,7 +648,7 @@ describe( 'column sorting', () => {
 			has_registration: true,
 			current_user_is_owner: true,
 			expired: false,
-			expiry: moment().add( 29, 'days' ).toISOString(),
+			expiry: addDays( new Date(), 29 ).toISOString(),
 		} );
 
 		const [ errorPartial, errorFull ] = testDomain( {
@@ -658,8 +658,8 @@ describe( 'column sorting', () => {
 			type: 'mapping',
 			has_registration: false,
 			expired: false,
-			registration_date: moment().subtract( 5, 'days' ).toISOString(),
-			expiry: moment().add( 60, 'days' ).toISOString(),
+			registration_date: subDays( new Date(), 5 ).toISOString(),
+			expiry: addDays( new Date(), 60 ).toISOString(),
 			points_to_wpcom: false,
 			auto_renewing: false,
 		} );

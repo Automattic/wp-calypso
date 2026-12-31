@@ -29,8 +29,9 @@ import {
 	FEATURE_WOOCOMMERCE_HOSTING,
 	WPCOM_FEATURES_PREMIUM_THEMES_UNLIMITED,
 } from '@automattic/calypso-products';
+import { formatCurrency } from '@automattic/number-formatters';
 import { useMemo } from '@wordpress/element';
-import { useTranslate } from 'i18n-calypso';
+import i18n, { useTranslate } from 'i18n-calypso';
 import { hasTailoredFeatureList } from '../../constants';
 import { withAiCreditsForPlanCard } from '../../lib/ai-credits';
 import getPlanFeaturesObject from '../../lib/get-plan-features-object';
@@ -162,9 +163,6 @@ function getPlansGridRedesignFeatureTitleOverride(
 	if ( featureSlug === FEATURE_ADVANCED_SEO_TOOLS ) {
 		return translate( 'Advanced SEO tools' );
 	}
-	if ( isPremiumPlan( planSlug ) && featureSlug === FEATURE_UPLOAD_VIDEO ) {
-		return translate( 'Ad-free video hosting' );
-	}
 	if ( isBusinessOrEcommercePlan( planSlug ) && featureSlug === FEATURE_PRIORITY_24_7_SUPPORT ) {
 		return translate( 'Free 24/7 priority support' );
 	}
@@ -180,9 +178,6 @@ function getPlansGridRedesignFeatureTitleOverride(
 	if ( isBusinessOrEcommercePlan( planSlug ) && featureSlug === FEATURE_EMAIL_MARKETING ) {
 		return translate( 'Built-in email marketing' );
 	}
-	if ( isBusinessOrEcommercePlan( planSlug ) && featureSlug === FEATURE_BLAZE_AD_CREDITS ) {
-		return translate( '$200 in ad credits' );
-	}
 	if ( isBusinessOrEcommercePlan( planSlug ) && featureSlug === FEATURE_SITE_STAGING_SITES ) {
 		return translate( 'Staging site' );
 	}
@@ -192,13 +187,28 @@ function getPlansGridRedesignFeatureTitleOverride(
 function applyPlansGridRedesignFeatureTitleOverrides(
 	features: FeatureObject[],
 	planSlug: string,
-	translate: ( text: string ) => TranslateResult
+	translate: ReturnType< typeof useTranslate >
 ): FeatureObject[] {
 	if ( ! isPremiumPlan( planSlug ) && ! isBusinessOrEcommercePlan( planSlug ) ) {
 		return features;
 	}
 
 	return features.map( ( feature ) => {
+		if ( isBusinessOrEcommercePlan( planSlug ) && feature.getSlug() === FEATURE_BLAZE_AD_CREDITS ) {
+			return {
+				...feature,
+				getTitle: () =>
+					i18n.fixMe( {
+						text: '%(amount)s in ad credits',
+						newCopy: translate( '%(amount)s in ad credits', {
+							args: { amount: formatCurrency( 200, 'USD', { stripZeros: true } ) },
+							comment:
+								'%(amount)s is the ad credit value in US dollars, including the currency symbol, e.g. US$200.',
+						} ),
+						oldCopy: translate( '$200 in ad credits' ),
+					} )!,
+			};
+		}
 		const titleOverride = getPlansGridRedesignFeatureTitleOverride(
 			planSlug,
 			feature.getSlug(),

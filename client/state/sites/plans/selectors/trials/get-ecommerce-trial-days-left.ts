@@ -1,4 +1,4 @@
-import moment, { Moment } from 'moment';
+import { millisecondsInDay } from 'date-fns/constants';
 import getECommerceTrialExpiration from './get-ecommerce-trial-expiration';
 import type { AppState } from 'calypso/types';
 
@@ -12,10 +12,10 @@ export default function getECommerceTrialDaysLeft(
 	state: AppState,
 	siteId: number
 ): number | null {
-	const trialExpirationDate: Moment | null = getECommerceTrialExpiration( state, siteId );
+	const trialExpirationDate = getECommerceTrialExpiration( state, siteId );
 	if ( ! trialExpirationDate ) {
 		return null;
 	}
 
-	return trialExpirationDate.diff( moment().utc(), 'days', true );
+	return ( trialExpirationDate.getTime() - Date.now() ) / millisecondsInDay;
 }

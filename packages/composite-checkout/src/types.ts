@@ -302,7 +302,8 @@ export interface CheckoutStepGroupState {
 	stepIdMap: StepIdMap;
 	stepCompleteCallbackMap: StepCompleteCallbackMap;
 	stepSkipValidationOnSubmitMap: Record< number, boolean >;
-	hasUserInteractedWithSteps: boolean;
+	/** The numbered step the user last used a control in, or that "Continue" last took them to. */
+	stepNumberUserIsWorkingOn: number | null;
 }
 
 export interface CheckoutStepGroupActions {
@@ -320,7 +321,7 @@ export interface CheckoutStepGroupActions {
 	) => void;
 	getStepCompleteCallback: ( stepNumber: number ) => StepCompleteCallback;
 	setTotalSteps: ( totalSteps: number ) => void;
-	setHasUserInteractedWithSteps: ( value: boolean ) => void;
+	setStepNumberUserIsWorkingOn: ( stepNumber: number | null ) => void;
 }
 
 export type TogglePaymentMethod = ( paymentMethodId: string, available: boolean ) => void;

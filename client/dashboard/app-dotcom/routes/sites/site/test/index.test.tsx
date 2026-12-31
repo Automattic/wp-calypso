@@ -2,15 +2,51 @@
  * @vitest-environment jsdom
  */
 
-import { screen, waitFor } from '@testing-library/react';
+import { DotcomPlans } from '@automattic/api-core';
+import { siteJetpackMonitorStatusQuery, sitePurchasesQuery } from '@automattic/api-queries';
+import { act, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import nock from 'nock';
+import { vi } from 'vitest';
+import { loadExperimentAssignment } from 'calypso/lib/explat';
 import SiteOverviewScreen from '..';
 import { APP_CONTEXT_DEFAULT_CONFIG } from '../../../../../app/context';
-import { renderLoaded } from '../../../../../test-utils';
+import { render, renderLoaded } from '../../../../../test-utils';
 import { mockMediaStorage, mockSiteOverview } from '../../../../../test-utils/render-route';
 import type { AppConfig } from '../../../../../app/context';
 import type { Site, User } from '@automattic/api-core';
+
+vi.mock( 'calypso/lib/explat', () => ( {
+	useExperiment: vi.fn( () => [ false, null ] ),
+	loadExperimentAssignment: vi.fn(),
+} ) );
+
+const mockLoadExperimentAssignment = vi.mocked( loadExperimentAssignment );
+
+const PLAN_OFFER_EXPERIMENT = 'calypso_site_overview_free_plan_offer_202701_v1';
+const UPGRADE_BUTTON_EXPERIMENT = 'calypso_site_overview_free_upgrade_button_202701_v1';
+
+function assignVariations( variations: Record< string, string > ) {
+	mockLoadExperimentAssignment.mockImplementation( async ( experimentName ) => ( {
+		experimentName,
+		variationName: variations[ experimentName ] ?? null,
+		retrievedTimestamp: Date.now(),
+		ttl: 60,
+	} ) );
+}
+
+function keepAssignmentLoading( loadingExperiment: string ) {
+	mockLoadExperimentAssignment.mockImplementation( ( experimentName ) =>
+		experimentName === loadingExperiment
+			? new Promise( () => {} )
+			: Promise.resolve( {
+					experimentName,
+					variationName: null,
+					retrievedTimestamp: Date.now(),
+					ttl: 60,
+				} )
+	);
+}
 
 const site = {
 	ID: 1,
@@ -54,54 +90,54 @@ async function waitForPlanName( planName: string ) {
 	await screen.findByText( planName );
 }
 
+const DEFAULT_PLANS = {
+	1: {
+		current_plan: true,
+		original_price: { amount: 0 },
+		cost_overrides: [],
+	},
+};
+
+function mockOverviewApis( plans: object = DEFAULT_PLANS, purchases: object[] = [] ) {
+	nock( 'https://public-api.wordpress.com' )
+		.persist()
+		.get( '/rest/v1.1/me/preferences' )
+		.query( true )
+		.reply( 200, { calypso_preferences: {} } );
+
+	nock( 'https://public-api.wordpress.com' )
+		.persist()
+		.get( '/rest/v1.2/all-domains' )
+		.query( true )
+		.reply( 200, { domains: [] } );
+
+	nock( 'https://public-api.wordpress.com' )
+		.persist()
+		.get( `/rest/v1.4/sites/${ site.ID }/plans` )
+		.query( true )
+		.reply( 200, {
+			plans,
+		} );
+
+	const api = nock( 'https://public-api.wordpress.com' ).persist();
+	api.get( '/rest/v1.1/products/' ).query( true ).reply( 200, {} );
+	api.get( '/rest/v1.2/upgrades' ).query( { site: site.ID } ).reply( 200, purchases );
+	api.get( `/wp/v2/sites/${ site.ID }/themes` ).query( true ).reply( 200, [] );
+	api.get( `/wpcom/v2/sites/${ site.ID }/launchpad` ).query( true ).reply( 200, { checklist: [] } );
+	api.get( `/wpcom/v2/sites/${ site.ID }/preview-links` ).query( true ).reply( 200, [] );
+	api
+		.get( `/wpcom/v2/sites/${ site.ID }/scan` )
+		.query( true )
+		.reply( 200, { state: 'idle', threats: [] } );
+	api.get( `/wpcom/v2/sites/${ site.ID }/site-profiler/pages` ).query( true ).reply( 200, [] );
+	api.get( `/wpcom/v2/sites/${ site.ID }/staging-site/sync-state` ).query( true ).reply( 200, {} );
+}
+
 describe( '<SiteOverviewScreen>', () => {
 	beforeEach( () => {
 		window.history.replaceState( {}, '', '/' );
-
-		nock( 'https://public-api.wordpress.com' )
-			.persist()
-			.get( '/rest/v1.1/me/preferences' )
-			.query( true )
-			.reply( 200, { calypso_preferences: {} } );
-
-		nock( 'https://public-api.wordpress.com' )
-			.persist()
-			.get( '/rest/v1.2/all-domains' )
-			.query( true )
-			.reply( 200, { domains: [] } );
-
-		nock( 'https://public-api.wordpress.com' )
-			.persist()
-			.get( `/rest/v1.4/sites/${ site.ID }/plans` )
-			.query( true )
-			.reply( 200, {
-				plans: {
-					1: {
-						current_plan: true,
-						original_price: { amount: 0 },
-						cost_overrides: [],
-					},
-				},
-			} );
-
-		const api = nock( 'https://public-api.wordpress.com' ).persist();
-		api.get( '/rest/v1.1/products/' ).query( true ).reply( 200, {} );
-		api.get( '/rest/v1.2/upgrades' ).query( { site: site.ID } ).reply( 200, [] );
-		api.get( `/wp/v2/sites/${ site.ID }/themes` ).query( true ).reply( 200, [] );
-		api
-			.get( `/wpcom/v2/sites/${ site.ID }/launchpad` )
-			.query( true )
-			.reply( 200, { checklist: [] } );
-		api.get( `/wpcom/v2/sites/${ site.ID }/preview-links` ).query( true ).reply( 200, [] );
-		api
-			.get( `/wpcom/v2/sites/${ site.ID }/scan` )
-			.query( true )
-			.reply( 200, { state: 'idle', threats: [] } );
-		api.get( `/wpcom/v2/sites/${ site.ID }/site-profiler/pages` ).query( true ).reply( 200, [] );
-		api
-			.get( `/wpcom/v2/sites/${ site.ID }/staging-site/sync-state` )
-			.query( true )
-			.reply( 200, {} );
+		assignVariations( {} );
+		mockOverviewApis();
 	} );
 
 	describe( 'header', () => {
@@ -148,6 +184,139 @@ describe( '<SiteOverviewScreen>', () => {
 				await screen.findByText( 'Set up two-step authentication to access WP Admin' )
 			).toBeVisible();
 			expect( screen.getByText( /Test Site requires two-step authentication/ ) ).toBeVisible();
+		} );
+
+		describe( 'when Jetpack Monitor watches the site', () => {
+			const monitoredSite = {
+				...site,
+				jetpack: true,
+				is_wpcom_atomic: true,
+				jetpack_modules: [ 'monitor' ],
+				capabilities: { manage_options: true },
+			} as Site;
+			const downStatus = {
+				status: false,
+				monitor_url: 'https://test-site.wordpress.com',
+				last_status_change: '2026-01-05 10:30:00',
+			};
+			const downNotice = 'Your site appears to be down for visitors';
+
+			function mockMonitorStatus( statusCode: number, body: object ) {
+				const onRequest = vi.fn();
+				nock( 'https://public-api.wordpress.com' )
+					.persist()
+					.get( `/wpcom/v2/sites/${ site.ID }/jetpack-monitor-status` )
+					.query( true )
+					.reply( () => {
+						onRequest();
+						return [ statusCode, body ];
+					} );
+				return onRequest;
+			}
+
+			beforeEach( () => {
+				mockSiteOverview( site );
+			} );
+
+			test( 'shows that the site is down, since when, and how to fix it', async () => {
+				mockSite( monitoredSite );
+				mockMonitorStatus( 200, downStatus );
+
+				await renderLoaded( <SiteOverviewScreen siteSlug={ site.slug } /> );
+
+				expect( await screen.findByText( downNotice ) ).toBeVisible();
+				expect( screen.getByText( /Jetpack Monitor reported .*Jan 5, 2026/ ) ).toBeVisible();
+				expect( screen.getByRole( 'link', { name: 'Restore from a backup' } ) ).toHaveAttribute(
+					'href',
+					`/sites/${ site.slug }/backups`
+				);
+				expect( screen.getByRole( 'link', { name: 'Connect over SFTP/SSH' } ) ).toHaveAttribute(
+					'href',
+					`/sites/${ site.slug }/settings/sftp-ssh`
+				);
+			} );
+
+			test.each( [
+				[ 403, { code: 'unauthorized', message: 'Not authorized.' } ],
+				[ 500, { code: 'server_error', message: 'Server error.' } ],
+			] )(
+				'hides the notice when a later request for the status fails with %i',
+				async ( statusCode, body ) => {
+					mockSite( monitoredSite );
+					nock( 'https://public-api.wordpress.com' )
+						.get( `/wpcom/v2/sites/${ site.ID }/jetpack-monitor-status` )
+						.query( true )
+						.reply( 200, downStatus )
+						.get( `/wpcom/v2/sites/${ site.ID }/jetpack-monitor-status` )
+						.query( true )
+						.reply( statusCode, body );
+					const { queryClient } = await renderLoaded(
+						<SiteOverviewScreen siteSlug={ site.slug } />
+					);
+					expect( await screen.findByText( downNotice ) ).toBeVisible();
+
+					const { queryKey } = siteJetpackMonitorStatusQuery( site.ID );
+					await act( () => queryClient.refetchQueries( { queryKey } ) );
+
+					expect( queryClient.getQueryState( queryKey ) ).toMatchObject( {
+						status: 'error',
+						data: downStatus,
+					} );
+					await waitFor( () => expect( screen.queryByText( downNotice ) ).not.toBeInTheDocument() );
+				}
+			);
+
+			test.each( [
+				[ 'the site is up', 200, { ...downStatus, status: true } ],
+				[ 'the site was never checked', 200, { ...downStatus, last_status_change: null } ],
+				[
+					'the last status change is a zero date',
+					200,
+					{ ...downStatus, last_status_change: '0000-00-00 00:00:00' },
+				],
+				[ 'Monitor is off', 400, { code: 'monitor_not_active', message: 'Not active.' } ],
+				[ 'the request is refused', 403, { code: 'unauthorized', message: 'Not authorized.' } ],
+			] )( 'shows no down notice when %s', async ( _, statusCode, body ) => {
+				mockSite( monitoredSite );
+				const onRequest = mockMonitorStatus( statusCode, body );
+
+				await renderLoaded( <SiteOverviewScreen siteSlug={ site.slug } /> );
+
+				expect( await getCard( 'Visibility' ) ).toBeVisible();
+				expect( onRequest ).toHaveBeenCalledTimes( 1 );
+				expect( screen.queryByText( downNotice ) ).not.toBeInTheDocument();
+			} );
+
+			test( 'shows only the unreachable notice when Jetpack cannot reach the site', async () => {
+				nock( 'https://public-api.wordpress.com' ).post( '/rest/v1.1/logstash' ).reply( 200 );
+				mockSite( {
+					...monitoredSite,
+					__inaccessible_jetpack_error: new Error( 'Connection failed' ),
+				} as Site );
+				const onRequest = mockMonitorStatus( 200, downStatus );
+
+				await renderLoaded( <SiteOverviewScreen siteSlug={ site.slug } /> );
+
+				expect( await screen.findByText( 'Your site isn’t responding' ) ).toBeVisible();
+				expect( screen.queryByText( downNotice ) ).not.toBeInTheDocument();
+				expect( onRequest ).not.toHaveBeenCalled();
+			} );
+
+			test.each( [
+				[ 'a Simple site', { jetpack: false, is_wpcom_atomic: false } ],
+				[ 'a self-hosted site', { is_wpcom_atomic: false, jetpack_connection: true } ],
+				[ 'a user who cannot manage the site', { capabilities: { manage_options: false } } ],
+				[ 'a site with the Monitor module off', { jetpack_modules: [] } ],
+			] )( 'does not request the status for %s', async ( _, overrides ) => {
+				mockSite( { ...monitoredSite, ...overrides } as Site );
+				const onRequest = mockMonitorStatus( 200, downStatus );
+
+				await renderLoaded( <SiteOverviewScreen siteSlug={ site.slug } /> );
+
+				expect( await getCard( 'Visibility' ) ).toBeVisible();
+				expect( onRequest ).not.toHaveBeenCalled();
+				expect( screen.queryByText( downNotice ) ).not.toBeInTheDocument();
+			} );
 		} );
 
 		test( 'shows the migration-completed notice alongside the arbiter’s notice when arriving from a finished migration', async () => {
@@ -660,6 +829,299 @@ describe( '<SiteOverviewScreen>', () => {
 
 			expect( await screen.findByText( 'We can’t import this site' ) ).toBeVisible();
 			expect( screen.queryByText( 'Your move stopped' ) ).not.toBeInTheDocument();
+		} );
+	} );
+
+	describe( 'free-site upsells experiments', () => {
+		const freeSite = {
+			...site,
+			plan: {
+				product_slug: DotcomPlans.FREE_PLAN,
+				product_name_short: 'Free',
+				is_free: true,
+			},
+		} as unknown as Site;
+
+		const freeAndPersonalPlans = {
+			1: {
+				product_slug: DotcomPlans.FREE_PLAN,
+				current_plan: true,
+				original_price: { amount: 0 },
+				cost_overrides: [],
+			},
+			1009: {
+				product_slug: DotcomPlans.PERSONAL,
+				raw_price_integer: 4800,
+				currency_code: 'USD',
+				original_price: { amount: 48 },
+				cost_overrides: [],
+			},
+		};
+
+		// The suite's plans reply has no Personal plan to price, and the first reply registered wins.
+		function mockFreeSite( {
+			plans = freeAndPersonalPlans,
+			purchases = [],
+			domainSuggestions = [],
+			maxStorageBytes = 1024 ** 3,
+		}: {
+			plans?: object;
+			purchases?: object[];
+			domainSuggestions?: object[];
+			maxStorageBytes?: number;
+		} = {} ) {
+			nock.cleanAll();
+			mockOverviewApis( plans, purchases );
+			nock( 'https://public-api.wordpress.com' )
+				.persist()
+				.get( '/rest/v1.1/domains/suggestions' )
+				.query( true )
+				.reply( 200, domainSuggestions );
+			mockMediaStorage( freeSite, { max_storage_bytes: maxStorageBytes } );
+			mockSite( freeSite );
+			mockSiteOverview( freeSite );
+		}
+
+		test( 'shows today’s Plan card and header in control', async () => {
+			assignVariations( {
+				[ PLAN_OFFER_EXPERIMENT ]: 'control',
+				[ UPGRADE_BUTTON_EXPERIMENT ]: 'control',
+			} );
+			mockFreeSite();
+
+			await renderLoaded( <SiteOverviewScreen siteSlug={ site.slug } /> );
+
+			expect( await getCard( 'Plan' ) ).toBeVisible();
+			expect( screen.getByRole( 'link', { name: /WP Admin/ } ) ).toHaveClass( 'is-primary' );
+			expect( screen.queryByRole( 'link', { name: 'Upgrade' } ) ).not.toBeInTheDocument();
+			expect( screen.queryByText( 'Personal adds' ) ).not.toBeInTheDocument();
+		} );
+
+		test( 'holds back only the Plan card while its assignment loads', async () => {
+			keepAssignmentLoading( PLAN_OFFER_EXPERIMENT );
+			mockFreeSite();
+
+			render( <SiteOverviewScreen siteSlug={ site.slug } /> );
+
+			expect( await getCard( 'Visibility' ) ).toBeVisible();
+			expect( await getCard( 'Plan' ) ).toHaveClass( 'dashboard-overview-card--disabled' );
+			expect( screen.getByRole( 'link', { name: /WP Admin/ } ) ).toBeVisible();
+			expect( screen.queryByText( 'Personal adds' ) ).not.toBeInTheDocument();
+		} );
+
+		test( 'keeps WP Admin as the main button while the upgrade button assignment loads', async () => {
+			keepAssignmentLoading( UPGRADE_BUTTON_EXPERIMENT );
+			mockFreeSite();
+
+			render( <SiteOverviewScreen siteSlug={ site.slug } /> );
+
+			expect( await screen.findByRole( 'link', { name: /WP Admin/ } ) ).toHaveClass( 'is-primary' );
+			expect( screen.queryByRole( 'link', { name: 'Upgrade' } ) ).not.toBeInTheDocument();
+		} );
+
+		test( 'sells Personal, with a domain, in the Plan card in plan_offer', async () => {
+			assignVariations( { [ PLAN_OFFER_EXPERIMENT ]: 'plan_offer' } );
+			mockFreeSite();
+
+			await renderLoaded( <SiteOverviewScreen siteSlug={ site.slug } /> );
+
+			const planCard = await getCard( 'Personal adds' );
+			expect( planCard ).toHaveTextContent( 'Free forever' );
+			expect( planCard ).toHaveTextContent( 'free for the first year' );
+			expect( planCard ).toHaveTextContent( 'No ads on your site' );
+			expect( await screen.findByText( '$4/mo, billed yearly' ) ).toBeVisible();
+			expect( screen.getByRole( 'link', { name: 'Get Personal' } ) ).toHaveAttribute(
+				'href',
+				expect.stringContaining( `/checkout/${ site.slug }/${ DotcomPlans.PERSONAL }` )
+			);
+			expect( screen.getByRole( 'link', { name: /WP Admin/ } ) ).toHaveClass( 'is-primary' );
+		} );
+
+		test( 'lists what Personal adds, with a generic domain line when there is no suggestion', async () => {
+			assignVariations( { [ PLAN_OFFER_EXPERIMENT ]: 'plan_offer' } );
+			mockFreeSite();
+
+			await renderLoaded( <SiteOverviewScreen siteSlug={ site.slug } /> );
+
+			const features = await screen.findByRole( 'list', { name: 'Personal adds' } );
+			expect( within( features ).getAllByRole( 'listitem' ) ).toHaveLength( 3 );
+			await waitFor( () =>
+				expect( features ).toHaveTextContent( 'Your own domain, free for the first year' )
+			);
+		} );
+
+		test.each( [
+			[
+				'names a suggested domain and adds it to the cart',
+				undefined,
+				'test-site.com, free for the first year',
+				`${ DotcomPlans.PERSONAL },domain_reg:test-site.com`,
+			],
+			[
+				'neither names a premium domain nor adds it to the cart',
+				true,
+				'Your own domain, free for the first year',
+				DotcomPlans.PERSONAL,
+			],
+		] )( '%s in plan_offer', async ( _, is_premium, domainLine, products ) => {
+			assignVariations( { [ PLAN_OFFER_EXPERIMENT ]: 'plan_offer' } );
+			mockFreeSite( {
+				domainSuggestions: [
+					{ domain_name: 'test-site.com', product_slug: 'domain_reg', is_premium },
+				],
+			} );
+
+			await renderLoaded( <SiteOverviewScreen siteSlug={ site.slug } /> );
+
+			const features = await screen.findByRole( 'list', { name: 'Personal adds' } );
+			await waitFor( () => expect( features ).toHaveTextContent( domainLine ) );
+			expect( screen.getByRole( 'link', { name: 'Get Personal' } ) ).toHaveAttribute(
+				'href',
+				expect.stringContaining( `/checkout/${ site.slug }/${ products }?` )
+			);
+		} );
+
+		test.each( [
+			[ 'links to all purchases when the Free site has one', [ { ID: 7, blog_id: site.ID } ], 1 ],
+			[ 'has no purchases link when the Free site has none', [], 0 ],
+		] )( '%s in plan_offer', async ( _, purchases, count ) => {
+			assignVariations( { [ PLAN_OFFER_EXPERIMENT ]: 'plan_offer' } );
+			mockFreeSite( { purchases } );
+
+			const { queryClient } = await renderLoaded( <SiteOverviewScreen siteSlug={ site.slug } /> );
+
+			await getCard( 'Personal adds' );
+			await waitFor( () =>
+				expect( queryClient.getQueryData( sitePurchasesQuery( site.ID ).queryKey ) ).toHaveLength(
+					count
+				)
+			);
+			await waitFor( () =>
+				expect( screen.queryAllByText( 'See all purchases' ) ).toHaveLength( count )
+			);
+		} );
+
+		test.each( [
+			[ 'compares Personal’s storage with a smaller limit', 1, [ '6 GB storage, up from 1 GB' ] ],
+			[ 'leaves out storage when the site already has more', 11, [] ],
+		] )( '%s in plan_offer', async ( _, maxStorageGb, storageLines ) => {
+			assignVariations( { [ PLAN_OFFER_EXPERIMENT ]: 'plan_offer' } );
+			mockFreeSite( { maxStorageBytes: maxStorageGb * 1024 ** 3 } );
+
+			await renderLoaded( <SiteOverviewScreen siteSlug={ site.slug } /> );
+
+			const features = await screen.findByRole( 'list', { name: 'Personal adds' } );
+			await waitFor( () =>
+				expect(
+					within( features )
+						.queryAllByText( /storage/ )
+						.map( ( line ) => line.textContent )
+				).toEqual( storageLines )
+			);
+		} );
+
+		test( 'says the price is for the first year when Personal has an introductory offer', async () => {
+			assignVariations( { [ PLAN_OFFER_EXPERIMENT ]: 'plan_offer' } );
+			mockFreeSite( {
+				plans: {
+					...freeAndPersonalPlans,
+					1009: {
+						...freeAndPersonalPlans[ 1009 ],
+						introductory_offer_raw_price_integer: 2400,
+						introductory_offer_interval_unit: 'year',
+						introductory_offer_interval_count: 1,
+					},
+				},
+			} );
+
+			await renderLoaded( <SiteOverviewScreen siteSlug={ site.slug } /> );
+
+			expect( await screen.findByText( '$2/mo for the first year, billed yearly' ) ).toBeVisible();
+		} );
+
+		test( 'leaves out the price in plan_offer when Personal can’t be priced', async () => {
+			assignVariations( { [ PLAN_OFFER_EXPERIMENT ]: 'plan_offer' } );
+			mockFreeSite( { plans: { 1: freeAndPersonalPlans[ 1 ] } } );
+
+			await renderLoaded( <SiteOverviewScreen siteSlug={ site.slug } /> );
+
+			const planCard = await getCard( 'Personal adds' );
+			await waitFor( () =>
+				expect(
+					planCard.querySelector( '.dashboard-text-blur--is-blurred' )
+				).not.toBeInTheDocument()
+			);
+			expect( screen.queryByText( /billed yearly/ ) ).not.toBeInTheDocument();
+			expect( screen.getByRole( 'link', { name: 'Get Personal' } ) ).toBeVisible();
+		} );
+
+		test( 'adds a secondary Upgrade button before WP Admin in upgrade_button', async () => {
+			assignVariations( { [ UPGRADE_BUTTON_EXPERIMENT ]: 'upgrade_button' } );
+			mockFreeSite();
+
+			await renderLoaded( <SiteOverviewScreen siteSlug={ site.slug } /> );
+
+			const upgrade = await screen.findByRole( 'link', { name: 'Upgrade' } );
+			const wpAdmin = screen.getByRole( 'link', { name: /WP Admin/ } );
+			expect( upgrade ).toHaveClass( 'is-secondary' );
+			expect( upgrade ).toHaveAttribute(
+				'href',
+				expect.stringContaining( 'ref=site-overview-header-upgrade' )
+			);
+			expect( wpAdmin ).toHaveClass( 'is-primary' );
+			expect( upgrade.compareDocumentPosition( wpAdmin ) ).toBe( Node.DOCUMENT_POSITION_FOLLOWING );
+			expect( screen.queryByText( 'Personal adds' ) ).not.toBeInTheDocument();
+		} );
+
+		test( 'shows both changes when the user is in both treatments', async () => {
+			assignVariations( {
+				[ PLAN_OFFER_EXPERIMENT ]: 'plan_offer',
+				[ UPGRADE_BUTTON_EXPERIMENT ]: 'upgrade_button',
+			} );
+			mockFreeSite();
+
+			await renderLoaded( <SiteOverviewScreen siteSlug={ site.slug } /> );
+
+			expect( await getCard( 'Personal adds' ) ).toBeVisible();
+			expect( screen.getByRole( 'link', { name: 'Upgrade' } ) ).toBeVisible();
+		} );
+
+		test.each( [
+			[ PLAN_OFFER_EXPERIMENT, 'plan_offer', 'site-overview-plan-offer' ],
+			[ UPGRADE_BUTTON_EXPERIMENT, 'upgrade_button', 'site-overview-header-upgrade' ],
+		] )(
+			'records the variation on the %s upsell impression',
+			async ( experimentName, variation, upsellId ) => {
+				assignVariations( { [ experimentName ]: variation } );
+				mockFreeSite();
+
+				const { recordTracksEvent } = await renderLoaded(
+					<SiteOverviewScreen siteSlug={ site.slug } />
+				);
+
+				await waitFor( () =>
+					expect( recordTracksEvent ).toHaveBeenCalledWith(
+						'calypso_dashboard_upsell_impression',
+						expect.objectContaining( { upsell_id: upsellId, variation } )
+					)
+				);
+			}
+		);
+
+		test( 'records the variation when the plan_offer Plan card itself is clicked', async () => {
+			assignVariations( { [ PLAN_OFFER_EXPERIMENT ]: 'plan_offer' } );
+			mockFreeSite();
+
+			const { recordTracksEvent } = await renderLoaded(
+				<SiteOverviewScreen siteSlug={ site.slug } />
+			);
+
+			await userEvent.click( await screen.findByRole( 'link', { name: /Plan.*Free forever/ } ) );
+
+			expect( recordTracksEvent ).toHaveBeenCalledWith(
+				'calypso_dashboard_overview_card_click',
+				expect.objectContaining( { card_id: 'site-overview-plan', variation: 'plan_offer' } )
+			);
 		} );
 	} );
 } );

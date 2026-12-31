@@ -11,6 +11,10 @@ import 'calypso/state/data-layer/wpcom/users/auth-options';
 
 import 'calypso/state/login/init';
 
+// Module scope so it outlives a remounted form: verifying a session consumes it, and the
+// guarded reset after a lookup can be skipped when the form's surface changes mid-request.
+let lastLookupSessionId;
+
 /**
  * Retrieves the type of authentication of the account (regular, passwordless ...) of the specified user.
  * @param  {string}   usernameOrEmail Identifier of the user
@@ -53,10 +57,18 @@ export const getAuthAccountType = ( usernameOrEmail, blackbox ) => async ( dispa
 		return;
 	}
 
-	const blackboxSessionId = await blackbox.getSessionId();
+	let blackboxSessionId = await blackbox.getSessionId();
+	if ( blackboxSessionId && blackboxSessionId === lastLookupSessionId ) {
+		blackbox.reset( blackboxSessionId );
+		blackboxSessionId = await blackbox.getSessionId();
+	}
 	if ( blackboxSessionId === null ) {
 		dispatch( { type: LOGIN_AUTH_ACCOUNT_TYPE_REQUEST_FAILURE, error: null } );
 		return;
+	}
+
+	if ( blackboxSessionId ) {
+		lastLookupSessionId = blackboxSessionId;
 	}
 
 	dispatch( {

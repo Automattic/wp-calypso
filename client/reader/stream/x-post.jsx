@@ -4,7 +4,7 @@ import { uniqBy } from '@automattic/js-utils';
 import clsx from 'clsx';
 import { localize } from 'i18n-calypso';
 import { PureComponent } from 'react';
-import { HeadlineTime } from 'calypso/blocks/reader-post-card/headline-post';
+import { HeadlineLinkText, HeadlineTime } from 'calypso/blocks/reader-post-card/headline-post';
 import UnreadIndicator from 'calypso/blocks/reader-post-card/unread-indicator';
 import UserAvatar from 'calypso/blocks/user-avatar';
 import { useFeedQuery } from 'calypso/reader/data/feed';
@@ -188,7 +188,11 @@ export class CrossPost extends PureComponent {
 								target="_blank"
 								rel="noopener noreferrer"
 							>
-								{ xpostTitle }
+								{ this.props.view === 'compact' ? (
+									<HeadlineLinkText>{ xpostTitle }</HeadlineLinkText>
+								) : (
+									xpostTitle
+								) }
 							</a>
 						</h1>
 					) }

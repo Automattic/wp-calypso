@@ -45,7 +45,10 @@ export function UpiConfirmation( {
 
 	return (
 		<ConfirmationDialog className="upi-confirmation">
-			<UpiIframe src={ redirectUrl } title={ translate( 'Authorize UPI payment' ) as string } />
+			<UpiIframe
+				src={ redirectUrl }
+				title={ translate( 'Authorize UPI payment', { textOnly: true } ) }
+			/>
 			<button className="upi-confirmation__cancel" onClick={ () => cancel() }>
 				{ translate( 'Cancel payment' ) }
 			</button>

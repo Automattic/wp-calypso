@@ -6,10 +6,9 @@ import type { CheckoutRedesignPreview, CheckoutRedesignVariant } from './variant
 
 /**
  * Must match the ExPlat experiment exactly (and its variations, the arms'
- * names). A placeholder until the experiment exists: swap it before the flag
- * turns on.
+ * names).
  */
-export const CHECKOUT_REDESIGN_EXPERIMENT = 'calypso_checkout_redesign_202612';
+export const CHECKOUT_REDESIGN_EXPERIMENT = 'calypso_checkout_redesign_202612_v2';
 
 export interface CheckoutRedesign {
 	variant: CheckoutRedesignVariant;

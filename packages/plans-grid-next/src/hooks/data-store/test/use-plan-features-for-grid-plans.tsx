@@ -1,7 +1,12 @@
 /**
  * @vitest-environment jsdom
  */
-import { FEATURE_CUSTOM_DOMAIN, FEATURE_SIMPLE_PAYMENTS } from '@automattic/calypso-products';
+import {
+	FEATURE_CUSTOM_DOMAIN,
+	FEATURE_SIMPLE_PAYMENTS,
+	FEATURE_UPLOAD_VIDEO,
+	getFeaturesList,
+} from '@automattic/calypso-products';
 import { renderHook } from '@testing-library/react';
 import { vi } from 'vitest';
 import usePlanFeaturesForGridPlans from '../use-plan-features-for-grid-plans';
@@ -11,6 +16,7 @@ import type { FeatureList } from '@automattic/calypso-products';
 vi.mock( 'i18n-calypso', () => ( {
 	useTranslate: () => ( text: string ) => text,
 	translate: ( text: string ) => text,
+	default: { translate: ( text: string ) => text },
 	// requireActual( calypso-products ) below reaches @automattic/components, which localizes a
 	// class component at module scope.
 	localize: ( component: unknown ) => component,
@@ -125,5 +131,22 @@ describe( 'usePlanFeaturesForGridPlans badges', () => {
 
 	it( 'keeps the New badge on Premium with hideFreeDomainBadge', () => {
 		expect( badgeFor( PREMIUM, FEATURE_SIMPLE_PAYMENTS, true ) ).toBe( 'New' );
+	} );
+} );
+
+describe( 'usePlanFeaturesForGridPlans redesign titles', () => {
+	it( 'does not promise video hosting on Premium, which has no VideoPress', () => {
+		const { result } = renderHook( () =>
+			usePlanFeaturesForGridPlans( {
+				gridPlans: GRID_PLANS,
+				allFeaturesList: getFeaturesList(),
+				usePlansGridRedesignFeatures: true,
+			} )
+		);
+
+		const uploadVideo = result.current[ PREMIUM ].wpcomFeatures.find(
+			( feature ) => feature.getSlug() === FEATURE_UPLOAD_VIDEO
+		);
+		expect( uploadVideo?.getTitle() ).toBe( 'Upload videos' );
 	} );
 } );

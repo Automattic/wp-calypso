@@ -32,7 +32,7 @@ function UnforwardedActionItem(
 			decoration={ decoration }
 			layout={ layout }
 			suffixAlignment={ suffixAlignment }
-			suffixSpacing={ layout === 'inline' ? 6 : undefined }
+			suffixSpacing={ layout === 'inline' ? 'xl' : undefined }
 			suffix={
 				actions && (
 					<ButtonStack

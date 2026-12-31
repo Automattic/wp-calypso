@@ -11,10 +11,16 @@ import {
 } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
 import clsx from 'clsx';
-import moment from 'moment';
 
 import './editor.scss';
 const name = 'a8c/task';
+
+const formatDate = ( date ) =>
+	new Date( date ).toLocaleDateString( document.documentElement.lang || undefined, {
+		// The date picker shows Gregorian years in every language.
+		calendar: 'gregory',
+		dateStyle: 'medium',
+	} );
 
 const edit = ( { attributes, setAttributes, mergeBlocks, onReplace, className } ) => {
 	const { assignedTo, content, placeholder, status, dueDate, startDate } = attributes;
@@ -35,8 +41,8 @@ const edit = ( { attributes, setAttributes, mergeBlocks, onReplace, className } 
 		},
 	];
 
-	const dueDateDisplay = dueDate ? moment( dueDate ).format( 'll' ) : '';
-	const startDateDisplay = startDate ? moment( startDate ).format( 'll' ) : '';
+	const dueDateDisplay = dueDate ? formatDate( dueDate ) : '';
+	const startDateDisplay = startDate ? formatDate( startDate ) : '';
 
 	return (
 		<>

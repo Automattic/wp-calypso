@@ -1,7 +1,7 @@
 import { isEnabled } from '@automattic/calypso-config';
 import { MaterialIcon, ExternalLink } from '@automattic/components';
 import { localizeUrl } from '@automattic/i18n-utils';
-import { formatNumber } from '@automattic/number-formatters';
+import { formatCurrency, formatNumber } from '@automattic/number-formatters';
 import { DOMAIN_PRICING_AND_AVAILABLE_TLDS } from '@automattic/urls';
 import i18n from 'i18n-calypso';
 import { MemoExoticComponent } from 'react';
@@ -62,7 +62,6 @@ import {
 	FEATURE_FREE_WORDPRESS_THEMES,
 	FEATURE_GOOGLE_ANALYTICS,
 	FEATURE_GOOGLE_ANALYTICS_V3,
-	FEATURE_GOOGLE_MY_BUSINESS,
 	FEATURE_HOSTING,
 	FEATURE_INSTALL_PLUGINS,
 	FEATURE_INSTANT_EMAIL_V2,
@@ -672,16 +671,6 @@ const FEATURES_LIST: FeatureList = {
 			i18n.translate(
 				"Track your site's stats with Google Analytics for a " +
 					'deeper understanding of your visitors and customers.'
-			),
-	},
-
-	[ FEATURE_GOOGLE_MY_BUSINESS ]: {
-		getSlug: () => FEATURE_GOOGLE_MY_BUSINESS,
-		getTitle: () => i18n.translate( 'Google Business Profile' ),
-		getDescription: () =>
-			i18n.translate(
-				'See how customers find you on Google -- and whether they visited your site ' +
-					'and looked for more info on your business -- by connecting to a Google Business Profile location.'
 			),
 	},
 
@@ -3367,16 +3356,49 @@ const FEATURES_LIST: FeatureList = {
 	},
 	[ FEATURE_BLAZE_AD_CREDITS ]: {
 		getSlug: () => FEATURE_BLAZE_AD_CREDITS,
-		getTitle: ( params ) =>
-			params?.isExperimentVariant
-				? i18n.translate( 'Free advertising credits worth $200' )
-				: i18n.translate( 'Blaze - Free ad credits ($200)' ),
-		getDescription: ( params ) =>
-			params?.isExperimentVariant
-				? i18n.translate( 'Promote your content with Blaze ads.' )
-				: i18n.translate(
-						'Promote your content across millions of sites with $200 in free Blaze ad credits.'
-					),
+		getTitle: ( params ) => {
+			const amount = formatCurrency( 200, 'USD', { stripZeros: true } );
+			if ( params?.isExperimentVariant ) {
+				return i18n.fixMe( {
+					text: 'Free advertising credits worth %(amount)s',
+					newCopy: i18n.translate( 'Free advertising credits worth %(amount)s', {
+						args: { amount },
+						comment:
+							'%(amount)s is the ad credit value in US dollars, including the currency symbol, e.g. US$200.',
+					} ),
+					oldCopy: i18n.translate( 'Free advertising credits worth $200' ),
+				} )!;
+			}
+			return i18n.fixMe( {
+				text: 'Blaze - Free ad credits (%(amount)s)',
+				newCopy: i18n.translate( 'Blaze - Free ad credits (%(amount)s)', {
+					args: { amount },
+					comment:
+						'%(amount)s is the ad credit value in US dollars, including the currency symbol, e.g. US$200.',
+				} ),
+				oldCopy: i18n.translate( 'Blaze - Free ad credits ($200)' ),
+			} )!;
+		},
+		getDescription: ( params ) => {
+			if ( params?.isExperimentVariant ) {
+				return i18n.translate( 'Promote your content with Blaze ads.' );
+			}
+			const amount = formatCurrency( 200, 'USD', { stripZeros: true } );
+			return i18n.fixMe( {
+				text: 'Promote your content across millions of sites with %(amount)s in free Blaze ad credits.',
+				newCopy: i18n.translate(
+					'Promote your content across millions of sites with %(amount)s in free Blaze ad credits.',
+					{
+						args: { amount },
+						comment:
+							'%(amount)s is the ad credit value in US dollars, including the currency symbol, e.g. US$200.',
+					}
+				),
+				oldCopy: i18n.translate(
+					'Promote your content across millions of sites with $200 in free Blaze ad credits.'
+				),
+			} )!;
+		},
 	},
 
 	[ FEATURE_UNLIMITED_ENTITIES ]: {

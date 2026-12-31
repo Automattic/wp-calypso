@@ -5,7 +5,6 @@ const frozenDeprecatedV1Flows = [
 	'copy-site',
 	'newsletter',
 	'entrepreneur',
-	'update-design',
 	'domain-and-plan',
 	'build',
 	'write',

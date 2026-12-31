@@ -1,5 +1,5 @@
 import { DomainAvailability, DomainAvailabilityStatus } from '@automattic/api-core';
-import { localizeUrl } from '@automattic/i18n-utils';
+import { getWpI18nLocaleSlug, localizeUrl } from '@automattic/i18n-utils';
 import {
 	CALYPSO_HELP_WITH_HELP_CENTER,
 	INCOMING_DOMAIN_TRANSFER_STATUSES_IN_PROGRESS,
@@ -9,12 +9,28 @@ import {
 } from '@automattic/urls';
 import { createInterpolateElement } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
-import moment from 'moment';
 import { DomainSearchEvents } from '../page/types';
 
 interface NoticeData {
 	message: React.ReactNode;
 	severity: 'error' | 'info';
+}
+
+export function getTimeFromNow( unixTimestamp: string ): string {
+	const seconds = parseInt( unixTimestamp, 10 ) - Date.now() / 1000;
+	const minutes = Math.round( seconds / 60 );
+	const hours = Math.round( seconds / 3600 );
+	const formatter = new Intl.RelativeTimeFormat( getWpI18nLocaleSlug() || 'en' );
+
+	if ( Math.abs( seconds ) < 60 ) {
+		return formatter.format( Math.round( seconds ), 'second' );
+	}
+	if ( Math.abs( minutes ) < 60 ) {
+		return formatter.format( minutes, 'minute' );
+	}
+	return Math.abs( hours ) < 24
+		? formatter.format( hours, 'hour' )
+		: formatter.format( Math.round( seconds / 86_400 ), 'day' );
 }
 
 export const getAvailabilityNotice = (
@@ -378,9 +394,7 @@ export const getAvailabilityNotice = (
 			if ( availabilityData.tld ) {
 				let maintenanceEnd: string = __( 'shortly' );
 				if ( availabilityData.maintenance_end_time ) {
-					maintenanceEnd = moment
-						.unix( parseInt( availabilityData.maintenance_end_time, 10 ) )
-						.fromNow();
+					maintenanceEnd = getTimeFromNow( availabilityData.maintenance_end_time );
 				}
 
 				message = createInterpolateElement(
@@ -404,9 +418,7 @@ export const getAvailabilityNotice = (
 		case DomainAvailabilityStatus.PURCHASES_DISABLED: {
 			let maintenanceEnd: string = __( 'shortly' );
 			if ( availabilityData.maintenance_end_time ) {
-				maintenanceEnd = moment
-					.unix( parseInt( availabilityData.maintenance_end_time, 10 ) )
-					.fromNow();
+				maintenanceEnd = getTimeFromNow( availabilityData.maintenance_end_time );
 			}
 
 			message = sprintf(

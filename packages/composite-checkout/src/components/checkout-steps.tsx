@@ -44,6 +44,25 @@ const debug = debugFactory( 'composite-checkout:checkout-steps' );
 const customPropertyForSubmitButtonHeight = '--submit-button-height';
 const submitButtonWrapperClassName = 'checkout-steps__submit-button-wrapper';
 const stepContentClassName = 'checkout-steps__step-content';
+const controlSelector = [
+	'input',
+	'select',
+	'textarea',
+	'button',
+	'a[href]',
+	'[contenteditable]',
+	...[
+		'button',
+		'link',
+		'checkbox',
+		'radio',
+		'switch',
+		'tab',
+		'option',
+		'combobox',
+		'menuitem',
+	].map( ( role ) => `[role="${ role }"]` ),
+].join( ', ' );
 
 interface CheckoutSingleStepDataContext {
 	stepNumber: number;
@@ -67,7 +86,7 @@ const CheckoutStepGroupContext = createContext< CheckoutStepGroupStore >( {
 		stepIdMap: {},
 		stepCompleteCallbackMap: {},
 		stepSkipValidationOnSubmitMap: {},
-		hasUserInteractedWithSteps: false,
+		stepNumberUserIsWorkingOn: null,
 	},
 	actions: {
 		makeStepActive: noop,
@@ -79,7 +98,7 @@ const CheckoutStepGroupContext = createContext< CheckoutStepGroupStore >( {
 		getStepCompleteCallback: noopPromise,
 		getStepNumberFromId: noop,
 		setTotalSteps: noop,
-		setHasUserInteractedWithSteps: noop,
+		setStepNumberUserIsWorkingOn: noop,
 	},
 	subscription: new SubscriptionManager(),
 } );
@@ -110,7 +129,7 @@ function createCheckoutStepGroupState(): CheckoutStepGroupState {
 		stepIdMap: {},
 		stepCompleteCallbackMap: {},
 		stepSkipValidationOnSubmitMap: {},
-		hasUserInteractedWithSteps: false,
+		stepNumberUserIsWorkingOn: null,
 	};
 }
 
@@ -265,10 +284,10 @@ function createCheckoutStepGroupActions(
 		return true;
 	};
 
-	// Records that the shopper has touched the step content at least once. Read
-	// synchronously at click time, so it deliberately does not notify subscribers.
-	const setHasUserInteractedWithSteps = ( value: boolean ) => {
-		state.hasUserInteractedWithSteps = value;
+	// Records the step the shopper is working on, or clears it. Read synchronously
+	// at click time, so it deliberately does not notify subscribers.
+	const setStepNumberUserIsWorkingOn = ( stepNumber: number | null ) => {
+		state.stepNumberUserIsWorkingOn = stepNumber;
 	};
 
 	return {
@@ -281,7 +300,7 @@ function createCheckoutStepGroupActions(
 		setStepComplete,
 		completeAllSteps,
 		makeStepActive,
-		setHasUserInteractedWithSteps,
+		setStepNumberUserIsWorkingOn,
 	};
 }
 
@@ -385,21 +404,17 @@ function isElementVisibleInViewport( el: HTMLElement | null ): boolean {
 }
 
 /**
- * The first form control the shopper would fill in for a step (e.g. the country
- * dropdown on the contact step), or null when the step has none.
- *
- * A checkout step is often taller than a phone screen, so "part of the step is
- * visible" can be true while the shopper sees only its heading. Where the step
- * has fields, whether the first of them is visible is the better question.
- * Controls with no layout box are skipped: they are hidden, so seeing them tells
- * the shopper nothing.
+ * The first form field the shopper can fill in on a step, or null when it has
+ * none. Fields with no layout box are skipped: they are hidden.
  */
 function getFirstFormFieldInStep( stepEl: HTMLElement ): HTMLElement | null {
 	// Steps render their active and complete content at the same time, so restrict
 	// this to the active content and fall back to the step for stepless layouts.
 	const activeContent = stepEl.querySelector( `.${ stepContentClassName }` ) ?? stepEl;
 	const fields = Array.from(
-		activeContent.querySelectorAll< HTMLElement >( 'input:not([type="hidden"]), select, textarea' )
+		activeContent.querySelectorAll< HTMLElement >(
+			'input:not([type="hidden"]):not(:disabled), select:not(:disabled), textarea:not(:disabled)'
+		)
 	);
 	return (
 		fields.find( ( field ) => {
@@ -604,12 +619,13 @@ export const CheckoutStep = ( {
 	onPageLoadError,
 }: CheckoutStepProps ) => {
 	const { __ } = useI18n();
-	const { actions } = useContext( CheckoutStepGroupContext );
+	const { state, actions } = useContext( CheckoutStepGroupContext );
 	const {
 		setActiveStepNumber,
 		setStepCompleteStatus,
 		setStepCompleteCallback,
 		getStepCompleteCallback,
+		setStepNumberUserIsWorkingOn,
 	} = actions;
 	const { stepNumber, nextStepNumber, isStepActive, isStepComplete, areStepsActive } = useContext(
 		CheckoutSingleStepDataContext
@@ -636,6 +652,16 @@ export const CheckoutStep = ( {
 		return completeResult;
 	};
 	setStepCompleteCallback( stepNumber, stepId, goToNextStep, skipValidationOnSubmit );
+
+	// When the shopper completes this step with its own button, the next step opens
+	// in front of them, so record it as the one they are working on. This isn't done
+	// in goToNextStep, which checkout also calls to complete prefilled steps on load.
+	const stepCompleteCallback = getStepCompleteCallback( stepNumber );
+	const onNextStepButtonClick = async () => {
+		if ( await stepCompleteCallback() ) {
+			setStepNumberUserIsWorkingOn( state.activeStepNumber );
+		}
+	};
 
 	const classNames = [
 		'checkout-step',
@@ -667,9 +693,7 @@ export const CheckoutStep = ( {
 			titleContent={ titleContent }
 			goToThisStep={ areStepsActive ? goToThisStep : undefined }
 			goToNextStep={
-				! isOnePage && nextStepNumber && nextStepNumber > 0
-					? getStepCompleteCallback( stepNumber )
-					: undefined
+				! isOnePage && nextStepNumber && nextStepNumber > 0 ? onNextStepButtonClick : undefined
 			}
 			activeStepContent={
 				<>
@@ -760,7 +784,7 @@ function CheckoutStepArea( {
 } > ) {
 	const { state, actions } = useContext( CheckoutStepGroupContext );
 	const { activeStepNumber, totalSteps } = state;
-	const { setHasUserInteractedWithSteps } = actions;
+	const { setStepNumberUserIsWorkingOn } = actions;
 	const isOnePage = useContext( CheckoutStepGroupOnePageContext );
 	const isThereAnotherNumberedStep = ! isOnePage && activeStepNumber < totalSteps;
 
@@ -776,17 +800,24 @@ function CheckoutStepArea( {
 		}
 		const onInteract = ( event: Event ) => {
 			const target = event.target as HTMLElement | null;
-			if ( target?.closest?.( `.${ submitButtonWrapperClassName }` ) ) {
+			if ( ! target || target.closest?.( `.${ submitButtonWrapperClassName }` ) ) {
 				return;
 			}
-			setHasUserInteractedWithSteps( true );
+			// Record which numbered step, if any, the shopper is now using. Key presses
+			// and changes always come from a control; a click may not.
+			if ( event.type !== 'pointerdown' || target.closest?.( controlSelector ) ) {
+				const stepNumber = Object.entries( state.stepIdMap ).find( ( [ stepId ] ) =>
+					document.getElementById( stepId )?.contains( target )
+				)?.[ 1 ];
+				setStepNumberUserIsWorkingOn( stepNumber ?? null );
+			}
 		};
 		const events = [ 'pointerdown', 'keydown', 'change' ] as const;
 		events.forEach( ( event ) => stepArea.addEventListener( event, onInteract ) );
 		return () => {
 			events.forEach( ( event ) => stepArea.removeEventListener( event, onInteract ) );
 		};
-	}, [ setHasUserInteractedWithSteps ] );
+	}, [ state, setStepNumberUserIsWorkingOn ] );
 
 	const classNames = joinClasses( [
 		'checkout__step-wrapper',
@@ -833,7 +864,12 @@ export function CheckoutFormSubmit( {
 		stepIdMap,
 		stepSkipValidationOnSubmitMap,
 	} = state;
-	const { getStepCompleteCallback, setStepCompleteStatus, makeStepActive } = actions;
+	const {
+		getStepCompleteCallback,
+		setStepCompleteStatus,
+		makeStepActive,
+		setStepNumberUserIsWorkingOn,
+	} = actions;
 	const { formStatus } = useFormStatus();
 	const isOnePage = useContext( CheckoutStepGroupOnePageContext );
 	const isThereAnotherNumberedStep = ! isOnePage && activeStepNumber < totalSteps;
@@ -964,28 +1000,27 @@ export function CheckoutFormSubmit( {
 		if ( ! targetStepId ) {
 			return;
 		}
-		// When the step needing the shopper's attention is not visible — off-screen,
-		// or hidden behind the sticky summary — this press only reveals that step.
-		// Validating it here would flag errors on fields they have not yet seen.
-		// Once the step is on-screen the button submits as usual. Visibility is
-		// judged by the step's first form field where it has one, since a step
-		// taller than the screen can have its heading showing and every field
-		// covered.
-		//
-		// Anyone who has already touched the steps is exempt: on a step taller than
-		// the screen, working down the form scrolls that first field off the top, and
-		// they should get a real submit rather than being thrown back to the heading.
+		// Pressing "Continue" normally just scrolls to the active step, so the shopper
+		// can see it. But if they are already working on the step, because it was the
+		// last step they interacted with or they previously pressed the button to
+		// scroll to it, and its fields are still in sight, we assume they are trying to
+		// move on to the following step instead, so we validate this one.
 		const targetStepEl = document.getElementById( targetStepId );
 		if (
 			targetStepEl &&
 			stepIdMap[ targetStepId ] === activeStepNumber &&
-			! state.hasUserInteractedWithSteps
+			( state.stepNumberUserIsWorkingOn !== activeStepNumber ||
+				! isElementVisibleInViewport(
+					targetStepEl.querySelector< HTMLElement >( `.${ stepContentClassName }` )
+				) )
 		) {
-			const elementToReveal = getFirstFormFieldInStep( targetStepEl ) ?? targetStepEl;
-			if ( ! isElementVisibleInViewport( elementToReveal ) ) {
-				targetStepEl.scrollIntoView?.( { behavior: 'smooth', block: 'start' } );
-				return;
-			}
+			setStepNumberUserIsWorkingOn( activeStepNumber );
+			targetStepEl.scrollIntoView?.( { behavior: 'smooth', block: 'start' } );
+			// Also focus the step's first field, so the shopper sees that something
+			// happened even if the page can't scroll any further. This also takes
+			// keyboard users straight to the form.
+			getFirstFormFieldInStep( targetStepEl )?.focus( { preventScroll: true } );
+			return;
 		}
 		if ( stepIdMap[ targetStepId ] === activeStepNumber ) {
 			// The active step is itself the step that still needs completing.
@@ -1006,6 +1041,7 @@ export function CheckoutFormSubmit( {
 		// we advanced to on success, or the step that still needs attention on failure.
 		// Desktop does not auto-scroll on step changes, so we always scroll explicitly.
 		const stepIdToScrollTo = getStepIdFromNumber( state.activeStepNumber ) ?? targetStepId;
+		setStepNumberUserIsWorkingOn( state.activeStepNumber );
 		document
 			.getElementById( stepIdToScrollTo )
 			?.scrollIntoView?.( { behavior: 'smooth', block: 'start' } );

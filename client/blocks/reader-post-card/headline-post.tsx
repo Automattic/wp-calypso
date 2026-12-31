@@ -1,4 +1,6 @@
 import { truncate } from '@automattic/js-utils';
+import { external, Icon } from '@wordpress/icons';
+import { VisuallyHidden } from '@wordpress/ui';
 import { useTranslate } from 'i18n-calypso';
 import ReaderAuthorLink from 'calypso/blocks/reader-author-link';
 import ReaderSiteStreamLink from 'calypso/blocks/reader-site-stream-link';
@@ -43,6 +45,25 @@ export function HeadlineTime( { date, streamKey }: { date?: string; streamKey?: 
 	);
 }
 
+/**
+ * The text of a title that links to its post in a new tab.
+ */
+export function HeadlineLinkText( { children }: { children: ReactNode } ) {
+	const translate = useTranslate();
+
+	return (
+		<>
+			<span className="headline-post__link-text">{ children }</span>
+			<Icon className="headline-post__link-icon" icon={ external } size={ 16 } />{ ' ' }
+			<VisuallyHidden render={ <span /> }>
+				{ translate( '(opens in a new tab)', {
+					comment: 'accessibility label for an external link',
+				} ) }
+			</VisuallyHidden>
+		</>
+	);
+}
+
 interface HeadlinePostProps {
 	post: CardPost;
 	site?: Partial< ReaderSite > & { ID?: number };
@@ -54,7 +75,7 @@ interface HeadlinePostProps {
 }
 
 /**
- * A post as a single line of text: its time or date, author, site and title.
+ * A post as a short row of text: its time or date, title, author and site.
  */
 export function HeadlinePost( {
 	post,
@@ -84,6 +105,20 @@ export function HeadlinePost( {
 			{ isUnread && <UnreadIndicator /> }
 			<HeadlineTime date={ post.date } streamKey={ streamKey } />
 			<div className="headline-post__text" dir="auto">
+				<h3 className="headline-post__title">
+					{ post.URL ? (
+						<a
+							className="reader-post-card__title-link"
+							href={ post.URL }
+							target="_blank"
+							rel="external noopener noreferrer"
+						>
+							<HeadlineLinkText>{ headline }</HeadlineLinkText>
+						</a>
+					) : (
+						headline
+					) }
+				</h3>
 				<span className="headline-post__source">
 					{ showAuthor && author?.name && ! isAuthorNameBlocked( author.name ) && (
 						<span className="headline-post__author">
@@ -98,28 +133,11 @@ export function HeadlinePost( {
 						</span>
 					) }
 					{ siteLabel && (
-						<>
-							<ReaderSiteStreamLink feedId={ feedId } siteId={ siteId } post={ post }>
-								{ siteLabel }
-							</ReaderSiteStreamLink>
-							{ ': ' }
-						</>
+						<ReaderSiteStreamLink feedId={ feedId } siteId={ siteId } post={ post }>
+							{ siteLabel }
+						</ReaderSiteStreamLink>
 					) }
 				</span>
-				<h3 className="headline-post__title">
-					{ post.URL ? (
-						<a
-							className="reader-post-card__title-link"
-							href={ post.URL }
-							target="_blank"
-							rel="external noopener noreferrer"
-						>
-							{ headline }
-						</a>
-					) : (
-						headline
-					) }
-				</h3>
 			</div>
 			<div className="headline-post__options">{ options }</div>
 		</div>

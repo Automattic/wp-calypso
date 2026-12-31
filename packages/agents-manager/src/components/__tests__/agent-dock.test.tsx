@@ -531,6 +531,20 @@ describe( 'AgentDock', () => {
 		expect( screen.queryByText( 'AI Agent settings' ) ).toBeNull();
 	} );
 
+	it( 'omits the guidelines item when the site has no Guidelines page', () => {
+		useWpAdminAgent();
+		( globalThis as { agentsManagerData?: unknown } ).agentsManagerData = {
+			site: { domain: 'example.com' },
+			isWpcomPlatform: true,
+			hasGuidelines: false,
+		};
+
+		renderAgentDock();
+
+		expect( screen.queryByText( 'Knowledge and memory' ) ).toBeNull();
+		expect( screen.getByText( 'AI Agent settings' ) ).toBeInTheDocument();
+	} );
+
 	it( 'omits the guidelines and settings items without the injected site', () => {
 		useWpAdminAgent();
 

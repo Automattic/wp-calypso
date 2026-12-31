@@ -2,7 +2,6 @@ import { Gridicon } from '@automattic/components';
 import { PartialDomainData } from '@automattic/data-stores';
 import { useLocale } from '@automattic/i18n-utils';
 import { __, sprintf } from '@wordpress/i18n';
-import moment from 'moment';
 
 interface DomainsTableExpiresRenewsOnCellProps {
 	domain: PartialDomainData;
@@ -70,9 +69,7 @@ export const DomainsTableExpiresRenewsOnCell = ( {
 
 	const isAutoRenewing = Boolean( domain.auto_renewing );
 
-	const isExpired = Boolean(
-		domain.expiry && moment( domain.expiry ).utc().isBefore( moment().utc() )
-	);
+	const isExpired = Boolean( domain.expiry && new Date( domain.expiry ) < new Date() );
 
 	const isHundredYearDomain = Boolean( domain.is_hundred_year_domain );
 

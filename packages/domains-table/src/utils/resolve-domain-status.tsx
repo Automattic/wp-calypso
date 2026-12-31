@@ -5,7 +5,7 @@ import {
 	GDPR_POLICIES,
 	DOMAIN_EXPIRATION_AUCTION,
 } from '@automattic/urls';
-import moment from 'moment';
+import { addDays, isAfter } from 'date-fns';
 import {
 	gdprConsentStatus,
 	transferStatus,
@@ -49,6 +49,7 @@ export type ResolveDomainStatusOptionsBag = {
 	currentRoute?: string | null;
 	getMappingErrors?: boolean | null;
 	translate: I18N[ 'translate' ];
+	locale?: string;
 	isPurchasedDomain?: boolean | null;
 	onRenewNowClick?(): void;
 	isCreditCardExpiring?: boolean | null;
@@ -72,6 +73,7 @@ export function resolveDomainStatus(
 		getMappingErrors = false,
 		currentRoute = null,
 		translate,
+		locale,
 		isPurchasedDomain = false,
 		onRenewNowClick,
 		isCreditCardExpiring = false,
@@ -81,6 +83,22 @@ export function resolveDomainStatus(
 		showBusyButton = false,
 	}: ResolveDomainStatusOptionsBag
 ): ResolveDomainStatusReturn | null {
+	const formatLongDate = ( date?: string | null ) =>
+		date && ! isNaN( Date.parse( date ) )
+			? new Intl.DateTimeFormat( locale, {
+					calendar: 'gregory',
+					dateStyle: 'long',
+					timeZone: 'UTC',
+				} ).format( new Date( date ) )
+			: '';
+
+	const formatDaysUntil = ( date: string ) =>
+		new Intl.NumberFormat( locale, {
+			style: 'unit',
+			unit: 'day',
+			unitDisplay: 'long',
+		} ).format( Math.max( 1, Math.round( ( Date.parse( date ) - Date.now() ) / 86_400_000 ) ) );
+
 	const transferOptions = {
 		components: {
 			strong: <strong />,
@@ -93,7 +111,7 @@ export function resolveDomainStatus(
 			),
 		},
 		args: {
-			transferFinishDate: moment.utc( domain.transferEndDate ).format( 'LL' ),
+			transferFinishDate: formatLongDate( domain.transferEndDate ),
 		},
 	};
 
@@ -127,12 +145,12 @@ export function resolveDomainStatus(
 						? translate(
 								'Domain connection expires with your plan on {{strong}}%(expiryDate)s{{/strong}}',
 								{
-									args: { expiryDate: moment.utc( domain.expiry ).format( 'LL' ) },
+									args: { expiryDate: formatLongDate( domain.expiry ) },
 									components: { strong: <strong /> },
 								}
 							)
 						: translate( 'Domain connection expires in {{strong}}%(days)s{{/strong}}', {
-								args: { days: moment.utc( domain.expiry ).fromNow( true ) },
+								args: { days: formatDaysUntil( domain.expiry as string ) },
 								components: { strong: <strong /> },
 							} );
 
@@ -162,12 +180,11 @@ export function resolveDomainStatus(
 			}
 
 			if ( getMappingErrors && ! isVipSite ) {
-				const registrationDatePlus3Days = moment.utc( domain.registrationDate ).add( 3, 'days' );
-
 				const hasMappingError =
 					domain.type === domainTypes.MAPPED &&
 					! domain.pointsToWpcom &&
-					moment.utc().isAfter( registrationDatePlus3Days );
+					!! domain.registrationDate &&
+					isAfter( new Date(), addDays( new Date( domain.registrationDate ), 3 ) );
 
 				if ( hasMappingError ) {
 					return {
@@ -211,7 +228,7 @@ export function resolveDomainStatus(
 								),
 							},
 							args: {
-								aftermarketAuctionEnd: moment.utc( domain.aftermarketAuctionEnd ).format( 'LL' ),
+								aftermarketAuctionEnd: formatLongDate( domain.aftermarketAuctionEnd ),
 							},
 						}
 					),
@@ -313,7 +330,7 @@ export function resolveDomainStatus(
 							strong: <strong />,
 						},
 						args: {
-							expiryDate: moment.utc( domain.expiry ).format( 'LL' ),
+							expiryDate: formatLongDate( domain.expiry ),
 						},
 					}
 				);
@@ -321,7 +338,7 @@ export function resolveDomainStatus(
 				const noticeText = [ domainExpirationMessage ];
 
 				if ( domain.isRenewable ) {
-					const renewableUntil = moment.utc( domain.renewableUntil ).format( 'LL' );
+					const renewableUntil = formatLongDate( domain.renewableUntil );
 
 					if ( isPurchasedDomain && domain.currentUserIsOwner ) {
 						noticeText.push( ' ' );
@@ -356,7 +373,7 @@ export function resolveDomainStatus(
 						);
 					}
 				} else if ( domain.isRedeemable ) {
-					const redeemableUntil = moment.utc( domain.redeemableUntil ).format( 'LL' );
+					const redeemableUntil = formatLongDate( domain.redeemableUntil );
 
 					if ( isPurchasedDomain && domain.currentUserIsOwner ) {
 						noticeText.push( ' ' );
@@ -407,7 +424,7 @@ export function resolveDomainStatus(
 				const domainExpirationMessage = translate(
 					'This domain will expire on {{strong}}%(expiryDate)s{{/strong}}.',
 					{
-						args: { expiryDate: moment.utc( domain.expiry ).format( 'LL' ) },
+						args: { expiryDate: formatLongDate( domain.expiry ) },
 						components: { strong: <strong /> },
 					}
 				);

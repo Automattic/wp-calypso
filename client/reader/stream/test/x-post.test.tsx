@@ -1,7 +1,7 @@
 /**
  * @vitest-environment jsdom
  */
-import { render } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { vi } from 'vitest';
 import { CrossPost } from '../x-post';
@@ -90,5 +90,23 @@ describe( 'CrossPost', () => {
 		);
 
 		expect( container.querySelector( 'article' ) ).not.toHaveClass( 'is-unread' );
+	} );
+
+	it.each( [
+		{ view: 'compact', name: 'Test post (opens in a new tab)' },
+		{ view: 'summary', name: 'Test post' },
+	] )( 'names the title link "$name" in the $view view', ( { view, name } ) => {
+		render(
+			<CrossPost
+				post={ { ...post, URL: 'https://destination.example.com/post' } }
+				postKey={ { feedId: 100, postId: 200 } }
+				view={ view }
+				canMarkSeen={ false }
+				requestMarkAsSeen={ vi.fn() }
+				handleClick={ vi.fn() }
+			/>
+		);
+
+		expect( screen.getByRole( 'link', { name } ) ).toHaveAttribute( 'target', '_blank' );
 	} );
 } );

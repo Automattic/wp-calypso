@@ -1,7 +1,6 @@
 import { LineChart } from '@automattic/charts';
 import '@automattic/charts/style.css';
 import { GlyphCircle, GlyphSquare, GlyphTriangle } from '@visx/glyph';
-import { __experimentalHStack as HStack } from '@wordpress/components';
 import { useViewportMatch } from '@wordpress/compose';
 import { __, sprintf } from '@wordpress/i18n';
 import { Stack } from '@wordpress/ui';
@@ -189,7 +188,7 @@ export default function CoreMetricsChart( {
 
 	return (
 		<>
-			<HStack spacing={ isDesktop ? 5 : 2 } justify="flex-start" wrap>
+			<Stack gap={ isDesktop ? 'xl' : 'sm' } align="center" justify="flex-start" wrap="wrap">
 				<MetricLabel
 					indicator="good"
 					label={ __( 'Excellent' ) }
@@ -205,7 +204,7 @@ export default function CoreMetricsChart( {
 					label={ __( 'Poor' ) }
 					value={ formatThresholdValue( 'bad' ) }
 				/>
-			</HStack>
+			</Stack>
 			{ lineChartData ? (
 				<LineChart
 					height={ 300 }

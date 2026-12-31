@@ -1,4 +1,5 @@
 import { PartialDomainData, useSiteDomainsQuery, useSiteQuery } from '@automattic/data-stores';
+import { useLocale } from '@automattic/i18n-utils';
 import { useTranslate } from 'i18n-calypso';
 import { useEffect, useMemo } from 'react';
 import { useInView } from 'react-intersection-observer';
@@ -29,6 +30,7 @@ export const useDomainRow = (
 	} = useDomainsTable();
 
 	const translate = useTranslate();
+	const locale = useLocale();
 	const { ref, inView } = useInView( { triggerOnce: true } );
 
 	const { data: allSiteDomains, isLoading: isLoadingSiteDomainsDetails } = useSiteDomainsQuery(
@@ -134,6 +136,7 @@ export const useDomainRow = (
 		? resolveDomainStatus( currentDomainData, {
 				siteSlug: siteSlug,
 				translate,
+				locale,
 				getMappingErrors: true,
 				currentRoute: window.location.pathname,
 				isPurchasedDomain: domainStatusPurchaseActions?.isPurchasedDomain?.( currentDomainData ),

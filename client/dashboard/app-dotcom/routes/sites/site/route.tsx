@@ -24,8 +24,10 @@ import { dashboardRedirect, redirectAsNotAllowed } from '../../../../app/router/
 import { rootRoute } from '../../../../app/router/root';
 import { ensureFreePlanTrialOfferData } from '../../../../sites/free-plan-trial/utils/ensure-free-plan-trial-offer-data';
 import { isInJetpackCriticalErrorState } from '../../../../sites/jetpack-critical-error/utils';
+import { ensureSiteDownNoticeData } from '../../../../sites/monitoring/utils';
 import { ensureSiteCopyCompletedNoticeData } from '../../../../sites/site-copy/utils';
 import { ensureSiteExpiryNoticeData } from '../../../../sites/site-expiry-notice/utils/ensure-site-expiry-notice-data';
+import { ensureSiteOverviewUpsells } from '../../../../sites/site-overview-upsells/utils/site-overview-upsell-query';
 import {
 	isAwaitingAtomicTransfer,
 	mayBeAwaitingAtomicTransfer,
@@ -246,12 +248,18 @@ export const siteOverviewRoute = createRoute( {
 			// Settles the trial offer's experiment so the offer never pops in.
 			ensureFreePlanTrialOfferData( site ),
 
+			// The experiments decide what the page shows, so settle them before the first paint.
+			// A preload (hovering a link) would count the user as exposed without a visit.
+			! preload && ensureSiteOverviewUpsells( site ),
+
 			// Ensure storage specifically is loaded because the warning notice can cause a layout shift
 			queryClient.ensureQueryData( siteMediaStorageQuery( site.ID ) ).catch( () => {
 				// Error gets logged at ErrorBoundary.
 			} ),
 
 			ensureSiteCopyCompletedNoticeData( site ),
+
+			ensureSiteDownNoticeData( site ),
 
 			// An unpaid preview gets its own Overview.
 			couldBeUnpaidFunnelSite( site ) &&
