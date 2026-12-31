@@ -65,7 +65,6 @@
 		"@wordpress/react-i18n": "catalog:",
 		"@wordpress/ui": "catalog:",
 		"clsx": "^2.1.1",
-		"moment": "^2.31.0",
 		"qs": "^6.17.2"
 	},
 	"peerDependencies": {

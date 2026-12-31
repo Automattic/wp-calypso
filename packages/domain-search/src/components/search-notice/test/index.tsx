@@ -829,7 +829,7 @@ describe( 'SearchNotice', () => {
 				expect( await screen.findByText( 'Information notice' ) ).toBeInTheDocument();
 
 				const [ notice ] = screen.getAllByText(
-					'Domains ending with .com are undergoing maintenance. Please try a different extension or check back in a day.'
+					'Domains ending with .com are undergoing maintenance. Please try a different extension or check back in 1 day.'
 				);
 
 				expect( notice ).toBeInTheDocument();
@@ -887,7 +887,7 @@ describe( 'SearchNotice', () => {
 				expect( await screen.findByText( 'Information notice' ) ).toBeInTheDocument();
 
 				const [ notice ] = screen.getAllByText(
-					'Domain registration is unavailable at this time. Please select a free subdomain or check back in a day.'
+					'Domain registration is unavailable at this time. Please select a free subdomain or check back in 1 day.'
 				);
 
 				expect( notice ).toBeInTheDocument();
