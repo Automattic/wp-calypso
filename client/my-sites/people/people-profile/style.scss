@@ -114,11 +114,12 @@
 
 .people-profile__badge-with-info {
 	display: flex;
+	align-items: center;
 	gap: 4px;
 }
 
 .people-profile__role-badge-info {
-	margin-top: 2px;
+	display: flex;
 
 	button {
 		line-height: 12px;
