@@ -183,7 +183,7 @@
 		"@types/react-modal": "^3.16.3",
 		"@types/react-transition-group": "^4.4.12",
 		"@types/store": "^2.0.5",
-		"@vgs/collect-js": "^0.7.2",
+		"@vgs/collect-js": "^0.8.0",
 		"@vgs/collect-js-react": "^2.1.1",
 		"@wordpress/admin-ui": "catalog:",
 		"@wordpress/base-styles": "catalog:",

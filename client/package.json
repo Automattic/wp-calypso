@@ -97,7 +97,7 @@
 		"@tanstack/react-query-persist-client": "^5.83.0",
 		"@tanstack/react-router": "^1.172.1",
 		"@tanstack/react-virtual": "^3.14.32",
-		"@vgs/collect-js": "^0.7.2",
+		"@vgs/collect-js": "^0.8.0",
 		"@vgs/collect-js-react": "^2.1.1",
 		"@visx/glyph": "^4.0.0",
 		"@wordpress/a11y": "catalog:",

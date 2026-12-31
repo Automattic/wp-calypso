@@ -9210,13 +9210,13 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@vgs/collect-js@npm:^0.7.2":
-  version: 0.7.2
-  resolution: "@vgs/collect-js@npm:0.7.2"
+"@vgs/collect-js@npm:^0.8.0":
+  version: 0.8.0
+  resolution: "@vgs/collect-js@npm:0.8.0"
   dependencies:
     core-js: "npm:^3.30.0"
     uuid: "npm:^8.3.2"
-  checksum: 10c0/1b5edaaa20fd421cfe5f9f119dd3555fa5545d58fc5249625cb0b274becd63ab316a2d563570e8e47bb048bbb470bb86106a8fb13afe33909e2bd50439cc1b0c
+  checksum: 10c0/0157f5f8df3b5becebcf013fc11c9a2dc3482449a03b6f48e07da8fe6c5ea9ab331ae09a543ab5221bf5a94118cc4daf193d601812ea17aa8a0b266796044478
   languageName: node
   linkType: hard
 
@@ -12613,7 +12613,7 @@ __metadata:
     "@types/react-slider": "npm:^1.3.6"
     "@types/redux-mock-store": "npm:1.5.0"
     "@typescript/native": "npm:typescript@^7.1.2"
-    "@vgs/collect-js": "npm:^0.7.2"
+    "@vgs/collect-js": "npm:^0.8.0"
     "@vgs/collect-js-react": "npm:^2.1.1"
     "@visx/glyph": "npm:^4.0.0"
     "@wordpress/a11y": "catalog:"
@@ -25705,7 +25705,7 @@ __metadata:
     "@typescript-eslint/eslint-plugin": "npm:^8.77.0"
     "@typescript-eslint/parser": "npm:^8.77.0"
     "@typescript/native": "npm:typescript@^7.1.2"
-    "@vgs/collect-js": "npm:^0.7.2"
+    "@vgs/collect-js": "npm:^0.8.0"
     "@vgs/collect-js-react": "npm:^2.1.1"
     "@vitejs/plugin-react": "npm:^6.4.0"
     "@vitest/eslint-plugin": "npm:^1.6.29"
