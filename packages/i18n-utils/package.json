@@ -1,6 +1,6 @@
 {
 	"name": "@automattic/i18n-utils",
-	"version": "2.1.0",
+	"version": "3.0.0",
 	"description": "WordPress.com i18n utils.",
 	"bugs": "https://github.com/Automattic/wp-calypso/issues",
 	"homepage": "https://github.com/Automattic/wp-calypso",

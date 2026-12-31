@@ -1,8 +1,8 @@
 # Changelog
 
-## 2.1.0
+## 3.0.0
 
-- Require `@wordpress/compose` ^9.4.1 and `@wordpress/i18n` ^7.4.1. Update your own `@wordpress/i18n` to ^7.4.1 at the same time. With an older copy installed, the locale can fall back to English.
+- Breaking: Require `@wordpress/compose` ^9.4.1 and `@wordpress/i18n` ^7.4.1. Update your own `@wordpress/i18n` to ^7.4.1 at the same time. With an older copy installed, the locale can fall back to English.
 - `useLocale` and `getWpI18nLocaleSlug` return `zh-hk` for Hong Kong Chinese translations from `@wordpress/i18n`, as they do for `zh-tw`, `zh-cn` and `zh-sg`, instead of `zh`.
 - Export `getWpI18nLocaleSlug`.
 
