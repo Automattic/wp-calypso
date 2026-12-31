@@ -426,7 +426,7 @@ __metadata:
   dependencies:
     "@automattic/calypso-eslint-config": "workspace:^"
     "@automattic/charts": "npm:^4.15.2"
-    "@mdx-js/react": "npm:^3.1.1"
+    "@mdx-js/react": "npm:^3.2.0"
     "@radix-ui/react-popover": "npm:^1.1.15"
     "@radix-ui/react-slot": "npm:^1.2.3"
     "@radix-ui/react-tooltip": "npm:1.2.9"
@@ -5325,15 +5325,15 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@mdx-js/react@npm:^3.0.0, @mdx-js/react@npm:^3.1.1":
-  version: 3.1.1
-  resolution: "@mdx-js/react@npm:3.1.1"
+"@mdx-js/react@npm:^3.0.0, @mdx-js/react@npm:^3.2.0":
+  version: 3.2.0
+  resolution: "@mdx-js/react@npm:3.2.0"
   dependencies:
     "@types/mdx": "npm:^2.0.0"
   peerDependencies:
     "@types/react": ">=16"
     react: ">=16"
-  checksum: 10c0/34ca98bc2a0f969894ea144dc5c8a5294690505458cd24965cd9be854d779c193ad9192bf9143c4c18438fafd1902e100d99067e045c69319288562d497558c6
+  checksum: 10c0/96b257444a58e8709be176a79d9bddd7a2057c52956ea17a7373ff9ef01ecc85f9b2489b3d6a3d2caef290417d8c66da6c89102f0590ffd9d038f1ed67ca46ff
   languageName: node
   linkType: hard
 
