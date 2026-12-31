@@ -25,7 +25,7 @@ const isEligibleProduct = ( product: ResponseCartProduct ) =>
  */
 export default function useEquivalentMonthlyTotals(
 	products: Array< ResponseCartProduct >
-): Record< PlanSlug, number > {
+): Record< string, number > {
 	const eligibleProducts = useMemo( () => products.filter( isEligibleProduct ), [ products ] );
 
 	const monthlyProductSlugs = useMemo( () => {
@@ -46,14 +46,14 @@ export default function useEquivalentMonthlyTotals(
 
 	return useMemo(
 		() =>
-			eligibleProducts.reduce(
+			eligibleProducts.reduce< Record< string, number > >(
 				( prices, product ) => ( {
 					...prices,
-					[ product.product_slug as PlanSlug ]:
+					[ product.product_slug ]:
 						( product.months_per_bill_period ?? 0 ) *
 						( pricing[ getMonthlyPlanByYearly( product.product_slug ) ]?.originalPrice?.full ?? 0 ),
 				} ),
-				{} as Record< PlanSlug, number >
+				{}
 			),
 		[ eligibleProducts, pricing ]
 	);
@@ -79,14 +79,12 @@ export default function useEquivalentMonthlyTotals(
  */
 export function getSimulatedCostBeforeDiscounts(
 	product: ResponseCartProduct,
-	monthlyPrices: Record< PlanSlug, number >
+	monthlyPrices: Record< string, number >
 ): number {
 	if ( product.is_renewal ) {
 		return product.item_original_subtotal_integer;
 	}
-	return (
-		monthlyPrices[ product.product_slug as PlanSlug ] || product.item_original_subtotal_integer
-	);
+	return monthlyPrices[ product.product_slug ] || product.item_original_subtotal_integer;
 }
 
 /**
@@ -99,7 +97,7 @@ export function getSimulatedCostBeforeDiscounts(
  */
 export function getSubtotalBeforeDiscounts(
 	responseCart: ResponseCart,
-	monthlyPrices: Record< PlanSlug, number >
+	monthlyPrices: Record< string, number >
 ): number {
 	return responseCart.products.reduce( ( subtotal, product ) => {
 		const originalAmountInteger = getSimulatedCostBeforeDiscounts( product, monthlyPrices );

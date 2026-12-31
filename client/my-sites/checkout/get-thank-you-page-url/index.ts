@@ -201,16 +201,17 @@ export default function getThankYouPageUrl( {
 			return redirectTo;
 		}
 
+		const postId = searchParams.get( 'post' );
 		// We cannot simply compare `hostname` to `siteSlug`, since the latter
 		// might contain a path in the case of Jetpack subdirectory installs.
-		if ( adminUrl && redirectTo.startsWith( `${ adminUrl }post.php?` ) ) {
+		if ( adminUrl && postId && redirectTo.startsWith( `${ adminUrl }post.php?` ) ) {
 			const sanitizedRedirectTo = getUrlFromParts( {
 				protocol: protocol,
 				hostname: hostname,
 				port: port,
 				pathname: pathname,
 				searchParams: new URLSearchParams( {
-					post: searchParams.get( 'post' ) as string,
+					post: postId,
 					action: 'edit',
 					plan_upgraded: '1',
 				} ),

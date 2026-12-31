@@ -587,7 +587,7 @@ function TrialNotice( { purchase }: { purchase: Purchase } ) {
 				),
 				{
 					expiry: String( daysToExpiry ),
-					productType: productType as string,
+					productType,
 				}
 			)
 		: sprintf(

@@ -142,7 +142,7 @@ const MarketplaceThankYou = ( {
 	const isJetpack = useSelector( ( state ) => isJetpackSite( state, siteId ) );
 	const isAtomic = useSelector( ( state ) => isSiteAutomatedTransfer( state, siteId ) );
 	const isJetpackSelfHosted = isJetpack && ! isAtomic;
-	const isWpcomAtomic = useSelector( ( state ) => isSiteWpcomAtomic( state, siteId as number ) );
+	const isWpcomAtomic = useSelector( ( state ) => isSiteWpcomAtomic( state, siteId ) );
 
 	// Site is already Atomic (or just transferred).
 	// Poll the plugin installation status.

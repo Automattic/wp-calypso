@@ -5,11 +5,7 @@
  */
 
 import { loadVGSCollect, VGS } from '@vgs/collect-js';
-import {
-	VGSCollectForm,
-	useVGSCollectFormInstance,
-	type VGSCollectVaultEnvironment,
-} from '@vgs/collect-js-react';
+import { VGSCollectForm, useVGSCollectFormInstance } from '@vgs/collect-js-react';
 import { __ } from '@wordpress/i18n';
 import { useEffect, useRef, useState } from 'react';
 import { useVaultId } from '../../hooks/use-vault-id';
@@ -167,8 +163,8 @@ export const VgsCreditCardFields = ( {
 	useEffect( () => {
 		if ( ! hasRun.current && isSuccess && vaultConfig ) {
 			loadVGSCollect( {
-				vaultId: vaultConfig.vault_id as string,
-				environment: vaultConfig.environment as VGSCollectVaultEnvironment,
+				vaultId: vaultConfig.vault_id,
+				environment: vaultConfig.environment,
 				version: '3.2.2',
 			} )
 				.then( () => {
@@ -265,10 +261,7 @@ export const VgsCreditCardFields = ( {
 
 	return (
 		<div className="vgs-credit-card-fields" style={ styles?.container }>
-			<VGSCollectForm
-				vaultId={ vaultConfig.vault_id as string }
-				environment={ vaultConfig.environment as VGSCollectVaultEnvironment }
-			>
+			<VGSCollectForm vaultId={ vaultConfig.vault_id } environment={ vaultConfig.environment }>
 				<div className="vgs-field-wrapper" style={ defaultFieldWrapperStyle }>
 					<label htmlFor="card_number" style={ defaultLabelStyle }>
 						{ labels.cardNumber || '' }

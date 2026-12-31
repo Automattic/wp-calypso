@@ -92,7 +92,7 @@ describe( 'ThankYouThemeSection', () => {
 	} );
 
 	it( 'does not activate the theme on mount in the onboarding flow', () => {
-		render( <ThankYouThemeSection theme={ theme } isOnboardingFlow /> );
+		render( <ThankYouThemeSection siteId={ 1 } theme={ theme } isOnboardingFlow /> );
 
 		expect( screen.getByRole( 'button', { name: 'Activate this design' } ) ).toBeVisible();
 		expect( activate ).not.toHaveBeenCalled();
@@ -101,7 +101,7 @@ describe( 'ThankYouThemeSection', () => {
 	} );
 
 	it( 'activates the theme with isOnboardingFlow when the user clicks Activate this design', async () => {
-		render( <ThankYouThemeSection theme={ theme } isOnboardingFlow /> );
+		render( <ThankYouThemeSection siteId={ 1 } theme={ theme } isOnboardingFlow /> );
 
 		await userEvent.click( screen.getByRole( 'button', { name: 'Activate this design' } ) );
 
@@ -121,7 +121,7 @@ describe( 'ThankYouThemeSection', () => {
 
 	it( 'does not activate the theme when the user clicks Customize this design on an active theme', async () => {
 		mockState.isActive = true;
-		render( <ThankYouThemeSection theme={ theme } isOnboardingFlow /> );
+		render( <ThankYouThemeSection siteId={ 1 } theme={ theme } isOnboardingFlow /> );
 
 		await userEvent.click( screen.getByRole( 'link', { name: 'Customize this design' } ) );
 
