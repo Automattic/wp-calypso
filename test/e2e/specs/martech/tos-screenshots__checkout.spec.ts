@@ -42,44 +42,51 @@ test.describe(
 				for ( const locale of DataHelper.getMag16Locales() ) {
 					await test.step( `Screenshot checkout page for ${ locale }`, async () => {
 						await restAPIClient.setMySettings( { language: locale } );
-						// wordpress.com's edge closes an HTTP/2 connection after 1,000 requests
-						// (`curl --http2` over one connection opens a new one at the 1,001st),
-						// and crossing that while checkout loads fails its chunk requests. A
-						// context per locale opens new connections, each well under the cap.
-						const context = await browser.newContext( {
-							storageState: await page.context().storageState(),
-						} );
-						try {
-							const localePage = await context.newPage();
-							await localePage.goto( page.url(), {
-								waitUntil: 'domcontentloaded',
-								timeout: EXTENDED_TIMEOUT,
+						// Preview servers sometimes send a damaged script. Calypso's own reload then gets
+						// the same copy from the browser cache, so every attempt needs a new context.
+						await expect( async () => {
+							// wordpress.com's edge closes an HTTP/2 connection after 1,000 requests
+							// (`curl --http2` over one connection opens a new one at the 1,001st),
+							// and crossing that while checkout loads fails its chunk requests. A
+							// context per locale opens new connections, each well under the cap.
+							const context = await browser.newContext( {
+								storageState: await page.context().storageState(),
 							} );
-							await localePage.setViewportSize( { width: 1280, height: 720 } );
-							await new CartCheckoutPage( localePage ).validatePaymentForm();
-							await localePage.screenshot( {
-								path: `tos_checkout_desktop_${ locale }.png`,
-								fullPage: true,
-								type: 'jpeg',
-								quality: 20,
-							} );
-							await localePage.setViewportSize( { width: 410, height: 1620 } );
-							await localePage.screenshot( {
-								path: `tos_checkout_mobile_${ locale }.png`,
-								fullPage: true,
-								type: 'jpeg',
-								quality: 20,
-							} );
-							await localePage.setViewportSize( { width: 1024, height: 1366 } );
-							await localePage.screenshot( {
-								path: `tos_checkout_tablet_${ locale }.png`,
-								fullPage: true,
-								type: 'jpeg',
-								quality: 20,
-							} );
-						} finally {
-							await context.close();
-						}
+							try {
+								const localePage = await context.newPage();
+								await localePage.goto( page.url(), {
+									waitUntil: 'domcontentloaded',
+									timeout: EXTENDED_TIMEOUT,
+								} );
+								await localePage.setViewportSize( { width: 1280, height: 720 } );
+								await new CartCheckoutPage( localePage ).validatePaymentForm();
+								await localePage.screenshot( {
+									path: `tos_checkout_desktop_${ locale }.png`,
+									fullPage: true,
+									type: 'jpeg',
+									quality: 20,
+								} );
+								await localePage.setViewportSize( { width: 410, height: 1620 } );
+								await localePage.screenshot( {
+									path: `tos_checkout_mobile_${ locale }.png`,
+									fullPage: true,
+									type: 'jpeg',
+									quality: 20,
+								} );
+								await localePage.setViewportSize( { width: 1024, height: 1366 } );
+								await localePage.screenshot( {
+									path: `tos_checkout_tablet_${ locale }.png`,
+									fullPage: true,
+									type: 'jpeg',
+									quality: 20,
+								} );
+							} catch ( error ) {
+								console.warn( `ToS checkout screenshots: the ${ locale } page failed to load.` );
+								throw error;
+							} finally {
+								await context.close();
+							}
+						} ).toPass( { timeout: 120_000 } );
 					} );
 				}
 
