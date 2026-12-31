@@ -35,7 +35,6 @@ export async function updateUserSettings(
 		'ai_assistant',
 		'user_email_change_pending',
 		'share_invite_enabled',
-		'share_invite_notice_seen',
 	];
 	const payload = Object.fromEntries(
 		saveableKeys.filter( ( key ) => key in data ).map( ( key ) => [ key, data[ key ] ] )

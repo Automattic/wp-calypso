@@ -40,15 +40,15 @@ function addShareCode( url: string, code: string ): string {
 }
 
 /**
- * The share invitation settings of the signed-in user. Unset values mean the defaults:
- * sharing shows the user's name, and the one-time notice hasn't been seen.
+ * The share invitation setting of the signed-in user. Unset means the default: sharing shows the
+ * user's name.
  */
 export function useShareInviteSettings( options: { enabled?: boolean } = {} ) {
 	const isLoggedIn = useSelector( isUserLoggedIn );
 	// People without a blog have nothing to invite readers to.
 	const hasBlog = useSelector( ( state ) => !! getPrimarySiteId( state ) );
 	const isActive = config.isEnabled( 'reader/share-invite' ) && isLoggedIn && hasBlog;
-	const { data, isSuccess, isFetchedAfterMount } = useQuery( {
+	const { data, isSuccess } = useQuery( {
 		...userSettingsQuery(),
 		enabled: isActive && ( options.enabled ?? true ),
 	} );
@@ -64,10 +64,8 @@ export function useShareInviteSettings( options: { enabled?: boolean } = {} ) {
 	return {
 		// Settings cached by another screen count only while the feature is active.
 		isLoaded: isActive && isSuccess,
-		isRefreshed: isFetchedAfterMount,
 		isSharingEnabled: ( pendingChange ?? data?.share_invite_enabled ) !== false,
 		isSaving: pendingChange !== undefined,
-		isNoticeSeen: data?.share_invite_notice_seen === true,
 	};
 }
 

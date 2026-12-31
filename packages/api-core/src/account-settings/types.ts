@@ -107,7 +107,6 @@ export interface UserSettings {
 
 	// Whether links the user shares from the Reader carry a share code that names them.
 	share_invite_enabled?: boolean;
-	share_invite_notice_seen?: boolean;
 
 	// Username change related fields
 	email_verified?: boolean;

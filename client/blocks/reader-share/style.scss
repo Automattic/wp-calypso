@@ -213,7 +213,6 @@
 	}
 }
 
-.reader-share__invite-notice,
 .reader-share__invite-description {
 	max-width: 280px;
 	margin: 0;
@@ -222,20 +221,6 @@
 	font-size: $font-body-extra-small;
 	line-height: 1.5;
 	text-align: start;
-}
-
-.reader-share__invite-notice {
-	padding-block-start: 8px;
-
-	strong {
-		display: block;
-		color: var(--color-text);
-		font-size: $font-body-small;
-	}
-
-	p {
-		margin: 4px 0 0;
-	}
 }
 
 .popover__menu-item.reader-share__invite-toggle {
