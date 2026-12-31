@@ -35,8 +35,8 @@
 	"devDependencies": {
 		"@automattic/calypso-eslint-config": "workspace:^",
 		"@automattic/calypso-typescript-config": "workspace:^",
-		"eslint": "^10.14.0",
-		"eslint-plugin-playwright": "^2.10.1"
+		"eslint": "^10.17.0",
+		"eslint-plugin-playwright": "^2.12.3"
 	},
 	"dependencies": {
 		"@automattic/calypso-e2e": "workspace:^",

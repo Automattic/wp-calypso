@@ -843,8 +843,8 @@ __metadata:
     eslint-config-prettier: "npm:^10.2.0"
     eslint-plugin-import: "npm:^2.32.0"
     eslint-plugin-inclusive-language: "npm:^2.2.1"
-    eslint-plugin-jest: "npm:^29.18.3"
-    eslint-plugin-jsdoc: "npm:^65.10.0"
+    eslint-plugin-jest: "npm:^29.18.14"
+    eslint-plugin-jsdoc: "npm:^65.10.4"
     eslint-plugin-jsx-a11y: "npm:^6.10.2"
     eslint-plugin-prettier: "npm:^5.5.7"
     eslint-plugin-react: "npm:^7.37.5"
@@ -2834,7 +2834,7 @@ __metadata:
     react: "npm:^18.3.1 || ^19.0.0"
     react-dom: "npm:^18.3.1 || ^19.0.0"
     stylelint: "npm:^18.3.0"
-    stylelint-scss: "npm:^7.5.0"
+    stylelint-scss: "npm:^7.6.1"
     typescript: "npm:@typescript/typescript6@^6.0.2"
     vite: "npm:^8.4.6"
     vitest: "npm:^5.1.2"
@@ -2848,7 +2848,7 @@ __metadata:
     react-dom: ^18.3.1 || ^19.0.0
     redux: ^5.0.1
     stylelint: "*"
-    stylelint-scss: ^7.5.0
+    stylelint-scss: ^7.6.1
     webpack: "*"
   languageName: unknown
   linkType: soft
@@ -3847,7 +3847,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@csstools/css-syntax-patches-for-csstree@npm:^1.1.15, @csstools/css-syntax-patches-for-csstree@npm:^1.1.17":
+"@csstools/css-syntax-patches-for-csstree@npm:^1.1.16, @csstools/css-syntax-patches-for-csstree@npm:^1.1.17":
   version: 1.1.17
   resolution: "@csstools/css-syntax-patches-for-csstree@npm:1.1.17"
   peerDependencies:
@@ -14944,9 +14944,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"eslint-plugin-jest@npm:^29.16.5, eslint-plugin-jest@npm:^29.18.3":
-  version: 29.18.3
-  resolution: "eslint-plugin-jest@npm:29.18.3"
+"eslint-plugin-jest@npm:^29.16.5, eslint-plugin-jest@npm:^29.18.14":
+  version: 29.18.15
+  resolution: "eslint-plugin-jest@npm:29.18.15"
   dependencies:
     "@typescript-eslint/utils": "npm:^8.0.0"
   peerDependencies:
@@ -14961,7 +14961,7 @@ __metadata:
       optional: true
     typescript:
       optional: true
-  checksum: 10c0/dc5a921721782b126caa66fe4c783949830cf2f2c15859125bf14248fecd679f2698395cbb6e08f63990f2619cb7aa16ff28cd993b53dfc96b1f98a3239fbc22
+  checksum: 10c0/0555f1c35e1ed13463a6ea4df402e9add3f88103400b213237206b0dfd51bc0eaf80df010d378a24699f10d00ee0f2d6b0758d3e68efdf65cdb96fbf6e5d8964
   languageName: node
   linkType: hard
 
@@ -14994,9 +14994,9 @@ __metadata:
   languageName: node
   linkType: hard
 
-"eslint-plugin-jsdoc@npm:^65.10.0":
-  version: 65.10.2
-  resolution: "eslint-plugin-jsdoc@npm:65.10.2"
+"eslint-plugin-jsdoc@npm:^65.10.4":
+  version: 65.11.0
+  resolution: "eslint-plugin-jsdoc@npm:65.11.0"
   dependencies:
     "@es-joy/escodegen": "npm:^5.0.1"
     "@es-joy/jsdoccomment": "npm:~1.2.13"
@@ -15020,7 +15020,7 @@ __metadata:
   peerDependenciesMeta:
     typescript:
       optional: true
-  checksum: 10c0/0985cc2494ac4736f16fdc4b608211eef641409ec8056617642de91bd53cd2aadb335ed644c6828b1d28bd5310ac1d8e81cb2b8e1ddf3edcef99469efff76253
+  checksum: 10c0/db995ea5380f9b46955a1f72df46ed8edf3425f3d8ac26155700d32ebadae656c2976d1fd69de33deecbd452535759357b773117a620f0ba09b8861b549f25b6
   languageName: node
   linkType: hard
 
@@ -15061,14 +15061,14 @@ __metadata:
   languageName: node
   linkType: hard
 
-"eslint-plugin-playwright@npm:^2.1.0, eslint-plugin-playwright@npm:^2.10.1":
-  version: 2.10.5
-  resolution: "eslint-plugin-playwright@npm:2.10.5"
+"eslint-plugin-playwright@npm:^2.1.0, eslint-plugin-playwright@npm:^2.12.3":
+  version: 2.12.3
+  resolution: "eslint-plugin-playwright@npm:2.12.3"
   dependencies:
     globals: "npm:^17.3.0"
   peerDependencies:
     eslint: ">=8.40.0"
-  checksum: 10c0/23b18631364f44cd2e176e47791b28b58421217b6634da6684de108c7ef417101f02d7d55141e57a9d15fb83fe23ab5b29133385013919a561da3757461a692c
+  checksum: 10c0/d824540d1d6a41713712ea93dd8651685b2541b640d59970f43516d2d2ff699c71c897f604994c3118effc1f265a20b8f0f3f90176d68b6c1178b5e1a489d438
   languageName: node
   linkType: hard
 
@@ -15152,7 +15152,7 @@ __metadata:
   peerDependencies:
     eslint: ^10.17.0
     eslint-plugin-inclusive-language: ^2.2.1
-    eslint-plugin-jsdoc: ^65.10.0
+    eslint-plugin-jsdoc: ^65.10.4
     eslint-plugin-react: ^7.37.5
     eslint-plugin-react-hooks: ^7.1.1
   peerDependenciesMeta:
@@ -15187,7 +15187,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"eslint@npm:^10.14.0, eslint@npm:^10.17.0":
+"eslint@npm:^10.17.0":
   version: 10.17.0
   resolution: "eslint@npm:10.17.0"
   dependencies:
@@ -21144,7 +21144,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"postcss-selector-parser@npm:^7.0.0, postcss-selector-parser@npm:^7.1.1, postcss-selector-parser@npm:^7.1.6, postcss-selector-parser@npm:^7.2.1":
+"postcss-selector-parser@npm:^7.0.0, postcss-selector-parser@npm:^7.1.1, postcss-selector-parser@npm:^7.2.1":
   version: 7.2.1
   resolution: "postcss-selector-parser@npm:7.2.1"
   dependencies:
@@ -23733,24 +23733,24 @@ __metadata:
   languageName: node
   linkType: hard
 
-"stylelint-scss@npm:^7.5.0":
-  version: 7.5.0
-  resolution: "stylelint-scss@npm:7.5.0"
+"stylelint-scss@npm:^7.5.0, stylelint-scss@npm:^7.6.1":
+  version: 7.6.1
+  resolution: "stylelint-scss@npm:7.6.1"
   dependencies:
     "@csstools/css-calc": "npm:^3.4.3"
     "@csstools/css-parser-algorithms": "npm:^4.0.0"
-    "@csstools/css-syntax-patches-for-csstree": "npm:^1.1.15"
+    "@csstools/css-syntax-patches-for-csstree": "npm:^1.1.16"
     "@csstools/css-tokenizer": "npm:^4.0.0"
     css-tree: "npm:^3.2.1"
     is-plain-object: "npm:^5.1.0"
     known-css-properties: "npm:^0.37.0"
     postcss-media-query-parser: "npm:^0.2.3"
     postcss-resolve-nested-selector: "npm:^0.1.7"
-    postcss-selector-parser: "npm:^7.1.6"
+    postcss-selector-parser: "npm:^7.2.1"
     postcss-value-parser: "npm:^4.2.0"
   peerDependencies:
     stylelint: ^16.8.2 || ^17.0.0 || ^18.0.0
-  checksum: 10c0/ce56b98eb353e2497a5ecd2798ca99690cd75695b787c892a0ad630c686a50acb5d029849cd56f913e8e8bfd95b2424d86f0637628fe618b6d27ee694f1bb2fd
+  checksum: 10c0/b9a1a6227935c1200961f7a047603c3bc46d670181dcfc69e3dbfbc3618430654d1f099d0744416b19162915ebc25c4e23bb5117617319513dd8b8b4e857881a
   languageName: node
   linkType: hard
 
@@ -25771,8 +25771,8 @@ __metadata:
     eslint-import-resolver-typescript: "npm:^4.4.6"
     eslint-plugin-import: "npm:^2.32.0"
     eslint-plugin-inclusive-language: "npm:^2.2.1"
-    eslint-plugin-jest: "npm:^29.18.3"
-    eslint-plugin-jsdoc: "npm:^65.10.0"
+    eslint-plugin-jest: "npm:^29.18.14"
+    eslint-plugin-jsdoc: "npm:^65.10.4"
     eslint-plugin-jsx-a11y: "npm:^6.10.2"
     eslint-plugin-prettier: "npm:^5.5.7"
     eslint-plugin-react: "npm:^7.37.5"
@@ -25810,7 +25810,7 @@ __metadata:
     storybook: "npm:^11.1.0"
     stream-json: "npm:^3.9.1"
     stylelint: "npm:^18.3.0"
-    stylelint-scss: "npm:^7.5.0"
+    stylelint-scss: "npm:^7.6.1"
     swiper: "npm:^14.5.0"
     tslib: "npm:^2.9.1"
     typescript: "npm:@typescript/typescript6@^6.0.2"
@@ -25855,8 +25855,8 @@ __metadata:
     "@playwright/browser-chromium": "npm:1.66.1"
     "@playwright/test": "npm:1.66.1"
     "@zip.js/zip.js": "npm:2.8.17"
-    eslint: "npm:^10.14.0"
-    eslint-plugin-playwright: "npm:^2.10.1"
+    eslint: "npm:^10.17.0"
+    eslint-plugin-playwright: "npm:^2.12.3"
     mailosaur: "npm:^8.8.1"
     playwright: "npm:1.66.1"
     playwright-ctrf-json-reporter: "npm:^0.0.27"
