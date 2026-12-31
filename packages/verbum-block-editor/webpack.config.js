@@ -61,6 +61,18 @@ function getWebpackConfig( env = { source: '' }, argv = {} ) {
 		externals: {
 			'@wordpress/i18n': [ 'wp', 'i18n' ],
 		},
+		module: {
+			...webpackConfig.module,
+			rules: [
+				...webpackConfig.module.rules,
+				// `?inline` gives the compiled CSS as a string, as in Vite.
+				{
+					test: /\.css$/,
+					resourceQuery: /^\?inline$/,
+					use: [ { loader: require.resolve( 'css-loader' ), options: { exportType: 'string' } } ],
+				},
+			],
+		},
 		plugins: [
 			...webpackConfig.plugins,
 			new webpack.DefinePlugin( {

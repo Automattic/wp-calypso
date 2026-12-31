@@ -13,18 +13,15 @@ import { useState, useCallback, useMemo } from '@wordpress/element';
 import { rawShortcut } from '@wordpress/keycodes';
 import clsx from 'clsx';
 import { safeParse } from '../utils';
+import canvasCss from './canvas.css?inline';
 import InitialBlockSelector from './components/InitialBlockSelector';
 import { editorSettings } from './editor-settings';
 import { EditorProps, StateWithUndoManager } from './editor-types';
 import type { FC, MouseEvent } from 'react';
-import darkModeCss from '!!css-loader!sass-loader!./inline-iframe-style-dark-mode.scss';
-import css from '!!css-loader!sass-loader!./inline-iframe-style.scss';
 import './editor-style.scss';
 
 const EDITOR_MAIN_CLASS: string = 'editor__main';
-const iframedCSS = css.reduce( ( css: string, [ , item ]: [ string, string ] ) => {
-	return css + '\n' + item;
-}, '' );
+const DARK_MODE_CSS = 'body { color: #fff; }';
 
 /**
  * Editor component
@@ -127,9 +124,7 @@ export const Editor: FC< EditorProps > = ( {
 							<BlockCanvas
 								styles={ [
 									{
-										css: isDarkMode
-											? iframedCSS + darkModeCss + customStyles
-											: iframedCSS + customStyles,
+										css: canvasCss + ( isDarkMode ? DARK_MODE_CSS : '' ) + customStyles,
 									},
 								] }
 								// `null` before the first measurement; `auto` leaves the height unset as before
