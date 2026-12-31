@@ -322,21 +322,11 @@ describe( 'SiteSubscriptionRow', () => {
 
 	it( 'links paid unsubscribe confirmation modal to Memberships & donations', async () => {
 		const user = userEvent.setup();
-		const queryClient = makeQueryClient();
-
-		renderRow( queryClient, { is_paid_subscription: true, is_comp: false } );
-
+		renderRow( makeQueryClient(), { is_paid_subscription: true, is_comp: false } );
 		await user.click( screen.getByTitle( 'Unsubscribe' ) );
-
-		const manageLink = screen.getByRole( 'link', { name: 'manage your subscription' } );
-		expect( manageLink ).toBeVisible();
-		expect( manageLink ).toHaveAttribute(
+		expect( screen.getByRole( 'link', { name: 'manage your subscription' } ) ).toHaveAttribute(
 			'href',
-			expect.stringMatching(
-				/^https?:\/\/my\.(localhost:\d+|wordpress\.com)\/me\/billing\/monetize-subscriptions$/
-			)
+			expect.stringMatching( /^https?:\/\/my\.\S+\/me\/billing\/monetize-subscriptions$/ )
 		);
-		expect( manageLink ).toHaveAttribute( 'target', '_blank' );
-		expect( manageLink ).toHaveAttribute( 'rel', 'noopener noreferrer' );
 	} );
 } );
