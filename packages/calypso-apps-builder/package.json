@@ -15,7 +15,7 @@
 		"directory": "packages/calypso-apps-builder"
 	},
 	"dependencies": {
-		"chokidar": "^3.6.0",
+		"chokidar": "^6.0.1",
 		"npm-run-all2": "^9.1.0",
 		"tree-kill": "^1.2.2",
 		"webpack": "^5.114.3",
