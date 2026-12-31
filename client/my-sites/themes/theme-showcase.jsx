@@ -439,6 +439,9 @@ class ThemeShowcase extends Component {
 									} )
 								}
 							/>
+							<h2 className="theme-showcase__more-themes-title theme-collection__title">
+								{ this.props.translate( 'More WordPress.com themes' ) }
+							</h2>
 						</>
 					) }
 					{ this.isThemeShowcaseModern() && tier && (

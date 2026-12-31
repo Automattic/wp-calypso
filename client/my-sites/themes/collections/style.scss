@@ -19,6 +19,13 @@
 			}
 		}
 	}
+
+	// Heading for the themes that continue below the carousel.
+	.theme-showcase__more-themes-title {
+		grid-column: 1/-1;
+		grid-row-start: 4;
+		margin: 0 16px 24px;
+	}
 }
 
 .is-logged-out .themes__showcase {
