@@ -66,6 +66,7 @@ function SupportLink( { children }: { children?: JSX.Element } ) {
 
 function WebsiteContentSubmissionPending( { siteId, siteSlug }: Props ) {
 	const translate = useTranslate();
+	const { setShowHelpCenter } = useDataStoreDispatch( HELP_CENTER_STORE );
 	const { data: sitePurchases } = useQuery( {
 		...sitePurchasesQuery( siteId ?? 0 ),
 		enabled: Boolean( siteId ),
@@ -117,6 +118,8 @@ function WebsiteContentSubmissionPending( { siteId, siteSlug }: Props ) {
 			}
 			action={ translate( 'Provide website content' ) }
 			actionURL={ `/start/site-content-collection/website-content?siteSlug=${ siteSlug }` }
+			// The content form has no room for the Help Center, which "Contact support" may have opened.
+			actionCallback={ () => setShowHelpCenter( false ) }
 			className="difm-lite-in-progress__content"
 		/>
 	);
