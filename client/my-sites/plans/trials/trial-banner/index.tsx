@@ -1,6 +1,6 @@
 import { Card } from '@automattic/components';
 import clsx from 'clsx';
-import { differenceInDays } from 'date-fns';
+import { millisecondsInDay } from 'date-fns/constants';
 import { useTranslate } from 'i18n-calypso';
 import { useSelector } from 'calypso/state';
 import { getCurrentPlan } from 'calypso/state/sites/plans/selectors';
@@ -34,9 +34,10 @@ const TrialBanner = ( props: TrialBannerProps ) => {
 
 	const translate = useTranslate();
 
-	const trialDuration = differenceInDays(
-		new Date( currentPlan?.expiryDate ?? '' ),
-		new Date( currentPlan?.subscribedDate ?? '' )
+	const trialDuration = Math.trunc(
+		( Date.parse( currentPlan?.expiryDate ?? '' ) -
+			Date.parse( currentPlan?.subscribedDate ?? '' ) ) /
+			millisecondsInDay
 	);
 
 	/**
