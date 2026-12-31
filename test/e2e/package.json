@@ -43,7 +43,7 @@
 		"@ghostery/adblocker-playwright": "2.20.1",
 		"@playwright/browser-chromium": "1.66.1",
 		"@playwright/test": "1.66.1",
-		"@zip.js/zip.js": "2.8.17",
+		"@zip.js/zip.js": "2.29.0",
 		"mailosaur": "^8.8.1",
 		"playwright": "1.66.1",
 		"playwright-ctrf-json-reporter": "^0.0.27"
