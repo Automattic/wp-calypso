@@ -293,7 +293,7 @@ function useRedirectOnTransactionSuccess( {
 	const purchasedPlanSlug = receipt?.items.find(
 		( item ) => item.is_plan && item.type === 'new purchase'
 	)?.wpcom_product_slug;
-	const blogId = firstItem?.site_id;
+	const blogId = firstItem?.site_id || undefined;
 	const saasRedirectUrl = receipt?.items.reduce< string | undefined >(
 		( url, item ) => url ?? ( item.saas_redirect_url || undefined ),
 		undefined

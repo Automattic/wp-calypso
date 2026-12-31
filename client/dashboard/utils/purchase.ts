@@ -533,13 +533,16 @@ export function getTitleForDisplay( purchase: Purchase, includeProductType = tru
 	return purchase.product_name;
 }
 
-export function getGiftTitleForDisplay( purchase: Purchase, recipientName?: string ): string {
-	const productName = getTitleForDisplay( purchase, false );
+export function formatGiftTitle( productName: string, recipientName?: string ): string {
 	return recipientName
 		? // translators: %(productName)s is a plan name like "WordPress.com Premium", %(recipientName)s is the name of the person receiving the gift
 			sprintf( __( 'Gift: %(productName)s for %(recipientName)s' ), { productName, recipientName } )
 		: // translators: %(productName)s is a plan name like "WordPress.com Premium"
 			sprintf( __( 'Gift: %(productName)s' ), { productName } );
+}
+
+export function getGiftTitleForDisplay( purchase: Purchase, recipientName?: string ): string {
+	return formatGiftTitle( getTitleForDisplay( purchase, false ), recipientName );
 }
 
 export function getTitleForListDisplay( purchase: Purchase, includeProductType = true ): string {

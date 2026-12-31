@@ -10,6 +10,7 @@ import { withSnackbar } from '../../../app/snackbars/with-snackbar';
 import { billingHistoryReceiptRoute } from '../../../app-dotcom/routes/me/billing/history/receipt/route';
 import { Text } from '../../../components/text';
 import { isAkismetPro500Plan } from '../../../utils/akismet';
+import { formatGiftSentTo, GiftStatusBadge } from '../../components/gift-purchase';
 import { getTaxName } from '../../tax-details/utils';
 import {
 	formatReceiptAmount,
@@ -17,6 +18,7 @@ import {
 	getTransactionTermLabel,
 	groupDomainProducts,
 	renderTransactionQuantitySummary,
+	shouldShowGiftStatus,
 	summarizeReceiptItems,
 	transactionIncludesTax,
 } from '../utils';
@@ -102,8 +104,8 @@ const RECEIPT_COMPARATORS: Record< string, ReceiptComparator > = {
 	date: ( firstReceipt, secondReceipt ) =>
 		new Date( firstReceipt.date ).getTime() - new Date( secondReceipt.date ).getTime(),
 	service: ( firstReceipt, secondReceipt ) =>
-		summarizeReceiptItems( firstReceipt.items ).label.localeCompare(
-			summarizeReceiptItems( secondReceipt.items ).label
+		summarizeReceiptItems( firstReceipt ).label.localeCompare(
+			summarizeReceiptItems( secondReceipt ).label
 		),
 	amount: ( firstReceipt, secondReceipt ) =>
 		firstReceipt.amount_integer - secondReceipt.amount_integer,
@@ -297,11 +299,14 @@ export function getFields(
 				// each receipt item (so that it's possible to search for items
 				// within a multi-item receipt), as well as other data that is
 				// shown with this field.
-				const { groupedItems: receiptItems, label: receiptLabel } = summarizeReceiptItems(
-					item.items
-				);
+				const { groupedItems: receiptItems, label: receiptLabel } = summarizeReceiptItems( item );
 				search_data.push( receiptLabel );
 				search_data.push( ...receiptItems.map( ( receiptItem ) => receiptItem.variation ) );
+				receiptItems.forEach( ( { gift } ) => {
+					if ( gift ) {
+						search_data.push( gift.recipient_name, gift.recipient_email );
+					}
+				} );
 				const receiptItem = receiptItems[ 0 ];
 				if ( receiptItem.domain ) {
 					search_data.push( receiptItem.domain );
@@ -374,7 +379,7 @@ function getServiceForFiltering( receipt: Receipt ): string {
 }
 
 function renderServiceNameDescription( receipt: Receipt ) {
-	const { groupedItems: receiptItems, label } = summarizeReceiptItems( receipt.items );
+	const { groupedItems: receiptItems, label } = summarizeReceiptItems( receipt );
 
 	if ( receiptItems.length !== 1 ) {
 		return (
@@ -399,9 +404,19 @@ function renderServiceNameDescription( receipt: Receipt ) {
 
 	return (
 		<Stack direction="column" gap="xs">
-			<Text variant="heading-md" render={ <div /> }>
-				{ displayLabel }
-			</Text>
+			<Stack gap="sm" align="center" wrap="wrap">
+				<Text variant="heading-md" render={ <div /> }>
+					{ displayLabel }
+				</Text>
+				{ receiptItem.gift && shouldShowGiftStatus( receiptItem ) && (
+					<GiftStatusBadge isClaimed={ receiptItem.gift.is_claimed } />
+				) }
+			</Stack>
+			{ receiptItem.gift?.recipient_email && (
+				<Text variant="body-sm" tone="muted" render={ <div /> }>
+					{ formatGiftSentTo( receiptItem.gift.recipient_email ) }
+				</Text>
+			) }
 			{ receiptItem.domain && (
 				<Text variant="body-sm" tone="muted" render={ <div /> }>
 					{ receiptItem.domain }
