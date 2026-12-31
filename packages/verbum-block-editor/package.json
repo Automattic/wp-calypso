@@ -76,7 +76,7 @@
 		"sass-embedded": "^1.109.0",
 		"sass-loader": "^17.2.0",
 		"stylelint": "^18.3.0",
-		"stylelint-scss": "^7.5.0",
+		"stylelint-scss": "^7.6.1",
 		"typescript": "npm:@typescript/typescript6@^6.0.2",
 		"vite": "^8.4.6",
 		"vitest": "^5.1.2",
@@ -90,7 +90,7 @@
 		"react-dom": "^18.3.1 || ^19.0.0",
 		"redux": "^5.0.1",
 		"stylelint": "*",
-		"stylelint-scss": "^7.5.0",
+		"stylelint-scss": "^7.6.1",
 		"webpack": "*"
 	},
 	"private": true
