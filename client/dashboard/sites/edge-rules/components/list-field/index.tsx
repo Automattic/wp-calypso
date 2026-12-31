@@ -1,4 +1,5 @@
 import { FormTokenField } from '@wordpress/components';
+import { __ } from '@wordpress/i18n';
 import { Stack } from '@wordpress/ui';
 import { useMemo } from 'react';
 import { useIntlLocale } from '../../../../app/locale';
@@ -10,6 +11,7 @@ import type { ClipboardEvent, ReactNode } from 'react';
 interface ListFieldProps {
 	label: string;
 	help?: ReactNode;
+	placeholder?: string;
 	/**
 	 * The values, separated by commas.
 	 */
@@ -38,6 +40,7 @@ interface ListFieldProps {
 export default function ListField( {
 	label,
 	help,
+	placeholder,
 	value,
 	error,
 	disabled,
@@ -77,6 +80,7 @@ export default function ListField( {
 		<div onPaste={ onPaste }>
 			<FormTokenField
 				label={ label }
+				placeholder={ placeholder }
 				value={ values.map( ( item ) => {
 					const valueError = getValueError( item );
 					return {
@@ -113,11 +117,20 @@ export default function ListField( {
 /**
  * Countries, picked by name and saved as codes. A code that isn't in the list is shown as it is.
  */
-export function CountryListField( props: Omit< ListFieldProps, 'options' | 'normalize' > ) {
+export function CountryListField(
+	props: Omit< ListFieldProps, 'options' | 'normalize' | 'help' | 'placeholder' >
+) {
 	const locale = useIntlLocale();
 	const options = useMemo(
 		() => getCountryOptions( locale ).map( ( { code, name } ) => ( { value: code, label: name } ) ),
 		[ locale ]
 	);
-	return <ListField { ...props } options={ options } />;
+	return (
+		<ListField
+			{ ...props }
+			options={ options }
+			help={ __( 'Search by name.' ) }
+			placeholder={ __( 'Search countries' ) }
+		/>
+	);
 }

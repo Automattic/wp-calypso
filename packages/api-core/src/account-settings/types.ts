@@ -105,6 +105,9 @@ export interface UserSettings {
 	/** When true, account-level AI assistant features are enabled (requires API support). */
 	ai_assistant?: boolean | null;
 
+	// Whether links the user shares from the Reader carry a share code that names them.
+	share_invite_enabled?: boolean;
+
 	// Username change related fields
 	email_verified?: boolean;
 	user_login_can_be_changed?: boolean;

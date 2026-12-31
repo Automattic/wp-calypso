@@ -25,6 +25,11 @@ interface CommonProps {
 interface CelebrationVariantProps extends CommonProps {
 	variant: 'celebration';
 	site: CelebrationSite;
+	/**
+	 * Whether the cached domain list is already current, as it is after a launch on this page,
+	 * so the modal can open without refetching it first.
+	 */
+	hasCurrentDomains?: boolean;
 }
 
 interface PreLaunchVariantProps extends CommonProps {
@@ -39,7 +44,11 @@ type SiteLaunchModalProps = CelebrationVariantProps | PreLaunchVariantProps;
 export default function SiteLaunchModal( props: SiteLaunchModalProps ) {
 	const { isOpen, onClose } = props;
 	const { recordTracksEvent } = useAnalytics();
-	const { data: domains = [], isFetchedAfterMount: isDomainsDataReady } = useQuery( {
+	const {
+		data: domains = [],
+		isFetchedAfterMount: isDomainsDataReady,
+		isSuccess: isDomainsDataCached,
+	} = useQuery( {
 		...domainsQuery(),
 		enabled: isOpen,
 		select: ( data ) => data.filter( ( domain ) => domain.blog_id === props.site.ID ),
@@ -55,7 +64,11 @@ export default function SiteLaunchModal( props: SiteLaunchModalProps ) {
 	// The celebration variant needs the domain list settled to decide upsell
 	// content; the pre-launch variant is opened from the launch button, which
 	// has already loaded the domains, so it can render with cached data.
-	if ( props.variant === 'celebration' && ! isDomainsDataReady ) {
+	if (
+		props.variant === 'celebration' &&
+		! isDomainsDataReady &&
+		! ( props.hasCurrentDomains && isDomainsDataCached )
+	) {
 		return null;
 	}
 

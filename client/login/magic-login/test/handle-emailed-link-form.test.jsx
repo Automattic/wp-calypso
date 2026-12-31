@@ -2,7 +2,7 @@
 import { recordTracksEvent as sendToTracks } from '@automattic/calypso-analytics';
 import page from '@automattic/calypso-router';
 import { browserLocation } from '@automattic/calypso-url';
-import { render, screen } from '@testing-library/react';
+import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { translate } from 'i18n-calypso';
 import { vi } from 'vitest';
@@ -11,10 +11,15 @@ import {
 	rememberRequestedLink,
 	wasLinkRequested,
 } from 'calypso/state/login/magic-login/requested-links';
+import oauth2ClientsReducer from 'calypso/state/oauth2-clients/reducer';
+import { renderWithProvider } from 'calypso/test-helpers/testing-library';
 import { HandleEmailedLinkForm } from '../handle-emailed-link-form';
 import { getMcpOAuthQuery, getRecordedSteps } from './fixtures/mcp-oauth-query';
 
 const mockIsWebAuthnSupported = vi.fn();
+
+const render = ( ui ) =>
+	renderWithProvider( ui, { reducers: { oauth2Clients: oauth2ClientsReducer } } );
 
 vi.mock( '@automattic/calypso-analytics', async ( importOriginal ) => ( {
 	...( await importOriginal() ),
@@ -386,6 +391,9 @@ describe( 'HandleEmailedLinkForm confirm-subscription account mismatch', () => {
 
 		expect( mismatchProps.fetchMagicLoginAuthenticate ).not.toHaveBeenCalled();
 		expect( replaceSpy ).not.toHaveBeenCalled();
+		expect( screen.getByRole( 'heading', { name: 'Log in to WordPress.com' } ) ).toBeVisible();
+		expect( screen.getByText( 'Logging in as bob@example.com' ) ).toBeVisible();
+		expect( screen.queryByRole( 'link', { name: 'Create an account' } ) ).not.toBeInTheDocument();
 		const button = screen.getByRole( 'button', { name: 'Continue to WordPress.com' } );
 		expect( button ).toBeVisible();
 
@@ -399,6 +407,24 @@ describe( 'HandleEmailedLinkForm confirm-subscription account mismatch', () => {
 			null,
 			'bob@example.com'
 		);
+	} );
+
+	it( 'keeps the plain screen for a WooCommerce.com login', () => {
+		window.localStorage.clear();
+
+		render(
+			<HandleEmailedLinkForm
+				{ ...mismatchProps }
+				currentUser={ null }
+				redirectTo="https://woocommerce.com"
+				redirectToOriginal="https://woocommerce.com"
+				oauth2Client={ { id: 50916 } }
+				isWCCOM
+			/>
+		);
+
+		expect( screen.getByRole( 'heading', { name: 'Welcome back!' } ) ).toBeVisible();
+		expect( screen.getByRole( 'button', { name: 'Continue to WooCommerce.com' } ) ).toBeVisible();
 	} );
 
 	it( 'redirects logged-out non-paywall subscription confirmations directly without logging in', () => {

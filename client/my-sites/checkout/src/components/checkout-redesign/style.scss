@@ -335,7 +335,6 @@ $checkout-redesign-ease: cubic-bezier( 0.4, 0, 0.2, 1 );
 				font-weight: 400;
 				margin: 0;
 				text-decoration: underline;
-				text-underline-offset: from-font;
 			}
 
 			// Under "Not buying for a business": the organization 16px below the
@@ -928,7 +927,6 @@ $checkout-redesign-ease: cubic-bezier( 0.4, 0, 0.2, 1 );
 		line-height: 20px;
 		padding: 0;
 		text-decoration: underline;
-		text-underline-offset: from-font;
 
 		&:hover {
 			color: var( --studio-gray-100 );
@@ -1314,7 +1312,6 @@ $checkout-redesign-ease: cubic-bezier( 0.4, 0, 0.2, 1 );
 	line-height: 20px;
 	padding: 0;
 	text-decoration: underline;
-	text-underline-offset: from-font;
 
 	&:hover {
 		color: var( --studio-gray-100 );
@@ -1517,7 +1514,6 @@ $checkout-redesign-ease: cubic-bezier( 0.4, 0, 0.2, 1 );
 
 	[data-link] {
 		text-decoration: underline;
-		text-underline-offset: from-font;
 	}
 }
 

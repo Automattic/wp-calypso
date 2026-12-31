@@ -1,4 +1,35 @@
+import { JetpackModules } from '@automattic/api-core';
+import { queryClient, siteJetpackMonitorStatusQuery } from '@automattic/api-queries';
+import { hasJetpackModule } from '../../utils/site-features';
 import type { TimeRange } from './types';
+import type { Site } from '@automattic/api-core';
+
+/**
+ * Whether the site can have a notice that Jetpack Monitor reports it down, so whether its Monitor
+ * status is worth requesting. A site that Jetpack can't reach has its own notice.
+ */
+export function canHaveSiteDownNotice( site: Site ): boolean {
+	return (
+		! site.__inaccessible_jetpack_error &&
+		!! site.is_wpcom_atomic &&
+		!! site.capabilities?.manage_options &&
+		!! hasJetpackModule( site, JetpackModules.MONITOR )
+	);
+}
+
+/**
+ * Settles the site down notice's data before the Overview paints, so the notice doesn't pop in.
+ */
+export async function ensureSiteDownNoticeData( site: Site ): Promise< void > {
+	if ( ! canHaveSiteDownNotice( site ) ) {
+		return;
+	}
+	await queryClient
+		.fetchQuery( { ...siteJetpackMonitorStatusQuery( site.ID ), retry: false } )
+		.catch( () => {
+			// Without the status, the notice stays hidden.
+		} );
+}
 
 export function convertTimeRangeToUnix( timeRange: number ): TimeRange {
 	const start = Math.floor( new Date().getTime() / 1000 ) - timeRange * 3600;

@@ -1,4 +1,3 @@
-import { Moment } from 'moment';
 import wasTrialSite from 'calypso/state/selectors/was-trial-site';
 import { getSite } from 'calypso/state/sites/selectors';
 import { AppState } from 'calypso/types';
@@ -31,7 +30,7 @@ export function getTrialDaysLeft( state: AppState, siteId: number ): number | nu
 	return null;
 }
 
-export function getTrialExpiration( state: AppState, siteId: number ): Moment | null {
+export function getTrialExpiration( state: AppState, siteId: number ): Date | null {
 	if ( isSiteOnECommerceTrial( state, siteId ) ) {
 		return getECommerceTrialExpiration( state, siteId );
 	}

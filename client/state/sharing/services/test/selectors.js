@@ -1,3 +1,5 @@
+import config from '@automattic/calypso-config';
+import { vi } from 'vitest';
 import {
 	getKeyringServices,
 	getKeyringServicesByType,
@@ -185,6 +187,32 @@ describe( 'selectors', () => {
 			state.jetpack.modules.items[ 2916284 ].publicize.active = true;
 
 			expect( services ).toEqual( [] );
+		} );
+
+		test( 'should list Google Business Profile only if the site is connected to it', () => {
+			const service = { ID: 'google_my_business', jetpack_support: true, type: 'other' };
+			const getServices = ( keyrings ) =>
+				getEligibleKeyringServices(
+					{
+						...state,
+						sharing: { services: { items: { google_my_business: service } } },
+						siteKeyrings: { items: { 2916284: keyrings } },
+						sites: {
+							...state.sites,
+							features: { 2916284: { data: { active: [ 'google-my-business' ] } } },
+						},
+					},
+					2916284,
+					'other'
+				);
+			const isEnabled = vi.spyOn( config, 'isEnabled' ).mockReturnValue( true );
+
+			expect( getServices( [] ) ).toEqual( [] );
+			expect( getServices( [ { service: 'google_my_business', keyring_id: 1 } ] ) ).toEqual( [
+				service,
+			] );
+
+			isEnabled.mockRestore();
 		} );
 	} );
 

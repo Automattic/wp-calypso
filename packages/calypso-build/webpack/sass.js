@@ -12,6 +12,8 @@ const MiniCSSWithRTLPlugin = require( './mini-css-with-rtl' );
  */
 module.exports.loader = ( { includePaths, postCssOptions } ) => ( {
 	test: /\.(sc|sa|c)ss$/,
+	// `?inline` CSS is handled by Verbum's webpack config, which returns it as a string, as Vite does.
+	resourceQuery: { not: [ /^\?inline$/ ] },
 	use: [
 		MiniCssExtractPlugin.loader,
 		{

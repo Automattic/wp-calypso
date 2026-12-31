@@ -7,3 +7,9 @@
 		outline-offset: 4px;
 	}
 }
+
+.edge-rule-wizard__addresses {
+	display: grid;
+	grid-template-columns: repeat( auto-fit, minmax( min( 100%, 240px ), 1fr ) );
+	gap: var( --wpds-dimension-gap-lg );
+}

@@ -6,7 +6,6 @@ import { isOnboardingFlow } from '@automattic/onboarding';
 import { createElement } from 'react';
 import store from 'store';
 import { notFound } from 'calypso/controller';
-import { login } from 'calypso/lib/paths';
 import {
 	LEGACY_LAUNCH_SITE_FLOW,
 	getLegacyLaunchSiteRedirect,
@@ -15,6 +14,10 @@ import {
 	getLegacyPlanFlowRedirect,
 	shouldRedirectLegacyPlanFlow,
 } from 'calypso/lib/signup/legacy-plan-flows';
+import {
+	LEGACY_REWIND_SETUP_FLOW,
+	getRewindSetupRedirect,
+} from 'calypso/lib/signup/legacy-rewind-setup-flow';
 import {
 	LEGACY_WEBSITE_DESIGN_SERVICES_FLOW,
 	getWebsiteDesignServicesRedirect,
@@ -57,7 +60,6 @@ import {
 	getStepSectionName,
 	getValidPath,
 	getFlowPageTitle,
-	shouldForceLogin,
 } from './utils';
 /**
  * Module variables
@@ -154,6 +156,11 @@ export default {
 			return;
 		}
 
+		if ( flowName === LEGACY_REWIND_SETUP_FLOW ) {
+			browserLocation.replace( getRewindSetupRedirect( context.query ) );
+			return;
+		}
+
 		if ( flowName === LEGACY_WEBSITE_DESIGN_SERVICES_FLOW ) {
 			browserLocation.replace( getWebsiteDesignServicesRedirect( lang, context.querystring ) );
 			return;
@@ -207,10 +214,6 @@ export default {
 		}
 
 		context.store.dispatch( setCurrentFlowName( flowName ) );
-
-		if ( ! userLoggedIn && shouldForceLogin( flowName, userLoggedIn ) ) {
-			return page.redirect( login( { redirectTo: context.path } ) );
-		}
 
 		// if flow can be resumed, use saved locale
 		if (

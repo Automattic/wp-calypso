@@ -95,7 +95,6 @@ ul.module-tabs {
 			display: block;
 			line-height: 24px;
 			color: var(--color-accent);
-			transition: font-size 0.3s 0 ease-out;
 
 			@include breakpoint-deprecated( "<480px" ) {
 				clear: none;

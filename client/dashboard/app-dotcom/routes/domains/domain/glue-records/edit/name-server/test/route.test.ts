@@ -25,4 +25,13 @@ describe( '/domains/$domainName/glue-records/edit/$nameServer', () => {
 
 		expect( await screen.findByRole( 'heading', { name: 'Edit glue record' } ) ).toBeVisible();
 	} );
+
+	test( 'fills the form with the glue record from the URL', async () => {
+		renderRoute( `/domains/${ testDomain.domain }/glue-records/edit/ns1.example.com` );
+
+		expect( await screen.findByRole( 'textbox', { name: /IP address/ } ) ).toHaveValue(
+			'192.0.2.1'
+		);
+		expect( screen.getByText( 'ns1.example.com' ) ).toBeVisible();
+	} );
 } );

@@ -2,6 +2,7 @@ import { useEvent } from '@wordpress/compose';
 import { removeQueryArgs } from '@wordpress/url';
 import { useEffect, useState } from 'react';
 import { useAnalytics } from '../../../../app/analytics';
+import { subscribeToLaunchCelebrations } from '../../celebration-request';
 import SiteLaunchModal from '../site-launch-modal';
 import type { Site } from '@automattic/api-core';
 
@@ -19,6 +20,7 @@ export default function SiteLaunchCelebrationModal( {
 	onClose,
 }: SiteLaunchCelebrationModalProps ) {
 	const [ isOpen, setIsOpen ] = useState( false );
+	const [ isLaunchedInPlace, setIsLaunchedInPlace ] = useState( false );
 	const { recordTracksEvent } = useAnalytics();
 
 	const onOpen = useEvent( () => {
@@ -31,7 +33,7 @@ export default function SiteLaunchCelebrationModal( {
 		} );
 	} );
 
-	// Check if celebration modal should be shown based on URL param and site launch status
+	// A launch from the redirect flows lands here with `celebrateLaunch` in the URL.
 	useEffect( () => {
 		const hasCelebrateLaunch = new URLSearchParams( window.location.search ).has(
 			'celebrateLaunch'
@@ -43,16 +45,29 @@ export default function SiteLaunchCelebrationModal( {
 		}
 	}, [ site.launch_status, onOpen ] );
 
+	// A launch on this page asks for the modal once the launch request has succeeded.
+	useEffect(
+		() =>
+			subscribeToLaunchCelebrations( site.ID, () => {
+				setIsLaunchedInPlace( true );
+				onOpen();
+			} ),
+		[ site.ID, onOpen ]
+	);
+
 	const handleClose = () => {
 		setIsOpen( false );
 		onClose?.();
 
-		// Remove the celebrateLaunch URL param without reloading the page
-		window.history.replaceState(
-			null,
-			'',
-			removeQueryArgs( window.location.href, 'celebrateLaunch' )
-		);
+		// Remove the celebrateLaunch URL param without reloading the page. Keep the entry's state,
+		// which the router reads for in-app back and scroll restoration.
+		if ( new URLSearchParams( window.location.search ).has( 'celebrateLaunch' ) ) {
+			window.history.replaceState(
+				window.history.state,
+				'',
+				removeQueryArgs( window.location.href, 'celebrateLaunch' )
+			);
+		}
 	};
 
 	return (
@@ -60,6 +75,7 @@ export default function SiteLaunchCelebrationModal( {
 			variant="celebration"
 			site={ site }
 			isOpen={ isOpen }
+			hasCurrentDomains={ isLaunchedInPlace }
 			onClose={ handleClose }
 		/>
 	);

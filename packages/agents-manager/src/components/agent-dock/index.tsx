@@ -28,6 +28,7 @@ import { LocalConversationListItem } from '../../types';
 import { saveSessionId } from '../../utils/agent-session';
 import { getChatPresentation } from '../../utils/chat-presentation';
 import { getAgentsManagerInlineData } from '../../utils/get-agents-manager-inline-data';
+import { hasGuidelinesPage } from '../../utils/has-guidelines-page';
 import { isEditorPage } from '../../utils/is-editor-page';
 import { isReaderChatAgent } from '../../utils/is-reader-chat-agent';
 import { isWooAiProvider } from '../../utils/is-woo-ai-provider';
@@ -334,18 +335,19 @@ export default function AgentDock( {
 						setIsSplitScreen( ! isSplitScreen );
 					},
 				},
-			!! siteDomain && {
-				icon: heading,
-				title: __( 'Knowledge and memory', __i18n_text_domain__ ),
-				onClick: () => {
-					recordMoreOptionsClick( 'knowledge_memory' );
-					window.open(
-						'/wp-admin/options-general.php?page=guidelines-wp-admin',
-						'_blank',
-						'noopener,noreferrer'
-					);
+			!! siteDomain &&
+				hasGuidelinesPage() && {
+					icon: heading,
+					title: __( 'Knowledge and memory', __i18n_text_domain__ ),
+					onClick: () => {
+						recordMoreOptionsClick( 'knowledge_memory' );
+						window.open(
+							'/wp-admin/options-general.php?page=guidelines-wp-admin',
+							'_blank',
+							'noopener,noreferrer'
+						);
+					},
 				},
-			},
 			// The linked settings page only exists on WordPress.com-hosted
 			// (Simple/WoA) sites.
 			!! siteDomain &&
