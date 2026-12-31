@@ -139,13 +139,12 @@ export const ThankYouThemeSection = ( {
 						) : (
 							<ThemeSectionImage
 								src={ theme.screenshot }
-								alt={
-									translate( "%(theme)s's icon", {
-										args: {
-											theme: theme.name,
-										},
-									} ) as string
-								}
+								alt={ translate( "%(theme)s's icon", {
+									textOnly: true,
+									args: {
+										theme: theme.name,
+									},
+								} ) }
 							/>
 						) }
 					</ThemeSectionImageContainer>
