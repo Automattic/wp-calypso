@@ -272,7 +272,7 @@
 		"mixedindentlint": "^1.2.0",
 		"nock": "^15.0.7",
 		"npm-run-all2": "^9.1.0",
-		"oxc-parser": "^0.163.0",
+		"oxc-parser": "^0.164.0",
 		"postcss": "^8.5.35",
 		"postcss-custom-properties": "^12.1.11",
 		"postcss-rtlcss": "^6.0.0",
