@@ -15,7 +15,6 @@ import { scrollToComments } from 'calypso/blocks/reader-full-post/scroll-to-comm
 import ReaderPostActions from 'calypso/blocks/reader-post-actions';
 import TagsList from 'calypso/blocks/reader-post-card/tags-list';
 import ReaderSuggestedFollowsDialog from 'calypso/blocks/reader-suggested-follows/dialog';
-import AsyncLoad from 'calypso/components/async-load';
 import DocumentHead from 'calypso/components/data/document-head';
 import { withPostLikes } from 'calypso/components/data/post-likes';
 import PostExcerpt from 'calypso/components/post-excerpt';
@@ -44,7 +43,6 @@ import PostExcerptLink from 'calypso/reader/post-excerpt-link';
 import { keyForPost, keysAreEqual } from 'calypso/reader/post-key';
 import { ReaderPerformanceTrackerStop } from 'calypso/reader/reader-performance-tracker';
 import { getStreamUrlFromPost } from 'calypso/reader/route';
-import { loadReaderShareInvite } from 'calypso/reader/share-invite/load';
 import { recordAction, recordGaEvent, recordTrackForPost } from 'calypso/reader/stats';
 import { useStreamPostKeySelection } from 'calypso/reader/stream/use-stream-post-key-selection';
 import { getPostTitleFallback, showSelectedPost } from 'calypso/reader/utils';
@@ -741,17 +739,6 @@ export class FullPostView extends Component {
 		return (
 			// add extra div wrapper for consistent content frame layout/styling for reader.
 			<div>
-				{ this.props.shareInviteCode && ! isLoading && ! post.is_external && (
-					<AsyncLoad
-						require={ loadReaderShareInvite }
-						loadFailureFallback={ null }
-						placeholder={ null }
-						key={ `${ post.site_ID }:${ post.ID }:${ this.props.shareInviteCode }` }
-						code={ this.props.shareInviteCode }
-						blogId={ +post.site_ID }
-						postId={ +post.ID }
-					/>
-				) }
 				<ReaderMain className={ clsx( classes ) } forwardRef={ this.readerMainWrapper }>
 					{ ! post || post._state === 'pending' ? (
 						<DocumentHead title={ translate( 'Loading' ) } />

@@ -1,7 +1,5 @@
-import config from '@automattic/calypso-config';
 import AsyncLoad from 'calypso/components/async-load';
 import { trackPageLoad } from 'calypso/reader/controller-helper';
-import { takeShareCode } from 'calypso/reader/share-invite/take-share-code';
 
 const loadReaderFullPost = () =>
 	import(
@@ -23,11 +21,6 @@ export function blogPost( context, next ) {
 	const basePath = '/reader/blogs/:blog_id/posts/:post_id';
 	const fullPageTitle = analyticsPageTitle + ' > Blog Post > ' + blogId + ' > ' + postId;
 
-	let shareInviteCode;
-	if ( config.isEnabled( 'reader/share-invite' ) && context.query.share_code ) {
-		shareInviteCode = takeShareCode();
-	}
-
 	let referral;
 	if ( context.query.ref_blog && context.query.ref_post ) {
 		referral = { blogId: context.query.ref_blog, postId: context.query.ref_post };
@@ -40,7 +33,6 @@ export function blogPost( context, next ) {
 			blogId={ blogId }
 			postId={ postId }
 			referral={ referral }
-			shareInviteCode={ shareInviteCode }
 			placeholder={ null }
 		/>
 	);
