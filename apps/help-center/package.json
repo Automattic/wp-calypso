@@ -50,7 +50,7 @@
 		"@wordpress/private-apis": "catalog:",
 		"@wordpress/router": "catalog:",
 		"@wordpress/url": "catalog:",
-		"postcss-prefix-selector": "^1.16.1",
+		"postcss-prefix-selector": "^2.3.0",
 		"wpcom-proxy-request": "workspace:^"
 	},
 	"devDependencies": {
