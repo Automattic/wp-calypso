@@ -83,18 +83,15 @@ export function resolveDomainStatus(
 		showBusyButton = false,
 	}: ResolveDomainStatusOptionsBag
 ): ResolveDomainStatusReturn | null {
-	// `Intl` throws on locale variants spelled with an underscore, like `de_formal`.
-	const intlLocale = locale?.replace( '_', '-' );
-
 	const formatLongDate = ( date?: string | null ) =>
 		date && ! isNaN( Date.parse( date ) )
-			? new Intl.DateTimeFormat( intlLocale, { dateStyle: 'long', timeZone: 'UTC' } ).format(
+			? new Intl.DateTimeFormat( locale, { dateStyle: 'long', timeZone: 'UTC' } ).format(
 					new Date( date )
 				)
 			: '';
 
 	const formatDaysUntil = ( date: string ) =>
-		new Intl.NumberFormat( intlLocale, {
+		new Intl.NumberFormat( locale, {
 			style: 'unit',
 			unit: 'day',
 			unitDisplay: 'long',
