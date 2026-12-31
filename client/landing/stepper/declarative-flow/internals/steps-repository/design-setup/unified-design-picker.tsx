@@ -431,7 +431,6 @@ const UnifiedDesignPickerStep: StepType< {
 				getBadge={ isUpdatedBadgeDesign ? undefined : getBadge }
 				getOptionsMenu={ isUpdatedBadgeDesign ? getBadge : undefined }
 				oldHighResImageLoading={ oldHighResImageLoading }
-				siteActiveTheme={ siteActiveTheme?.[ 0 ]?.stylesheet ?? null }
 				isMultiFilterEnabled
 				isBigSkyEligible={ isBigSkyEligible }
 			/>
@@ -473,7 +472,6 @@ const UnifiedDesignPickerStep: StepType< {
 			hideFormattedHeader
 			hideSkip={ hideSkip }
 			skipLabelText={ skipLabelText }
-			backLabelText={ translate( 'Back' ) }
 			stepContent={ stepContent }
 			recordTracksEvent={ recordStepContainerTracksEvent }
 			goNext={ handleSubmit }
