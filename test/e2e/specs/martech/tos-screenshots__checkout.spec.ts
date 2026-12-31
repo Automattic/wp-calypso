@@ -81,7 +81,7 @@ test.describe(
 									quality: 20,
 								} );
 							} catch ( error ) {
-								console.warn( `ToS checkout screenshots: the ${ locale } page failed to load.` );
+								console.warn( `ToS checkout screenshots: ${ locale } attempt failed: ${ error }` );
 								throw error;
 							} finally {
 								await context.close();

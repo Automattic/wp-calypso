@@ -32,6 +32,7 @@ test.describe(
 							await localePage.setViewportSize( { width: 1280, height: 720 } );
 							await localePage.goto( DataHelper.getCalypsoURL( `start/${ locale }` ), {
 								waitUntil: 'domcontentloaded',
+								timeout: 20_000,
 							} );
 							await new UserSignupPage( localePage ).emailInput.waitFor();
 							await localePage.screenshot( {
@@ -57,7 +58,7 @@ test.describe(
 								quality: 20,
 							} );
 						} catch ( error ) {
-							console.warn( `ToS signup screenshots: the ${ locale } page failed to load.` );
+							console.warn( `ToS signup screenshots: ${ locale } attempt failed: ${ error }` );
 							throw error;
 						} finally {
 							await context.close();
