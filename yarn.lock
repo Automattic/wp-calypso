@@ -12730,7 +12730,7 @@ __metadata:
     store: "npm:^2.0.12"
     storybook: "npm:^11.1.0"
     striptags: "npm:^3.2.0"
-    swiper: "npm:^12.2.0"
+    swiper: "npm:^14.5.0"
     textarea-caret: "npm:^3.1.0"
     to-title-case: "npm:^1.0.0"
     tracekit: "npm:^0.4.5"
@@ -23859,10 +23859,10 @@ __metadata:
   languageName: node
   linkType: hard
 
-"swiper@npm:^12.2.0":
-  version: 12.2.0
-  resolution: "swiper@npm:12.2.0"
-  checksum: 10c0/459c9621e170130c0a6874b05e24fefd0411529600a17b2d8afc4987dc2e803ab18d42983081b723423819d464568fdb541b6c3f517e558c60888c644dc4ead1
+"swiper@npm:^14.5.0":
+  version: 14.5.0
+  resolution: "swiper@npm:14.5.0"
+  checksum: 10c0/429f5a0f9c45fab5d35f34177df90b7af02fa57e79717ab94cf0a095268449f7c33cd4795a8e2fab6d90d29ad5df85b1a41da53e05efce354c0f0b63531a5508
   languageName: node
   linkType: hard
 
@@ -25812,7 +25812,7 @@ __metadata:
     stream-json: "npm:^3.9.1"
     stylelint: "npm:^18.3.0"
     stylelint-scss: "npm:^7.5.0"
-    swiper: "npm:^12.2.0"
+    swiper: "npm:^14.5.0"
     tslib: "npm:^2.9.1"
     typescript: "npm:@typescript/typescript6@^6.0.2"
     vite: "npm:^8.4.6"
