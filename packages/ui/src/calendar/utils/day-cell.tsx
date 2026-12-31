@@ -1,4 +1,4 @@
-import { CalendarDay } from 'react-day-picker';
+import { CalendarDay } from '@daypicker/react';
 import type { Modifiers } from '../types';
 
 /**
