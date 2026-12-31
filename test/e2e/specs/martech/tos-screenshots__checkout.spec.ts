@@ -41,10 +41,11 @@ test.describe(
 
 				for ( const locale of DataHelper.getMag16Locales() ) {
 					await test.step( `Screenshot checkout page for ${ locale }`, async () => {
-						await restAPIClient.setMySettings( { language: locale } );
 						// Preview servers sometimes send a damaged script. Calypso's own reload then gets
 						// the same copy from the browser cache, so every attempt needs a new context.
 						await expect( async () => {
+							// Set on every attempt: a parallel run shares this account and changes its language.
+							await restAPIClient.setMySettings( { language: locale } );
 							// wordpress.com's edge closes an HTTP/2 connection after 1,000 requests
 							// (`curl --http2` over one connection opens a new one at the 1,001st),
 							// and crossing that while checkout loads fails its chunk requests. A
