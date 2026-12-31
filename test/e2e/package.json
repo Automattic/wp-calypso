@@ -40,7 +40,7 @@
 	},
 	"dependencies": {
 		"@automattic/calypso-e2e": "workspace:^",
-		"@ghostery/adblocker-playwright": "2.20.1",
+		"@ghostery/adblocker-playwright": "2.20.3",
 		"@playwright/browser-chromium": "1.66.1",
 		"@playwright/test": "1.66.1",
 		"@zip.js/zip.js": "2.8.17",
