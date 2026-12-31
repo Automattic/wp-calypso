@@ -428,7 +428,7 @@ flows keep working unchanged:
   computed by `useProcessingLoadingMessages`; omitting it preserves today's messages. `duration` is
   optional; `useLoadingMessageIndex` holds a message for 5s when it omits a usable duration. The
   override applies to both the V2 `Step.Loading` and V1 `StepContainer` render paths; the tailored (`TailoredFlowPreCheckoutScreen`,
-  newsletter / update-design) and hundred-year processing screens short-circuit earlier and keep
+  newsletter) and hundred-year processing screens short-circuit earlier and keep
   their own dedicated copy, so they are intentionally out of scope. The pre-existing `title` /
   `subtitle` props still override the single visible frame and win over the carousel.
   `skipSignupComplete` stops the step recording `calypso_signup_complete` when its pending action

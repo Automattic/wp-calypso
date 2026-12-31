@@ -40,7 +40,8 @@ export enum SiteIntent {
 	CreateCourseGoal = 'create-course-goal',
 	FreePostSetup = 'free-post-setup', // non-signup flow
 	SiteMigration = 'site-migration',
-	UpdateDesign = 'update-design', // non-signup flow
+	/** @deprecated The update-design flow has been removed. */
+	UpdateDesign = 'update-design',
 	/** @deprecated The update-options flow has been removed. */
 	UpdateOptions = 'update-options',
 }

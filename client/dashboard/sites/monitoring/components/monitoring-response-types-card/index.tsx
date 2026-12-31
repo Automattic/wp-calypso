@@ -2,7 +2,6 @@ import { siteMetricsQuery } from '@automattic/api-queries';
 import { DataPointPercentage, PieChart, Legend } from '@automattic/charts';
 import '@automattic/charts/style.css';
 import { useQuery } from '@tanstack/react-query';
-import { __experimentalVStack as VStack } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
 import { Stack } from '@wordpress/ui';
 import { useMemo } from 'react';
@@ -95,7 +94,7 @@ export default function MonitoringResponseTypesCard( {
 			isLoading={ isLoading }
 			className="dashboard-monitoring-card--row-layout"
 		>
-			<VStack justify="space-between" expanded>
+			<Stack direction="column" gap="sm" justify="space-between" style={ { height: '100%' } }>
 				<Legend
 					shape="circle"
 					items={ mapDataForLegend( data ) }
@@ -111,7 +110,7 @@ export default function MonitoringResponseTypesCard( {
 						withTooltips
 					/>
 				</Stack>
-			</VStack>
+			</Stack>
 		</MonitoringCard>
 	);
 }

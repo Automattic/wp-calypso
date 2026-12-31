@@ -6,8 +6,10 @@ import {
 	GDPR_POLICIES,
 	DOMAIN_EXPIRATION_AUCTION,
 } from '@automattic/urls';
-import moment from 'moment';
+import { addDays, isAfter } from 'date-fns';
+import { getLocaleSlug } from 'i18n-calypso';
 import { useMyDomainInputMode } from 'calypso/components/domains/connect-domain-step/constants';
+import { formatDate } from 'calypso/dashboard/utils/datetime';
 import { isExpiringSoon } from 'calypso/lib/domains/utils/is-expiring-soon';
 import { isRecentlyRegistered } from 'calypso/lib/domains/utils/is-recently-registered';
 import { handleRenewNowClick } from 'calypso/lib/purchases';
@@ -53,6 +55,13 @@ export type ResolveDomainStatusOptionsBag = {
 	isVipSite?: boolean | null;
 };
 
+const formatLongDate = ( date: string | null ) =>
+	formatDate( new Date( date ?? '' ), getLocaleSlug() ?? 'en', {
+		calendar: 'gregory',
+		dateStyle: 'long',
+		timeZone: 'UTC',
+	} );
+
 export function resolveDomainStatus(
 	domain: ResponseDomain,
 	purchase: Purchase | null = null,
@@ -81,7 +90,7 @@ export function resolveDomainStatus(
 			),
 		},
 		args: {
-			transferFinishDate: moment.utc( domain.transferEndDate ).format( 'LL' ),
+			transferFinishDate: formatLongDate( domain.transferEndDate ),
 		},
 	};
 
@@ -93,20 +102,6 @@ export function resolveDomainStatus(
 	switch ( domain.type ) {
 		case domainTypes.MAPPED:
 			if ( isExpiringSoon( domain, 30 ) ) {
-				const expiresMessage =
-					null !== domain.bundledPlanSubscriptionId
-						? translate(
-								'Domain connection expires with your plan on {{strong}}%(expiryDate)s{{/strong}}',
-								{
-									args: { expiryDate: moment.utc( domain.expiry ).format( 'LL' ) },
-									components: { strong: <strong /> },
-								}
-							)
-						: translate( 'Domain connection expires in {{strong}}%(days)s{{/strong}}', {
-								args: { days: moment.utc( domain.expiry ).fromNow( true ) },
-								components: { strong: <strong /> },
-							} );
-
 				let noticeText = null;
 
 				if ( ! isVipSite && ! domain.pointsToWpcom ) {
@@ -124,7 +119,7 @@ export function resolveDomainStatus(
 				}
 
 				return {
-					statusText: expiresMessage,
+					statusText: status,
 					statusClass: `status-${ domain.autoRenewing ? 'success' : 'error' }`,
 					status: status,
 					icon: 'info',
@@ -134,12 +129,11 @@ export function resolveDomainStatus(
 			}
 
 			if ( getMappingErrors && siteSlug !== null && ! isVipSite ) {
-				const registrationDatePlus3Days = moment.utc( domain.registrationDate ).add( 3, 'days' );
-
 				const hasMappingError =
 					domain.type === domainTypes.MAPPED &&
 					! domain.pointsToWpcom &&
-					moment.utc().isAfter( registrationDatePlus3Days );
+					!! domain.registrationDate &&
+					isAfter( new Date(), addDays( new Date( domain.registrationDate ), 3 ) );
 
 				if ( hasMappingError ) {
 					return {
@@ -231,7 +225,7 @@ export function resolveDomainStatus(
 								),
 							},
 							args: {
-								aftermarketAuctionEnd: moment.utc( domain.aftermarketAuctionEnd ).format( 'LL' ),
+								aftermarketAuctionEnd: formatLongDate( domain.aftermarketAuctionEnd ),
 							},
 						}
 					),
@@ -309,7 +303,7 @@ export function resolveDomainStatus(
 				let renewCta;
 
 				if ( domain.isRenewable ) {
-					const renewableUntil = moment.utc( domain.renewableUntil ).format( 'LL' );
+					const renewableUntil = formatLongDate( domain.renewableUntil );
 
 					renewCta =
 						purchase && siteSlug && domain.currentUserIsOwner
@@ -338,7 +332,7 @@ export function resolveDomainStatus(
 									}
 								);
 				} else if ( domain.isRedeemable ) {
-					const redeemableUntil = moment.utc( domain.redeemableUntil ).format( 'LL' );
+					const redeemableUntil = formatLongDate( domain.redeemableUntil );
 
 					renewCta =
 						purchase && siteSlug && domain.currentUserIsOwner
@@ -375,7 +369,7 @@ export function resolveDomainStatus(
 							strong: <strong />,
 						},
 						args: {
-							expiryDate: moment.utc( domain.expiry ).format( 'LL' ),
+							expiryDate: formatLongDate( domain.expiry ),
 						},
 					}
 				);
@@ -413,7 +407,7 @@ export function resolveDomainStatus(
 				const domainExpirationMessage = translate(
 					'This domain will expire on {{strong}}%(expiryDate)s{{/strong}}. ',
 					{
-						args: { expiryDate: moment.utc( domain.expiry ).format( 'LL' ) },
+						args: { expiryDate: formatLongDate( domain.expiry ) },
 						components: { strong: <strong /> },
 					}
 				);

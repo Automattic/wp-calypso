@@ -1,3 +1,4 @@
+export { getTimeFromNow } from './get-availability-notice';
 export { getBundlePrimaryDomain } from './get-bundle-primary-domain';
 export { getRootDomain } from './get-root-domain';
 export { getTld } from './get-tld';

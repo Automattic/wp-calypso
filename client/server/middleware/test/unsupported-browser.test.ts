@@ -155,6 +155,11 @@ describe( 'unsupported-browser', () => {
 				userAgent:
 					'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/80.0.3987.87 Safari/537.36 OPR/66.0.3575.31',
 			},
+			{
+				description: 'Android Browser 4.0',
+				userAgent:
+					'Mozilla/5.0 (Linux; U; Android 4.0.4; en-us; SCH-R710 Build/IMM76D) AppleWebKit/534.30 (KHTML, like Gecko) Version/4.0 Mobile Safari/534.30',
+			},
 		] )( 'should redirect $description', ( { userAgent } ) => {
 			req.useragent = parseUserAgent( userAgent );
 

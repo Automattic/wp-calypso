@@ -7,17 +7,20 @@ import DIFMBanner from '../banners-modern/difm-banner';
 import PlanUpgradeBanner from '../banners-modern/plan-upgrade-banner';
 import ThemeSection from './theme-section';
 
+const SECTION_SIZE = 6;
+
 export const FAVORITES_QUERY: ThemesQuery = {
 	collection: 'recommended',
-	number: 6,
+	number: SECTION_SIZE,
 	tier: '',
 	filter: '',
 	search: '',
 	page: 1,
 };
 
+// The newest themes are often favorites too, so ask for enough to fill the section without them.
 export const FRESH_QUERY: ThemesQuery = {
-	number: 6,
+	number: SECTION_SIZE * 2,
 	tier: '',
 	filter: '',
 	search: '',
@@ -69,6 +72,8 @@ export default function RecommendedSections( {
 				buttonLabel={ translate( 'See all' ) }
 				seeAllUrl="/themes/all"
 				query={ FRESH_QUERY }
+				excludeQuery={ FAVORITES_QUERY }
+				limit={ SECTION_SIZE }
 				sectionSlug="fresh"
 				sectionIndex={ 1 }
 				getActionLabel={ getActionLabel }

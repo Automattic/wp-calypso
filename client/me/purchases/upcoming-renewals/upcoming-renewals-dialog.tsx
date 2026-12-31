@@ -35,11 +35,12 @@ interface Props {
 function getExpiresText(
 	translate: ReturnType< typeof useTranslate >,
 	purchase: Purchase
-): TranslateResult {
+): string {
 	if ( isRenewingBeforeExpiration( purchase ) ) {
 		return translate( 'renews %(renewDate)s', {
 			comment:
 				'"renewDate" is relative to the present time and it is already localized, eg. "in a year", "in a month", "today"',
+			textOnly: true,
 			args: {
 				renewDate: getRelativeDayString( new Date( purchase.renew_date ?? '' ), 'upcoming' ),
 			},
@@ -49,12 +50,14 @@ function getExpiresText(
 		return translate( 'expired %(expiry)s', {
 			comment:
 				'"expiry" is relative to the present time and it is already localized, eg. "a week ago", "today"',
+			textOnly: true,
 			args: { expiry: getRelativeDayString( new Date( purchase.expiry_date ), 'past' ) },
 		} );
 	}
 	return translate( 'expires %(expiry)s', {
 		comment:
 			'"expiry" is relative to the present time and it is already localized, eg. "in a year", "in a month", "today"',
+		textOnly: true,
 		args: {
 			expiry: getRelativeDayString( new Date( purchase.expiry_date ), 'upcoming' ),
 		},
@@ -108,7 +111,7 @@ const UpcomingRenewalsDialog: FunctionComponent< Props > = ( {
 			</h3>
 			<hr />
 			{ purchasesSortByRecentExpiryDate.map( ( purchase ) => {
-				const expiresText = getExpiresText( translate, purchase ) as string;
+				const expiresText = getExpiresText( translate, purchase );
 				const purchaseTypeText = purchaseType( purchase );
 				const onChange = () => {
 					if ( selectedPurchases.includes( purchase.ID ) ) {

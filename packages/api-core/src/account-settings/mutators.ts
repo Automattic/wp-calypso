@@ -34,6 +34,7 @@ export async function updateUserSettings(
 		'mcp_abilities',
 		'ai_assistant',
 		'user_email_change_pending',
+		'share_invite_enabled',
 	];
 	const payload = Object.fromEntries(
 		saveableKeys.filter( ( key ) => key in data ).map( ( key ) => [ key, data[ key ] ] )

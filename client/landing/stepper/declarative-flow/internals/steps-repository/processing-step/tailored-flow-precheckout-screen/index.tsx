@@ -1,4 +1,3 @@
-import { NEWSLETTER_FLOW } from '@automattic/onboarding';
 import { useI18n } from '@wordpress/react-i18n';
 import { useRef, useState, useEffect } from 'react';
 import Loading from 'calypso/components/loading';
@@ -8,39 +7,19 @@ import './style.scss';
 // Default estimated time to perform "loading"
 const DURATION_IN_MS = 6000;
 
-const useSteps = ( flowName: string ) => {
+const useSteps = () => {
 	const { __ } = useI18n();
-	let steps;
 
-	switch ( flowName ) {
-		case NEWSLETTER_FLOW:
-			steps = [
-				{ title: __( 'Excellent choices. Nearly there!' ) },
-				{
-					title: __( 'Spreading the news' ),
-				},
-				{
-					title: __( 'Folding the letters' ),
-				},
-				{
-					title: __( 'Bringing the news to the letter' ),
-				},
-			];
-
-			break;
-		default:
-			steps = [
-				{ title: __( 'Turning on the lights' ) },
-				{ title: __( 'Making you cookies' ) },
-				{ title: __( 'Planning the next chess move' ) },
-			];
-	}
-
-	return useRef< { title: string; duration?: number }[] >( steps.filter( Boolean ) );
+	return useRef< { title: string; duration?: number }[] >( [
+		{ title: __( 'Excellent choices. Nearly there!' ) },
+		{ title: __( 'Spreading the news' ) },
+		{ title: __( 'Folding the letters' ) },
+		{ title: __( 'Bringing the news to the letter' ) },
+	] );
 };
 
-export default function TailoredFlowPreCheckoutScreen( { flowName }: { flowName: string } ) {
-	const steps = useSteps( flowName );
+export default function TailoredFlowPreCheckoutScreen() {
+	const steps = useSteps();
 	const totalSteps = steps.current.length;
 
 	const [ currentStep, setCurrentStep ] = useState( 0 );

@@ -1,6 +1,6 @@
 import { DomainData } from '@automattic/data-stores';
 import { fireEvent, screen, waitFor } from '@testing-library/react';
-import moment from 'moment';
+import { addDays, addMonths, subDays } from 'date-fns';
 import React from 'react';
 import { vi } from 'vitest';
 import '@testing-library/jest-dom/vitest';
@@ -557,7 +557,7 @@ describe( 'domain status cell', () => {
 				type: 'mapping',
 				has_registration: false,
 				expired: false,
-				expiry: moment().add( 3, 'days' ).toISOString(),
+				expiry: addDays( new Date(), 3 ).toISOString(),
 				points_to_wpcom: false,
 				auto_renewing: false,
 			} );
@@ -591,8 +591,8 @@ describe( 'domain status cell', () => {
 				type: 'mapping',
 				has_registration: false,
 				expired: false,
-				registration_date: moment().subtract( 5, 'days' ).toISOString(),
-				expiry: moment().add( 60, 'days' ).toISOString(),
+				registration_date: subDays( new Date(), 5 ).toISOString(),
+				expiry: addDays( new Date(), 60 ).toISOString(),
 				points_to_wpcom: false,
 			} );
 
@@ -815,7 +815,7 @@ describe( 'domain status cell', () => {
 					has_registration: true,
 					current_user_is_owner: true,
 					expired: false,
-					expiry: moment().add( 29, 'days' ).toISOString(),
+					expiry: addDays( new Date(), 29 ).toISOString(),
 				},
 				{
 					domainStatusPurchaseActions: {
@@ -862,7 +862,7 @@ describe( 'domain status cell', () => {
 					has_registration: true,
 					current_user_is_owner: false,
 					expired: false,
-					expiry: moment().add( 29, 'days' ).toISOString(),
+					expiry: addDays( new Date(), 29 ).toISOString(),
 				},
 				{
 					domainStatusPurchaseActions: {
@@ -1068,7 +1068,7 @@ describe( 'domain status cell', () => {
 					subscription_id: '123',
 					is_renewable: true,
 					current_user_can_manage: true,
-					expiry: moment().add( 12, 'months' ).toISOString(),
+					expiry: addMonths( new Date(), 12 ).toISOString(),
 				},
 				{
 					domainStatusPurchaseActions: {

@@ -1209,6 +1209,36 @@ export class RestAPIClient {
 	}
 
 	/**
+	 * Gets a comment from a site.
+	 *
+	 * @param {number} siteID Target site ID.
+	 * @param {number} commentID Target comment ID.
+	 * @returns {Promise< any >} Decoded JSON response.
+	 * @throws {Error} If API responded with an error.
+	 */
+	async getComment( siteID: number, commentID: number ): Promise< any > {
+		const params: RequestParams = {
+			method: 'get',
+			headers: {
+				Authorization: await this.getAuthorizationHeader( 'bearer' ),
+			},
+		};
+
+		const response = await this.sendRequest(
+			this.getRequestURL( '1.1', `/sites/${ siteID }/comments/${ commentID }` ),
+			params
+		);
+
+		if ( response.hasOwnProperty( 'error' ) ) {
+			throw new Error(
+				`${ ( response as ErrorResponse ).error }: ${ ( response as ErrorResponse ).message }`
+			);
+		}
+
+		return response;
+	}
+
+	/**
 	 * Deletes a given comment from a site.
 	 *
 	 * @param {number} siteID Target site ID.

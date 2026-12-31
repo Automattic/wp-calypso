@@ -257,7 +257,7 @@ step" → Worked example** section of [`README.md`](README.md); the tables below
 | `skipSignupComplete` | `boolean`                    | Don't record `calypso_signup_complete` when the pending action succeeds, for a run whose completion was recorded earlier  |
 
 Applies to the generic V1 `StepContainer` / `Loading` and V2 `Step.Loading` paths only. The
-tailored (`TailoredFlowPreCheckoutScreen`, newsletter / update-design) and hundred-year
+tailored (`TailoredFlowPreCheckoutScreen`, newsletter) and hundred-year
 processing screens short-circuit earlier and keep their own dedicated copy.
 
 #### `STEPS.POST_CHECKOUT_ONBOARDING` (slug: `'post-checkout-onboarding'`)

@@ -1,7 +1,7 @@
 import { DotcomPlans } from '@automattic/api-core';
 import { domainsQuery, siteLaunchMutation } from '@automattic/api-queries';
 import { browserLocation } from '@automattic/calypso-url';
-import { useQuery, useMutation } from '@tanstack/react-query';
+import { useIsMutating, useQuery, useMutation } from '@tanstack/react-query';
 import { __ } from '@wordpress/i18n';
 import { addQueryArgs } from '@wordpress/url';
 import { useMemo, useState, type ComponentType, type ReactElement } from 'react';
@@ -14,7 +14,7 @@ import {
 	isSitePlanBigSkyTrial,
 	isSitePlanPaid,
 } from '../../../utils/site-plan';
-import SiteLaunchModal from '../components/site-launch-modal';
+import { canCelebrateLaunch, requestLaunchCelebration } from '../celebration-request';
 import type { Site } from '@automattic/api-core';
 
 export type A4aLaunchModalComponent = ComponentType< {
@@ -73,21 +73,42 @@ export function useSiteLaunch(
 		select: ( data ) => data.filter( ( d ) => d.blog_id === site.ID ),
 	} );
 
-	const launchMutation = useMutation(
-		withSnackbar( siteLaunchMutation( site.ID ), {
-			success: __( 'Your site has been launched; now you can share it with the world!' ),
-			error: __( 'Failed to launch site.' ),
-		} )
-	);
-
-	const [ isModalOpen, setIsModalOpen ] = useState( false );
-	const [ isExperimentLoading, variant ] = useSiteLaunchGatingVariant();
-
 	const isSitePlanHostingTrial = site.plan?.product_slug === DotcomPlans.HOSTING_TRIAL_MONTHLY;
 	const hasCustomDomain = domains.some( ( domain ) => domain.subscription_id !== null );
 	const isSitePlanPaidWithCustomDomain = isSitePlanPaid( site ) && hasCustomDomain;
 	const isDisabled = ! getIsSitePlanLaunchable( site );
 	const shouldImmediatelyLaunch = isSitePlanHostingTrial || site.is_wpcom_staging_site;
+	const launchesInPlace =
+		! site.is_a4a_dev_site && ! shouldImmediatelyLaunch && isSitePlanPaidWithCustomDomain;
+
+	const siteLaunch = siteLaunchMutation( site.ID );
+	const launchMutation = useMutation(
+		withSnackbar(
+			{
+				...siteLaunch,
+				// Set here, not on `mutate()`, so it still runs if the button unmounts first.
+				onSuccess: ( ...args ) => {
+					siteLaunch.onSuccess?.( ...args );
+					if ( launchesInPlace ) {
+						requestLaunchCelebration( site.ID );
+					}
+				},
+			},
+			{
+				// The celebration modal confirms a launch in place, unless the user has left the site.
+				success: () =>
+					launchesInPlace && canCelebrateLaunch( site.ID )
+						? undefined
+						: __( 'Your site has been launched; now you can share it with the world!' ),
+				error: __( 'Failed to launch site.' ),
+			}
+		)
+	);
+	// Counts launches from any button for this site, as the Omnibar and a page can both show one.
+	const isLaunching = useIsMutating( { mutationKey: siteLaunch.mutationKey } ) > 0;
+
+	const [ isModalOpen, setIsModalOpen ] = useState( false );
+	const [ isExperimentLoading, variant ] = useSiteLaunchGatingVariant();
 
 	const launchUrl = useMemo( () => {
 		if ( isSitePlanBigSkyTrial( site ) ) {
@@ -130,20 +151,11 @@ export function useSiteLaunch(
 		} );
 	};
 
-	const confirmPreLaunch = () => {
-		track();
-		launchMutation.mutate( undefined, {
-			onSuccess: () => redirectAfterLaunch(),
-			onError: onLaunchError,
-			onSettled: () => setIsModalOpen( false ),
-		} );
-	};
-
 	const baseResult = {
 		isLoading: isDomainsLoading,
 		isExperimentLoading,
 		isDisabled,
-		isBusy: launchMutation.isPending,
+		isBusy: isLaunching,
 		modal: null as ReactElement | null,
 	};
 
@@ -164,7 +176,7 @@ export function useSiteLaunch(
 				onClick: () => setIsModalOpen( true ),
 				modal: isModalOpen ? (
 					<A4aLaunchModal
-						isLaunching={ launchMutation.isPending }
+						isLaunching={ isLaunching }
 						onClose={ () => setIsModalOpen( false ) }
 						onLaunch={ launchForModal }
 					/>
@@ -189,21 +201,19 @@ export function useSiteLaunch(
 		};
 	}
 
-	if ( isSitePlanPaidWithCustomDomain ) {
+	// Nothing is left to pick, so the site launches where the user is, and the site layout's
+	// celebration modal opens as soon as the launch succeeds.
+	if ( launchesInPlace ) {
 		return {
 			...baseResult,
 			isHidden: false,
-			onClick: () => setIsModalOpen( true ),
-			modal: isModalOpen ? (
-				<SiteLaunchModal
-					variant="pre-launch"
-					isOpen
-					site={ site }
-					isLaunching={ launchMutation.isPending }
-					onClose={ () => setIsModalOpen( false ) }
-					onLaunch={ confirmPreLaunch }
-				/>
-			) : null,
+			onClick: () => {
+				if ( isLaunching ) {
+					return;
+				}
+				track();
+				launchMutation.mutate( undefined, { onError: onLaunchError } );
+			},
 		};
 	}
 

@@ -318,7 +318,9 @@ describe( 'Reading a post from a stream card', () => {
 			expect( screen.queryByRole( 'button', { name: /comment/i } ) ).not.toBeInTheDocument();
 			expect( screen.getByRole( 'img', { name: 'Unread' } ) ).toBeVisible();
 
-			const headline = screen.getByRole( 'link', { name: post.title } );
+			const headline = screen.getByRole( 'link', {
+				name: `${ post.title } (opens in a new tab)`,
+			} );
 			expect( headline ).toHaveAttribute( 'href', post.URL );
 			expect( headline ).toHaveAttribute( 'target', '_blank' );
 			await user.click( headline );
@@ -343,7 +345,9 @@ describe( 'Reading a post from a stream card', () => {
 
 		it( 'uses the excerpt as the headline of an untitled post', () => {
 			renderCard( { title: '' }, { view: 'compact' } );
-			expect( screen.getByRole( 'link', { name: post.excerpt } ) ).toBeVisible();
+			expect(
+				screen.getByRole( 'link', { name: `${ post.excerpt } (opens in a new tab)` } )
+			).toBeVisible();
 		} );
 	} );
 

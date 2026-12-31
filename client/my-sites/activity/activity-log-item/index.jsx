@@ -227,19 +227,6 @@ class ActivityLogItem extends Component {
 		);
 	}
 
-	renderItemAction() {
-		const {
-			activity: { activityName, activityMeta },
-		} = this.props;
-
-		switch ( activityName ) {
-			case 'rewind__backup_error':
-				return 'bad_credentials' === activityMeta.errorCode && this.renderFixCredsAction();
-		}
-
-		return null;
-	}
-
 	renderCloneAction = () => {
 		const { translate } = this.props;
 
@@ -306,28 +293,6 @@ class ActivityLogItem extends Component {
 
 				{ enableClone && this.renderCloneAction() }
 			</div>
-		);
-	};
-
-	/**
-	 * Displays a button to take users to enter credentials.
-	 * @returns {Object} Get button to fix credentials.
-	 */
-	renderFixCredsAction = () => {
-		if ( this.props.rewindIsActive ) {
-			return null;
-		}
-		const { siteId, siteSlug, trackFixCreds, translate } = this.props;
-		return (
-			<Button
-				className="activity-log-item__quick-action"
-				primary
-				compact
-				href={ `/start/rewind-setup/?siteId=${ siteId }&siteSlug=${ siteSlug }` }
-				onClick={ trackFixCreds }
-			>
-				{ translate( 'Fix credentials' ) }
-			</Button>
 		);
 	};
 
@@ -408,10 +373,8 @@ class ActivityLogItem extends Component {
 					</div>
 					<FoldableCard
 						className="activity-log-item__card"
-						expandedSummary={ this.renderItemAction() }
 						header={ this.renderHeader() }
 						actionButton={ null }
-						summary={ this.renderItemAction() }
 					/>
 				</div>
 			</Fragment>
@@ -491,7 +454,6 @@ const mapDispatchToProps = ( dispatch, { activity: { activityId }, siteId } ) =>
 		)
 	 ),
 	trackAddCreds: () => dispatch( recordTracksEvent( 'calypso_activitylog_event_add_credentials' ) ),
-	trackFixCreds: () => dispatch( recordTracksEvent( 'calypso_activitylog_event_fix_credentials' ) ),
 } );
 
 export default compose(

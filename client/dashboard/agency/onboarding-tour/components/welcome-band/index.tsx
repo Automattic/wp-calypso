@@ -226,11 +226,7 @@ export default function WelcomeBand( {
 									{ index + 1 }
 								</span>
 								<div className="a4a-welcome-band-text">
-									<Stack
-										direction="column"
-										justify="center"
-										render={ <div style={ { gap: '2px' } } /> }
-									>
+									<Stack direction="column" gap="xs" justify="center">
 										<Heading
 											className="a4a-welcome-band-title"
 											level={ 3 }

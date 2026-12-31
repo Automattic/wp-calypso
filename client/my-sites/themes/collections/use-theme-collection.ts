@@ -1,4 +1,4 @@
-import { useCallback } from 'react';
+import { useCallback, useMemo } from 'react';
 import { shallowEqual } from 'react-redux';
 import { useSelector, useStore } from 'calypso/state';
 import {
@@ -22,6 +22,24 @@ export interface ThemesQuery {
 	search: string;
 	collection?: string;
 	sort?: string;
+}
+
+const NO_THEMES: { id: string }[] = [];
+
+/**
+ * The ids of the themes a query shows, so another section can leave them out.
+ */
+export function useThemeIdsForQuery( query?: ThemesQuery ): string[] {
+	const themes: { id: string }[] =
+		useSelector( ( state ) =>
+			query ? getThemesForQueryIgnoringPage( state, 'wpcom', query ) : null
+		) || NO_THEMES;
+	const number = query?.number;
+
+	return useMemo(
+		() => ( number ? themes.slice( 0, number ) : themes ).map( ( theme ) => theme.id ),
+		[ themes, number ]
+	);
 }
 
 export function useThemeCollection( query: ThemesQuery ) {
