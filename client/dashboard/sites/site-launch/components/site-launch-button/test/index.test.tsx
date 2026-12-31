@@ -6,10 +6,14 @@ import { browserLocation } from '@automattic/calypso-url';
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import nock from 'nock';
+import { useState } from 'react';
 import { vi } from 'vitest';
 import { SiteLaunchButton } from '..';
+import Snackbars from '../../../../../app/snackbars';
 import { render } from '../../../../../test-utils';
+import { subscribeToLaunchCelebrations } from '../../../celebration-request';
 import type { DomainSummary, Site } from '@automattic/api-core';
+import type { ReactNode } from 'react';
 
 const createMockSite = ( options: Partial< Site > = {} ): Site =>
 	( {
@@ -48,51 +52,175 @@ const mockLaunchApi = () =>
 		.reply( 200, {} );
 
 describe( '<SiteLaunchButton>', () => {
-	test( 'opens the pre-launch modal instead of launching immediately for a paid site with a custom domain', async () => {
-		const user = userEvent.setup();
-		mockDomainsApi( [
-			createMockDomain( 'kaonashi.wordpress.com', false ),
-			createMockDomain( 'kaonashi.com' ),
-		] );
-		// Deliberately no launch interceptor: nock.disableNetConnect() makes any
-		// premature launch request throw, so reaching the modal proves the launch
-		// was gated rather than merely not-yet-completed.
-
-		render( <SiteLaunchButton site={ createMockSite() } tracksContext="test" /> );
-
-		await user.click( await screen.findByRole( 'button', { name: 'Launch your site' } ) );
-
-		// The dialog's accessible name is "Launching makes your site public" only
-		// while not launching (it becomes "Launching site…" once the mutation
-		// runs), so finding it — with the confirm button still present — proves
-		// the flow paused for confirmation instead of launching.
-		expect(
-			await screen.findByRole( 'dialog', { name: 'Launching makes your site public' } )
-		).toBeVisible();
-		expect( screen.getByRole( 'button', { name: 'Yes, launch site!' } ) ).toBeVisible();
-	} );
-
-	test( 'launches the site when the pre-launch modal is confirmed', async () => {
+	test( 'launches a paid site with a custom domain in place, without a modal', async () => {
 		const user = userEvent.setup();
 		mockDomainsApi( [
 			createMockDomain( 'kaonashi.wordpress.com', false ),
 			createMockDomain( 'kaonashi.com' ),
 		] );
 		const launchScope = mockLaunchApi();
+		const assign = vi.spyOn( browserLocation, 'assign' ).mockImplementation( () => {} );
+		const celebrate = vi.fn();
+		const unsubscribe = subscribeToLaunchCelebrations( 1, celebrate );
 
-		render( <SiteLaunchButton site={ createMockSite() } tracksContext="test" /> );
+		try {
+			render( <SiteLaunchButton site={ createMockSite() } tracksContext="test" /> );
 
-		await user.click( await screen.findByRole( 'button', { name: 'Launch your site' } ) );
-		await screen.findByRole( 'dialog', { name: 'Launching makes your site public' } );
+			const launchButton = await screen.findByRole( 'button', { name: 'Launch your site' } );
+			await user.click( launchButton );
 
-		// The launch must fire from the confirm click, not from merely opening the
-		// modal: it hasn't happened yet with the modal open…
-		expect( launchScope.isDone() ).toBe( false );
+			await waitFor( () => expect( launchScope.isDone() ).toBe( true ) );
+			await waitFor( () => expect( launchButton ).not.toHaveClass( 'is-busy' ) );
+			expect( screen.queryByRole( 'dialog' ) ).not.toBeInTheDocument();
+			expect( assign ).not.toHaveBeenCalled();
+			expect( celebrate ).toHaveBeenCalledTimes( 1 );
+		} finally {
+			unsubscribe();
+			assign.mockRestore();
+		}
+	} );
 
-		await user.click( await screen.findByRole( 'button', { name: 'Yes, launch site!' } ) );
+	describe( 'while a launch in place is running', () => {
+		const launchedMessage = 'Your site has been launched; now you can share it with the world!';
 
-		// …and only happens once the user confirms.
-		await waitFor( () => expect( launchScope.isDone() ).toBe( true ) );
+		function SwitchOnNavigate( { before, after }: { before: ReactNode; after: ReactNode } ) {
+			const [ hasNavigated, setHasNavigated ] = useState( false );
+			return (
+				<>
+					{ hasNavigated ? after : before }
+					<button onClick={ () => setHasNavigated( true ) }>Navigate</button>
+					<Snackbars />
+				</>
+			);
+		}
+
+		// Holds the launch request until the test calls `finish()`.
+		const mockPendingLaunchApi = () => {
+			let finish = () => {};
+			const finished = new Promise< void >( ( resolve ) => {
+				finish = resolve;
+			} );
+			const requests = vi.fn();
+			nock( 'https://public-api.wordpress.com' )
+				.persist()
+				.post( /\/sites\/1\/launch$/ )
+				.reply( 200, async () => {
+					requests();
+					await finished;
+					return {};
+				} );
+			return { finish, requests };
+		};
+
+		beforeEach( () => {
+			mockDomainsApi( [
+				createMockDomain( 'kaonashi.com' ),
+				{ ...createMockDomain( 'other.com' ), blog_id: 2 },
+			] );
+		} );
+
+		test( 'still celebrates, without a snackbar, if the button unmounts first', async () => {
+			const user = userEvent.setup();
+			const { finish, requests } = mockPendingLaunchApi();
+			const celebrate = vi.fn();
+			const unsubscribe = subscribeToLaunchCelebrations( 1, celebrate );
+
+			try {
+				render(
+					<SwitchOnNavigate
+						before={ <SiteLaunchButton site={ createMockSite() } tracksContext="test" /> }
+						after={ null }
+					/>
+				);
+				await user.click( await screen.findByRole( 'button', { name: 'Launch your site' } ) );
+				await waitFor( () => expect( requests ).toHaveBeenCalled() );
+
+				await user.click( screen.getByRole( 'button', { name: 'Navigate' } ) );
+				expect( screen.queryByRole( 'button', { name: 'Launching…' } ) ).not.toBeInTheDocument();
+				finish();
+
+				await waitFor( () => expect( celebrate ).toHaveBeenCalledTimes( 1 ) );
+				await new Promise( ( resolve ) => setTimeout( resolve, 50 ) );
+				expect( screen.queryByTestId( 'snackbar' ) ).not.toBeInTheDocument();
+			} finally {
+				unsubscribe();
+			}
+		} );
+
+		test( 'confirms with a snackbar when no celebration modal is on the page', async () => {
+			const user = userEvent.setup();
+			const { finish } = mockPendingLaunchApi();
+
+			render(
+				<>
+					<SiteLaunchButton site={ createMockSite() } tracksContext="test" />
+					<Snackbars />
+				</>
+			);
+			await user.click( await screen.findByRole( 'button', { name: 'Launch your site' } ) );
+			finish();
+
+			expect( await screen.findByTestId( 'snackbar' ) ).toHaveTextContent( launchedMessage );
+		} );
+
+		test( 'disables every button for the site, but not for other sites', async () => {
+			const user = userEvent.setup();
+			const { finish, requests } = mockPendingLaunchApi();
+
+			render(
+				<>
+					<SiteLaunchButton site={ createMockSite() } tracksContext="first" />
+					<SiteLaunchButton site={ createMockSite() } tracksContext="second" />
+					<SiteLaunchButton site={ createMockSite( { ID: 2 } ) } tracksContext="other" />
+				</>
+			);
+			await waitFor( () =>
+				expect( screen.getAllByRole( 'button', { name: 'Launch your site' } ) ).toHaveLength( 3 )
+			);
+			await user.click( screen.getAllByRole( 'button', { name: 'Launch your site' } )[ 0 ] );
+
+			await waitFor( () =>
+				expect( screen.getAllByRole( 'button', { name: 'Launching…' } ) ).toHaveLength( 2 )
+			);
+			await user.click( screen.getAllByRole( 'button', { name: 'Launching…' } )[ 1 ] );
+			expect( screen.getByRole( 'button', { name: 'Launch your site' } ) ).toBeEnabled();
+
+			finish();
+			await waitFor( () =>
+				expect( screen.queryByRole( 'button', { name: 'Launching…' } ) ).not.toBeInTheDocument()
+			);
+			expect( requests ).toHaveBeenCalledTimes( 1 );
+		} );
+
+		test( 'does not carry the launch over when the button switches to another site', async () => {
+			const user = userEvent.setup();
+			const { finish, requests } = mockPendingLaunchApi();
+			const celebrate = vi.fn();
+			const celebrateOther = vi.fn();
+			const unsubscribe = subscribeToLaunchCelebrations( 1, celebrate );
+			const unsubscribeOther = subscribeToLaunchCelebrations( 2, celebrateOther );
+
+			try {
+				render(
+					<SwitchOnNavigate
+						before={ <SiteLaunchButton site={ createMockSite() } tracksContext="test" /> }
+						after={ <SiteLaunchButton site={ createMockSite( { ID: 2 } ) } tracksContext="test" /> }
+					/>
+				);
+				await user.click( await screen.findByRole( 'button', { name: 'Launch your site' } ) );
+				await waitFor( () => expect( requests ).toHaveBeenCalled() );
+
+				await user.click( screen.getByRole( 'button', { name: 'Navigate' } ) );
+				expect( await screen.findByRole( 'button', { name: 'Launch your site' } ) ).toBeEnabled();
+
+				finish();
+				await waitFor( () => expect( celebrate ).toHaveBeenCalledTimes( 1 ) );
+				expect( celebrateOther ).not.toHaveBeenCalled();
+			} finally {
+				unsubscribe();
+				unsubscribeOther();
+			}
+		} );
 	} );
 
 	test( 'does not open the modal for a paid site without a custom domain', async () => {
@@ -107,26 +235,6 @@ describe( '<SiteLaunchButton>', () => {
 			expect.stringContaining( 'hide_initial_query' )
 		);
 		expect( screen.queryByRole( 'dialog' ) ).not.toBeInTheDocument();
-	} );
-
-	test( 'closing the pre-launch modal does not launch the site', async () => {
-		const user = userEvent.setup();
-		mockDomainsApi( [
-			createMockDomain( 'kaonashi.wordpress.com', false ),
-			createMockDomain( 'kaonashi.com' ),
-		] );
-		const launchScope = mockLaunchApi();
-
-		render( <SiteLaunchButton site={ createMockSite() } tracksContext="test" /> );
-
-		await user.click( await screen.findByRole( 'button', { name: 'Launch your site' } ) );
-		const dialog = await screen.findByRole( 'dialog', {
-			name: 'Launching makes your site public',
-		} );
-		await user.click( screen.getByRole( 'button', { name: 'Close' } ) );
-
-		await waitFor( () => expect( dialog ).not.toBeInTheDocument() );
-		expect( launchScope.isDone() ).toBe( false );
 	} );
 
 	test( 'does not open the modal and launches immediately for a hosting-trial site', async () => {
