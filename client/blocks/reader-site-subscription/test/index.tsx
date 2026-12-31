@@ -9,7 +9,6 @@ import React from 'react';
 import { Provider } from 'react-redux';
 import configureStore from 'redux-mock-store';
 import { vi } from 'vitest';
-import { dashboardLink } from 'calypso/dashboard/utils/link';
 import { getSubscribedNewsletterCategoriesKey } from 'calypso/data/newsletter-categories/use-subscribed-newsletter-categories-query';
 import {
 	SubscriptionManagerContextProvider,
@@ -180,7 +179,7 @@ describe( 'ReaderSiteSubscription', () => {
 		);
 	} );
 
-	it( 'shows One-time period and links Manage purchases to Memberships & donations for one-time donations', () => {
+	it( 'shows One-time period for one-time donations with null or one-time renew_interval', () => {
 		renderReaderSiteSubscription(
 			mockSiteSubscriptionContext( {
 				payment_details: [
@@ -220,9 +219,34 @@ describe( 'ReaderSiteSubscription', () => {
 		expect( oneTimeLabels ).toHaveLength( 2 );
 		oneTimeLabels.forEach( ( label ) => expect( label ).toBeVisible() );
 		expect( screen.queryByText( 'Auto-renews' ) ).not.toBeInTheDocument();
+	} );
+
+	it( 'links Manage purchases to Memberships & donations on the dashboard', () => {
+		renderReaderSiteSubscription(
+			mockSiteSubscriptionContext( {
+				payment_details: [
+					{
+						ID: '1',
+						site_id: '123',
+						status: 'active',
+						start_date: '2026-01-01',
+						end_date: null,
+						renew_interval: null,
+						renewal_price: '25',
+						currency: 'EUR',
+						product_id: '10',
+						title: 'Donation',
+						is_comp: false,
+					},
+				],
+			} )
+		);
+
 		expect( screen.getByRole( 'link', { name: 'Manage purchases' } ) ).toHaveAttribute(
 			'href',
-			dashboardLink( '/me/billing/monetize-subscriptions' )
+			expect.stringMatching(
+				/^https?:\/\/my\.(localhost:\d+|wordpress\.com)\/me\/billing\/monetize-subscriptions$/
+			)
 		);
 	} );
 
@@ -255,7 +279,9 @@ describe( 'ReaderSiteSubscription', () => {
 			await user.click( screen.getByRole( 'button', { name: 'Manage purchases' } ) );
 
 			expect( openSpy ).toHaveBeenCalledWith(
-				dashboardLink( '/me/billing/monetize-subscriptions' ),
+				expect.stringMatching(
+					/^https?:\/\/my\.(localhost:\d+|wordpress\.com)\/me\/billing\/monetize-subscriptions$/
+				),
 				'_blank'
 			);
 		} finally {
@@ -263,7 +289,7 @@ describe( 'ReaderSiteSubscription', () => {
 		}
 	} );
 
-	it( "shows Auto-renews for recurring plans without an end date and Doesn't expire for comps", () => {
+	it( "shows Renews on date, Auto-renews, and Doesn't expire for non-one-time plans", () => {
 		renderReaderSiteSubscription(
 			mockSiteSubscriptionContext( {
 				payment_details: [
@@ -293,14 +319,29 @@ describe( 'ReaderSiteSubscription', () => {
 						title: 'Gold',
 						is_comp: true,
 					},
+					{
+						ID: '3',
+						site_id: '123',
+						status: 'active',
+						start_date: '2026-01-01',
+						end_date: '2030-05-15T12:00:00Z',
+						renew_interval: '1 year',
+						renewal_price: '50',
+						currency: 'USD',
+						product_id: '23',
+						title: 'Yearly',
+						is_comp: false,
+					},
 				],
 			} )
 		);
 
 		expect( screen.getByText( '$5 /per month' ) ).toBeVisible();
+		expect( screen.getByText( '$50 /per year' ) ).toBeVisible();
 		expect( screen.getByText( 'Complimentary: Gold' ) ).toBeVisible();
 		expect( screen.getByText( 'Auto-renews' ) ).toBeVisible();
 		expect( screen.getByText( "Doesn't expire" ) ).toBeVisible();
+		expect( screen.getByText( 'Renews on May 15, 2030' ) ).toBeVisible();
 		expect( screen.queryByText( 'One-time' ) ).not.toBeInTheDocument();
 	} );
 } );

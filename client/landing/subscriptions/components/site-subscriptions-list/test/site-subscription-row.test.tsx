@@ -14,7 +14,6 @@ import { Provider } from 'react-redux';
 import { MemoryRouter } from 'react-router-dom';
 import { createStore } from 'redux';
 import { vi } from 'vitest';
-import { dashboardLink } from 'calypso/dashboard/utils/link';
 import {
 	SubscriptionManagerContextProvider,
 	SubscriptionsPortal,
@@ -333,7 +332,11 @@ describe( 'SiteSubscriptionRow', () => {
 		expect( manageLink ).toBeVisible();
 		expect( manageLink ).toHaveAttribute(
 			'href',
-			dashboardLink( '/me/billing/monetize-subscriptions' )
+			expect.stringMatching(
+				/^https?:\/\/my\.(localhost:\d+|wordpress\.com)\/me\/billing\/monetize-subscriptions$/
+			)
 		);
+		expect( manageLink ).toHaveAttribute( 'target', '_blank' );
+		expect( manageLink ).toHaveAttribute( 'rel', 'noopener noreferrer' );
 	} );
 } );

@@ -30,55 +30,62 @@ const makeSubscriber = ( plans?: SubscriptionPlan[] ): Subscriber => ( {
 } );
 
 describe( 'useSubscriptionPlans', () => {
-	it.each( [
+	it.each< [ string, SubscriptionPlan[], string, boolean ] >( [
 		[
 			'null renew_interval and null inactive_renew_interval as one-time',
-			{
-				currency: 'EUR',
-				renewal_price: 25,
-				renew_interval: null,
-				inactive_renew_interval: null,
-			},
+			[
+				makePlan( {
+					currency: 'EUR',
+					renewal_price: 25,
+					renew_interval: null,
+					inactive_renew_interval: null,
+				} ),
+			],
 			'one time (€25)',
 			true,
 		],
 		[
 			'one-time renew_interval as one-time',
-			{
-				currency: 'USD',
-				renewal_price: 10,
-				renew_interval: 'one-time',
-				inactive_renew_interval: null,
-			},
+			[
+				makePlan( {
+					currency: 'USD',
+					renewal_price: 10,
+					renew_interval: 'one-time',
+					inactive_renew_interval: null,
+				} ),
+			],
 			'one time ($10)',
 			true,
 		],
 		[
 			'inactive recurring plan via inactive_renew_interval as not one-time',
-			{
-				currency: 'USD',
-				renewal_price: 5,
-				renew_interval: null,
-				inactive_renew_interval: '1 month',
-			},
+			[
+				makePlan( {
+					currency: 'USD',
+					renewal_price: 5,
+					renew_interval: null,
+					inactive_renew_interval: '1 month',
+				} ),
+			],
 			'Monthly ($5)',
 			false,
 		],
 		[
 			'active recurring plan as not one-time',
-			{
-				currency: 'USD',
-				renewal_price: 50,
-				renew_interval: '1 year',
-				inactive_renew_interval: null,
-			},
+			[
+				makePlan( {
+					currency: 'USD',
+					renewal_price: 50,
+					renew_interval: '1 year',
+					inactive_renew_interval: null,
+				} ),
+			],
 			'Yearly ($50)',
 			false,
 		],
-	] )( 'classifies %s', ( _label, overrides, expectedPlan, expectedIsOneTime ) => {
-		const { result } = renderHook( () =>
-			useSubscriptionPlans( makeSubscriber( [ makePlan( overrides ) ] ) )
-		);
+		[ 'free subscriber with no plans as not one-time', [], 'Free', false ],
+	] )( 'classifies %s', ( _label, plans, expectedPlan, expectedIsOneTime ) => {
+		const { result } = renderHook( () => useSubscriptionPlans( makeSubscriber( plans ) ) );
 
 		expect( result.current ).toHaveLength( 1 );
 		expect( result.current[ 0 ].plan ).toBe( expectedPlan );
