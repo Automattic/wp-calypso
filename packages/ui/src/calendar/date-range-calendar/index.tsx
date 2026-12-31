@@ -1,7 +1,7 @@
+import { DayPicker, rangeContainsModifiers } from '@daypicker/react';
+import { enUS } from '@daypicker/react/locale';
 import { differenceInCalendarDays } from 'date-fns';
 import { useMemo, useState } from 'react';
-import { DayPicker, rangeContainsModifiers } from 'react-day-picker';
-import { enUS } from 'react-day-picker/locale';
 import { COMMON_PROPS, MODIFIER_CLASSNAMES } from '../utils/constants';
 import { clampNumberOfMonths } from '../utils/misc';
 import { useControlledValue } from '../utils/use-controlled-value';

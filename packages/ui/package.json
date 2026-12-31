@@ -42,6 +42,7 @@
 	"types": "dist",
 	"dependencies": {
 		"@base-ui/react": "^1.9.0",
+		"@daypicker/react": "^10.0.2",
 		"@wordpress/base-styles": "15.3.1",
 		"@wordpress/element": "catalog:",
 		"@wordpress/i18n": "catalog:",
@@ -49,8 +50,7 @@
 		"@wordpress/primitives": "catalog:",
 		"@wordpress/ui": "catalog:",
 		"clsx": "^2.1.1",
-		"date-fns": "^4.4.0",
-		"react-day-picker": "^10.0.2"
+		"date-fns": "^4.4.0"
 	},
 	"peerDependencies": {
 		"react": "^18.3.1 || ^19.0.0",

@@ -8,7 +8,7 @@
 
 ### Enhancements
 
-- `DateCalendar` and `DateRangeCalendar`: Update `react-day-picker` to version 10. When you control `month`, keyboard focus now moves to a visible day if the focused day is no longer shown. If you apply `onMonthChange` late or ignore it, focus can land on the first day of the month.
+- `DateCalendar` and `DateRangeCalendar`: Replace `react-day-picker` 9 with version 10, under its new name `@daypicker/react`. When you control `month`, keyboard focus now moves to a visible day if the focused day is no longer shown. If you apply `onMonthChange` late or ignore it, focus can land on the first day of the month.
 - Build the package with tsdown instead of tsup. Its entry points, formats and types are unchanged. `dist` no longer has `index.css.map` or the `_tsup-dts-rollup` declaration files, which the package's `exports` didn't include, and has declaration maps instead.
 
 ### Bug Fixes
