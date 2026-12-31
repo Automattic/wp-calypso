@@ -103,7 +103,7 @@ jobs:
           sudo chown -R $RENOVATE_UID:root /tmp/renovate/
           ls -R $cache_dir
 
-      - uses: renovatebot/github-action@ebcbb513d07ead4d9c0c2139064301db05e84a3e # v46.3.15
+      - uses: renovatebot/github-action@6207c0d561960041bfbfef7521f6603c895b286a # v48.0.4
         with:
           configurationFile: .github/renovate-global.json5
           token: ${{ secrets.RENOVATE_TOKEN }}
