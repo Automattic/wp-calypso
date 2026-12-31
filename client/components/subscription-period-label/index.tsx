@@ -39,6 +39,7 @@ const SubscriptionPeriodLabel = ( {
 		return translate( "Doesn't expire" );
 	}
 
+	// One-time purchases have no endDate; keeping endDate above preserves cancelled recurring plans whose renew_interval is null.
 	if ( isOneTime ) {
 		return translate( 'One-time' );
 	}

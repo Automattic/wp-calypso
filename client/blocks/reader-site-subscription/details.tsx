@@ -82,7 +82,7 @@ const SiteSubscriptionDetails = ( {
 				}
 				const { is_comp, ID, title, currency, renewal_price, renew_interval } = paymentDetail;
 				const renewalPrice = formatRenewalPrice( renewal_price, currency );
-				const when = getPaymentInterval( renew_interval );
+				const when = getPaymentInterval( renew_interval, translate );
 				newPaymentPlans.push( {
 					is_comp: !! is_comp,
 					isOneTime: isOneTimePayment( renew_interval ),
@@ -95,7 +95,7 @@ const SiteSubscriptionDetails = ( {
 
 			setPaymentPlans( newPaymentPlans );
 		}
-	}, [ paymentDetails ] );
+	}, [ paymentDetails, translate ] );
 
 	const areAllPaymentsComps = useMemo( () => {
 		if ( paymentDetails && paymentDetails.length ) {

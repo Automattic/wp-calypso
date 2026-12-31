@@ -22,7 +22,7 @@ describe( 'SubscriptionPeriodLabel', () => {
 			"Doesn't expire",
 		],
 		[
-			'Renews on date when an endDate is present even when isOneTime is true',
+			'Renews on date when an endDate is present (e.g. cancelled recurring plan with null renew_interval)',
 			{ endDate: '2030-05-15T12:00:00Z', isOneTime: true },
 			'Renews on May 15, 2030',
 		],
