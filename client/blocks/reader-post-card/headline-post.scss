@@ -111,6 +111,11 @@
 	margin-inline-start: -16px;
 	fill: currentcolor;
 	vertical-align: text-bottom;
+	opacity: 0;
+
+	a:is( :hover, :focus-visible ) > & {
+		opacity: 1;
+	}
 }
 
 .headline-post__options {
