@@ -381,7 +381,7 @@ __metadata:
     "@types/react-dom": "npm:^18.0.0 || ^19.0.0"
     "@typescript/native": "npm:typescript@^7.1.2"
     "@wordpress/api-fetch": "catalog:"
-    autoprefixer: "npm:^10.4.0"
+    autoprefixer: "npm:^10.7.1"
     postcss: "npm:^8.5.35"
     react: "npm:^18.3.1"
     react-dom: "npm:^18.3.1"
@@ -440,7 +440,7 @@ __metadata:
     "@typescript/native": "npm:typescript@^7.1.2"
     "@vitejs/plugin-react": "npm:^6.4.0"
     "@wordpress/i18n": "catalog:"
-    autoprefixer: "npm:^10.4.0"
+    autoprefixer: "npm:^10.7.1"
     clsx: "npm:^2.1.1"
     jsdom: "npm:^31.3.0"
     marked: "npm:^18.4.5"
@@ -593,7 +593,7 @@ __metadata:
     "@wordpress/dependency-extraction-webpack-plugin": "catalog:"
     "@wordpress/element": "catalog:"
     "@wordpress/icons": "catalog:"
-    autoprefixer: "npm:^10.4.21"
+    autoprefixer: "npm:^10.7.1"
     calypso: "workspace:^"
     clsx: "npm:^2.1.1"
     debug: "npm:^4.4.3"
@@ -721,7 +721,7 @@ __metadata:
     "@typescript/native": "npm:typescript@^7.1.2"
     "@wordpress/browserslist-config": "catalog:"
     "@wordpress/dependency-extraction-webpack-plugin": "catalog:"
-    autoprefixer: "npm:^10.4.21"
+    autoprefixer: "npm:^10.7.1"
     babel-loader: "npm:^10.1.1"
     browserslist: "npm:^4.29.6"
     css-loader: "npm:^7.1.5"
@@ -2073,7 +2073,7 @@ __metadata:
     "@wordpress/icons": "catalog:"
     "@wordpress/primitives": "catalog:"
     "@wordpress/ui": "catalog:"
-    autoprefixer: "npm:^10.4.21"
+    autoprefixer: "npm:^10.7.1"
     calypso: "workspace:^"
     clsx: "npm:^2.1.1"
     debug: "npm:^4.4.3"
@@ -2230,7 +2230,7 @@ __metadata:
     "@wordpress/element": "catalog:"
     "@wordpress/icons": "catalog:"
     "@wordpress/ui": "catalog:"
-    autoprefixer: "npm:^10.4.21"
+    autoprefixer: "npm:^10.7.1"
     calypso: "workspace:^"
     clsx: "npm:^2.1.1"
     debug: "npm:^4.4.3"
@@ -12097,12 +12097,12 @@ __metadata:
   languageName: node
   linkType: hard
 
-"autoprefixer@npm:^10.4.0, autoprefixer@npm:^10.4.21":
-  version: 10.5.4
-  resolution: "autoprefixer@npm:10.5.4"
+"autoprefixer@npm:^10.7.1":
+  version: 10.7.1
+  resolution: "autoprefixer@npm:10.7.1"
   dependencies:
-    browserslist: "npm:^4.28.6"
-    caniuse-lite: "npm:^1.0.30001806"
+    browserslist: "npm:^4.29.6"
+    caniuse-lite: "npm:^1.0.30001828"
     fraction.js: "npm:^5.3.4"
     picocolors: "npm:^1.1.1"
     postcss-value-parser: "npm:^4.2.0"
@@ -12110,7 +12110,7 @@ __metadata:
     postcss: ^8.1.0
   bin:
     autoprefixer: bin/autoprefixer
-  checksum: 10c0/274ebc9fa50ac0d7a5aa9bc29baa502f2d2006f47a899dac2de4ba86c989defaa62b096e68692e15d53c9ed2b62c57dd047ceba61d344908d8b6e61f220a10e8
+  checksum: 10c0/0ec1671142af1d3be8f03d065889b1e75a4b75522916e91136e7fb593390807181e059e0cd7e95f47c5b3625ae3848010891421553e562cf51fe6d8c883449cf
   languageName: node
   linkType: hard
 
@@ -12358,7 +12358,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"browserslist@npm:^4.0.0, browserslist@npm:^4.24.0, browserslist@npm:^4.28.1, browserslist@npm:^4.28.2, browserslist@npm:^4.28.6, browserslist@npm:^4.29.6":
+"browserslist@npm:^4.0.0, browserslist@npm:^4.24.0, browserslist@npm:^4.28.1, browserslist@npm:^4.28.2, browserslist@npm:^4.29.6":
   version: 4.29.6
   resolution: "browserslist@npm:4.29.6"
   dependencies:
@@ -12658,7 +12658,7 @@ __metadata:
     "@wordpress/warning": "catalog:"
     "@wp-playground/mcp": "npm:3.1.72"
     "@zip.js/zip.js": "npm:2.8.17"
-    autoprefixer: "npm:^10.4.21"
+    autoprefixer: "npm:^10.7.1"
     autosize: "npm:^4.0.4"
     browser-filesaver: "npm:^1.1.1"
     clipboard: "npm:^2.0.11"
@@ -12803,10 +12803,10 @@ __metadata:
   languageName: node
   linkType: hard
 
-"caniuse-lite@npm:^1.0.0, caniuse-lite@npm:^1.0.30001806, caniuse-lite@npm:^1.0.30001826":
-  version: 1.0.30001829
-  resolution: "caniuse-lite@npm:1.0.30001829"
-  checksum: 10c0/b852b9481faa8688b38eb1dbf89369a7888d2d45b331826c94dc24ed0d460a07bff0c0f6c4f6155bf4c3888ad00469471d2d8f47fb32c6072e569167fe39d1b8
+"caniuse-lite@npm:^1.0.0, caniuse-lite@npm:^1.0.30001826, caniuse-lite@npm:^1.0.30001828":
+  version: 1.0.30001835
+  resolution: "caniuse-lite@npm:1.0.30001835"
+  checksum: 10c0/e471c4c5becc8e4d9c2339ca024c5a190a6dcbb092d91b07f2e444d4df0cc9006b482c395e7f16a3650176ce1bb7e285348797d7191d32487ddd69d0b13af95b
   languageName: node
   linkType: hard
 
@@ -25760,7 +25760,7 @@ __metadata:
     "@wordpress/url": "catalog:"
     "@wp-playground/mcp": "npm:3.1.72"
     "@zip.js/zip.js": "npm:2.8.17"
-    autoprefixer: "npm:^10.4.21"
+    autoprefixer: "npm:^10.7.1"
     babel-loader: "npm:^10.1.1"
     calypso: "workspace:^"
     debug: "npm:^4.4.3"
