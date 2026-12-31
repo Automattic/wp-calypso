@@ -1,4 +1,3 @@
-import moment from 'moment';
 import { STATS_CHART_COUNTS_REQUEST } from 'calypso/state/action-types';
 import { registerHandlers } from 'calypso/state/data-layer/handler-registry';
 import { http } from 'calypso/state/data-layer/wpcom-http/actions';
@@ -10,8 +9,8 @@ export const fetch = ( action ) => {
 	const { chartTab, date, chartStart, period, quantity, siteId, statFields } = action;
 
 	if ( period === 'hour' ) {
-		// Move the date to the end of the day to get the correct data for hours; otherwise, we get the data for the previous day.
-		const adjustedDate = moment( date ).endOf( 'day' ).format( 'YYYY-MM-DD HH:00:00' );
+		// Use the last hour of the day to get the correct data for hours; otherwise, we get the data for the previous day.
+		const adjustedDate = `${ date } 23:00:00`;
 		return http(
 			{
 				method: 'GET',

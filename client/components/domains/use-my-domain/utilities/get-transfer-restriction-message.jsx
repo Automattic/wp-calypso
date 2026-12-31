@@ -1,6 +1,11 @@
 import { createInterpolateElement } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
-import moment from 'moment';
+import { differenceInDays, isValid, parseISO } from 'date-fns';
+import { getLocaleSlug } from 'i18n-calypso';
+import { formatDate } from 'calypso/dashboard/utils/datetime';
+
+const formatLongDate = ( date ) =>
+	formatDate( date, getLocaleSlug() ?? 'en', { calendar: 'gregory', dateStyle: 'long' } );
 
 export const getTransferRestrictionMessage = ( inboundTransferStatus ) => {
 	const { domain, termMaximumInYears, transferEligibleDate, transferRestrictionStatus } =
@@ -8,7 +13,7 @@ export const getTransferRestrictionMessage = ( inboundTransferStatus ) => {
 
 	let reason = null;
 
-	const transferEligibleMoment = moment( transferEligibleDate );
+	const eligibleDate = parseISO( transferEligibleDate ?? '' );
 
 	if ( 'max_term' === transferRestrictionStatus ) {
 		reason = sprintf(
@@ -19,7 +24,7 @@ export const getTransferRestrictionMessage = ( inboundTransferStatus ) => {
 			),
 			{
 				termMaximumInYears,
-				transferEligibleDate: transferEligibleMoment.format( 'LL' ),
+				transferEligibleDate: formatLongDate( eligibleDate ),
 			}
 		);
 	} else if ( 'initial_registration_period' === transferRestrictionStatus ) {
@@ -32,8 +37,8 @@ export const getTransferRestrictionMessage = ( inboundTransferStatus ) => {
 				),
 				{
 					domain,
-					daysUntilTransferEligible: transferEligibleMoment.diff( moment(), 'days' ),
-					transferEligibleDate: transferEligibleMoment.format( 'LL' ),
+					daysUntilTransferEligible: differenceInDays( eligibleDate, new Date() ),
+					transferEligibleDate: formatLongDate( eligibleDate ),
 				}
 			),
 			{
@@ -51,7 +56,8 @@ export const getTransferRestrictionMessage = ( inboundTransferStatus ) => {
  */
 export const getConnectedDomainTransferRestrictionMessage = ( domain, inboundTransferStatus ) => {
 	const { transferEligibleDate, transferRestrictionStatus } = inboundTransferStatus ?? {};
-	const hasEligibleDate = !! transferEligibleDate && moment( transferEligibleDate ).isValid();
+	const eligibleDate = parseISO( transferEligibleDate ?? '' );
+	const hasEligibleDate = isValid( eligibleDate );
 
 	if ( 'initial_registration_period' === transferRestrictionStatus ) {
 		if ( hasEligibleDate ) {
@@ -63,7 +69,7 @@ export const getConnectedDomainTransferRestrictionMessage = ( domain, inboundTra
 					),
 					{
 						domain,
-						transferEligibleDate: moment( transferEligibleDate ).format( 'LL' ),
+						transferEligibleDate: formatLongDate( eligibleDate ),
 					}
 				),
 				{ strong: <strong /> }

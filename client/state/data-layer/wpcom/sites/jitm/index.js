@@ -1,5 +1,4 @@
 import config from '@automattic/calypso-config';
-import moment from 'moment/moment';
 import makeJsonSchemaParser from 'calypso/lib/make-json-schema-parser';
 import { JITM_DISMISS, JITM_FETCH } from 'calypso/state/action-types';
 import { registerHandlers } from 'calypso/state/data-layer/handler-registry';
@@ -69,7 +68,6 @@ export const transformApiRequest = ( jitms ) => {
 		template: jitm.template,
 		id: jitm.id,
 		isDismissible: jitm.is_dismissible,
-		messageExpiration: jitm.message_expiration ? moment( jitm.message_expiration ) : null,
 		title: unescapeDecimalEntities( jitm.content.title || '' ),
 		disclaimer: jitm.content.disclaimer.map( unescapeDecimalEntities ),
 	} ) );

@@ -1,4 +1,3 @@
-import moment from 'moment';
 import PaginatedQueryManager from '../paginated';
 import { DEFAULT_POST_QUERY } from './constants';
 import PostQueryKey from './key';
@@ -30,16 +29,6 @@ export default class PostQueryManager extends PaginatedQueryManager {
 						( post.title && post.title.toLowerCase().includes( search ) ) ||
 						( post.content && post.content.toLowerCase().includes( search ) )
 					);
-				}
-
-				case 'after':
-				case 'before':
-				case 'modified_after':
-				case 'modified_before': {
-					const queryDate = moment( value, moment.ISO_8601 );
-					const comparison = /after$/.test( key ) ? 'isAfter' : 'isBefore';
-					const field = /^modified_/.test( key ) ? 'modified' : 'date';
-					return queryDate.isValid() && moment( post[ field ] )[ comparison ]( queryDate );
 				}
 
 				case 'term':

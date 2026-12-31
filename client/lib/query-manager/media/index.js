@@ -1,4 +1,3 @@
-import moment from 'moment';
 import PaginatedQueryManager from '../paginated';
 import { DEFAULT_MEDIA_QUERY } from './constants';
 import MediaQueryKey from './key';
@@ -56,13 +55,6 @@ export default class MediaQueryManager extends PaginatedQueryManager {
 					// those media items assign post_ID of 0, we can still
 					// match by equality
 					return value === media.post_ID;
-
-				case 'after':
-				case 'before': {
-					const queryDate = moment( value, moment.ISO_8601 );
-					const comparison = /after$/.test( key ) ? 'isAfter' : 'isBefore';
-					return queryDate.isValid() && moment( media.date )[ comparison ]( queryDate );
-				}
 			}
 
 			return true;
@@ -92,7 +84,7 @@ export default class MediaQueryManager extends PaginatedQueryManager {
 
 			case 'date':
 			default:
-				order = moment( mediaA.date ).diff( mediaB.date );
+				order = new Date( mediaA.date ) - new Date( mediaB.date );
 		}
 
 		// Default to descending order, opposite sign of ordered result

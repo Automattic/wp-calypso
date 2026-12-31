@@ -2,10 +2,10 @@ import page from '@automattic/calypso-router';
 import { Button, Card } from '@automattic/components';
 import { localizeUrl } from '@automattic/i18n-utils';
 import { MAP_EXISTING_DOMAIN } from '@automattic/urls';
+import { differenceInDays, parseISO } from 'date-fns';
 import { localize } from 'i18n-calypso';
 import { PureComponent } from 'react';
 import FormattedHeader from 'calypso/components/formatted-header';
-import { withLocalizedMoment } from 'calypso/components/localized-moment';
 import { getTransferRestrictionMessage } from '../use-my-domain/utilities';
 
 class TransferRestrictionMessage extends PureComponent {
@@ -15,16 +15,17 @@ class TransferRestrictionMessage extends PureComponent {
 	};
 
 	render() {
-		const { domain, goBack, transferEligibleDate, translate, moment } = this.props;
-
-		const transferEligibleMoment = moment( transferEligibleDate );
+		const { domain, goBack, transferEligibleDate, translate } = this.props;
 
 		const heading = translate(
 			'{{strong}}%(domain)s{{/strong}} can be transferred in %(transferDelayInDays)s days.',
 			{
 				args: {
 					domain,
-					transferDelayInDays: transferEligibleMoment.diff( moment(), 'days' ),
+					transferDelayInDays: differenceInDays(
+						parseISO( transferEligibleDate ?? '' ),
+						new Date()
+					),
 				},
 				components: {
 					strong: <strong />,
@@ -88,4 +89,4 @@ class TransferRestrictionMessage extends PureComponent {
 	}
 }
 
-export default localize( withLocalizedMoment( TransferRestrictionMessage ) );
+export default localize( TransferRestrictionMessage );

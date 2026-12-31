@@ -1,5 +1,4 @@
 import { withStorageKey } from '@automattic/state-utils';
-import moment from 'moment';
 import {
 	INVITES_DELETE_REQUEST,
 	INVITES_DELETE_REQUEST_FAILURE,
@@ -111,10 +110,9 @@ export const links = withSchemaValidation( inviteLinksSchema, ( state = {}, acti
 	switch ( action.type ) {
 		case INVITES_REQUEST_SUCCESS: {
 			let inviteLinks = {};
-			const currentDate = moment();
 			Object.values( action.links ).forEach( ( link ) => {
 				// Do not process expired links
-				if ( link.expiry && currentDate.isAfter( link.expiry * 1000 ) ) {
+				if ( link.expiry && Date.now() > link.expiry * 1000 ) {
 					return;
 				}
 				const linkForState = {
