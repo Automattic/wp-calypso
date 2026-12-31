@@ -12679,7 +12679,7 @@ __metadata:
     email-validator: "npm:^2.0.4"
     eslint: "npm:^10.17.0"
     express: "npm:^4.22.3"
-    express-useragent: "npm:^2.1.0"
+    express-useragent: "npm:^2.4.1"
     fake-indexeddb: "npm:^6.2.9"
     fast-deep-equal: "npm:^3.1.3"
     fast-json-stable-stringify: "npm:^2.1.0"
@@ -15383,10 +15383,10 @@ __metadata:
   languageName: node
   linkType: hard
 
-"express-useragent@npm:^2.1.0":
-  version: 2.1.0
-  resolution: "express-useragent@npm:2.1.0"
-  checksum: 10c0/a268db8461141555eefa28573326d41222d4db39ef5fb329b17ec66c4df0710139d04ab2d7c58d854fee3a5ea3055beb5e69257f7a82769a9ae85ec986cee7f2
+"express-useragent@npm:^2.4.1":
+  version: 2.4.1
+  resolution: "express-useragent@npm:2.4.1"
+  checksum: 10c0/3876077295a563c11a5e187796bb1df1f99f3a5cf3e2af7cf73f3f0d71a31c0c3f2c13b0dc087359250e9d46194b4184a10d97c3e43768f982a9406978272644
   languageName: node
   linkType: hard
 
