@@ -42,7 +42,7 @@
 		"@typescript/native": "npm:typescript@^7.1.2",
 		"@wordpress/browserslist-config": "catalog:",
 		"@wordpress/dependency-extraction-webpack-plugin": "catalog:",
-		"autoprefixer": "^10.4.21",
+		"autoprefixer": "^10.7.1",
 		"babel-loader": "^10.1.1",
 		"browserslist": "^4.29.6",
 		"css-loader": "^7.1.5",

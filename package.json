@@ -251,7 +251,7 @@
 		"@vitest/eslint-plugin": "^1.6.29",
 		"@wordpress/eslint-plugin": "catalog:",
 		"@wordpress/stylelint-config": "catalog:",
-		"autoprefixer": "^10.4.21",
+		"autoprefixer": "^10.7.1",
 		"babel-loader": "^10.1.1",
 		"eslint": "^10.17.0",
 		"eslint-config-prettier": "^10.2.0",

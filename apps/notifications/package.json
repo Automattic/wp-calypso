@@ -41,7 +41,7 @@
 		"@wordpress/icons": "catalog:",
 		"@wordpress/primitives": "catalog:",
 		"@wordpress/ui": "catalog:",
-		"autoprefixer": "^10.4.21",
+		"autoprefixer": "^10.7.1",
 		"calypso": "workspace:^",
 		"clsx": "^2.1.1",
 		"debug": "^4.4.3",
