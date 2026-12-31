@@ -16,7 +16,7 @@ interface NoticeData {
 	severity: 'error' | 'info';
 }
 
-function getTimeFromNow( unixTimestamp: string ): string {
+export function getTimeFromNow( unixTimestamp: string ): string {
 	const seconds = parseInt( unixTimestamp, 10 ) - Date.now() / 1000;
 	const minutes = Math.round( seconds / 60 );
 	const hours = Math.round( seconds / 3600 );

@@ -1,5 +1,5 @@
 import { isEnabled } from '@automattic/calypso-config';
-import moment, { Moment } from 'moment';
+import { millisecondsInDay } from 'date-fns/constants';
 import getMigrationTrialExpiration from './get-migration-trial-expiration';
 import type { AppState } from 'calypso/types';
 
@@ -17,10 +17,10 @@ export default function getMigrationTrialDaysLeft(
 		return null;
 	}
 
-	const trialExpirationDate: Moment | null = getMigrationTrialExpiration( state, siteId );
+	const trialExpirationDate = getMigrationTrialExpiration( state, siteId );
 	if ( ! trialExpirationDate ) {
 		return null;
 	}
 
-	return trialExpirationDate.diff( moment().utc(), 'days', true );
+	return ( trialExpirationDate.getTime() - Date.now() ) / millisecondsInDay;
 }

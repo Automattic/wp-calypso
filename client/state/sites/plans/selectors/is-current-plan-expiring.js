@@ -1,4 +1,4 @@
-import moment from 'moment';
+import { addDays, startOfDay } from 'date-fns';
 import { getCurrentPlan } from 'calypso/state/sites/plans/selectors/get-current-plan';
 
 export function isCurrentPlanExpiring( state, siteId ) {
@@ -8,6 +8,5 @@ export function isCurrentPlanExpiring( state, siteId ) {
 		return true;
 	}
 
-	const expiration = moment( currentPlan.expiryDate ).startOf( 'day' );
-	return expiration < moment().add( 30, 'days' );
+	return startOfDay( new Date( currentPlan.expiryDate ) ) < addDays( new Date(), 30 );
 }

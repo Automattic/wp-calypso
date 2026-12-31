@@ -7,7 +7,6 @@ import {
 	PLAN_ECOMMERCE_3_YEARS,
 } from '@automattic/calypso-products';
 import deepFreeze from 'deep-freeze';
-import moment from 'moment';
 import { vi } from 'vitest';
 import { userState } from 'calypso/state/selectors/test/fixtures/user-state';
 import getECommerceTrialDaysLeft from 'calypso/state/sites/plans/selectors/trials/get-ecommerce-trial-days-left';
@@ -183,9 +182,7 @@ describe( 'trials', () => {
 			const plan = getPlan( siteId, PLAN_ECOMMERCE_TRIAL_MONTHLY, expiryDate );
 			const state = getState( plan, siteId );
 
-			expect(
-				getECommerceTrialExpiration( state, siteId ).isSame( moment( expiryDate ) )
-			).toBeTruthy();
+			expect( getECommerceTrialExpiration( state, siteId ) ).toEqual( new Date( expiryDate ) );
 		} );
 
 		test( 'Returns null when the trial purchase is not present', () => {
@@ -258,9 +255,7 @@ describe( 'trials', () => {
 			const state = getState( plan, siteId );
 
 			withTrialEnabled();
-			expect(
-				getMigrationTrialExpiration( state, siteId ).isSame( moment( expiryDate ) )
-			).toBeTruthy();
+			expect( getMigrationTrialExpiration( state, siteId ) ).toEqual( new Date( expiryDate ) );
 
 			withTrialDisabled();
 			expect( getMigrationTrialExpiration( state, siteId ) ).toBeNull();
