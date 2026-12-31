@@ -1,4 +1,6 @@
 import { truncate } from '@automattic/js-utils';
+import { external, Icon } from '@wordpress/icons';
+import { VisuallyHidden } from '@wordpress/ui';
 import { useTranslate } from 'i18n-calypso';
 import ReaderAuthorLink from 'calypso/blocks/reader-author-link';
 import ReaderSiteStreamLink from 'calypso/blocks/reader-site-stream-link';
@@ -40,6 +42,25 @@ export function HeadlineTime( { date, streamKey }: { date?: string; streamKey?: 
 				</time>
 			) }
 		</span>
+	);
+}
+
+/**
+ * The text of a title that links to its post in a new tab.
+ */
+export function HeadlineLinkText( { children }: { children: ReactNode } ) {
+	const translate = useTranslate();
+
+	return (
+		<>
+			<span className="headline-post__link-text">{ children }</span>
+			<Icon className="headline-post__link-icon" icon={ external } size={ 16 } />{ ' ' }
+			<VisuallyHidden render={ <span /> }>
+				{ translate( '(opens in a new tab)', {
+					comment: 'accessibility label for an external link',
+				} ) }
+			</VisuallyHidden>
+		</>
 	);
 }
 
@@ -92,7 +113,7 @@ export function HeadlinePost( {
 							target="_blank"
 							rel="external noopener noreferrer"
 						>
-							{ headline }
+							<HeadlineLinkText>{ headline }</HeadlineLinkText>
 						</a>
 					) : (
 						headline
