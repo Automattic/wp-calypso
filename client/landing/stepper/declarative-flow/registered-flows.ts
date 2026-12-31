@@ -107,9 +107,6 @@ export const deprecatedV1Flows: Record< string, () => Promise< { default: Flow }
 			/* webpackChunkName: "entrepreneur-flow" */ './flows/entrepreneur-flow/entrepreneur-flow'
 		),
 
-	'update-design': () =>
-		import( /* webpackChunkName: "update-design-flow" */ './flows/update-design/update-design' ),
-
 	[ DOMAIN_AND_PLAN_FLOW ]: () =>
 		import(
 			/* webpackChunkName: "domain-and-plan-flow" */ './flows/domain-and-plan/domain-and-plan'

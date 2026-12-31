@@ -88,11 +88,13 @@ const ENTREPRENEUR_REDIRECT: RedirectRule = {
 	replace: true,
 };
 
-// Bare `/home` follows the account's landing-page preference, which may be another site.
-const toSiteHome = ( searchParams: URLSearchParams ) => {
-	const site = searchParams.get( 'siteId' ) || searchParams.get( 'siteSlug' );
-	return site ? `/home/${ encodeURIComponent( site ) }` : '/home';
-};
+// A bare path follows the account's landing-page preference, which may be another site.
+const toSitePath =
+	( path: string ) =>
+	( searchParams: URLSearchParams ): string => {
+		const site = searchParams.get( 'siteId' ) || searchParams.get( 'siteSlug' );
+		return site ? `${ path }/${ encodeURIComponent( site ) }` : path;
+	};
 
 // Flows to redirect and treat as removed throughout Calypso.
 const REMOVED_TAILORED_FLOWS: RedirectRule[] = [
@@ -113,7 +115,8 @@ const REMOVED_TAILORED_FLOWS: RedirectRule[] = [
 	{ flow: 'flex-site', to: '/sites' },
 	{ flow: 'connect-domain', to: '/start:lang?' },
 	{ flow: 'reblogging', to: '/setup/onboarding:lang?' },
-	{ flow: 'update-options', to: toSiteHome },
+	{ flow: 'update-options', to: toSitePath( '/home' ) },
+	{ flow: 'update-design', to: toSitePath( '/themes' ) },
 	// Still linked from the store admin, so don't leave a Back button that bounces here.
 	{ flow: 'woo-hosted-plans', to: '/setup/plan-upgrade', replace: true },
 ];

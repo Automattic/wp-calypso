@@ -1,7 +1,6 @@
 import {
 	StepContainer,
 	isNewSiteMigrationFlow,
-	isUpdateDesignFlow,
 	HUNDRED_YEAR_DOMAIN_FLOW,
 	HUNDRED_YEAR_PLAN_FLOW,
 	HUNDRED_YEAR_DOMAIN_TRANSFER,
@@ -342,7 +341,7 @@ const ProcessingStep: StepType< {
 	const flowName = props.flow || '';
 
 	// Return tailored processing screens for flows that need them
-	if ( isNewsletterFlow( flowName ) || isUpdateDesignFlow( flowName ) ) {
+	if ( isNewsletterFlow( flowName ) ) {
 		return <TailoredFlowPreCheckoutScreen flowName={ flowName } />;
 	}
 

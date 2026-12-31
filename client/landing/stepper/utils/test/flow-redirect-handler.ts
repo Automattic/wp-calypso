@@ -118,6 +118,19 @@ describe( 'flow redirect handler', () => {
 		expect( browserLocation.assign ).toHaveBeenCalledWith( expected );
 	} );
 
+	it.each( [
+		[
+			'/setup/update-design/designSetup',
+			'?siteSlug=example.wordpress.com&flow=free',
+			'/themes/example.wordpress.com?siteSlug=example.wordpress.com&flow=free',
+		],
+		[ '/setup/update-design/design-setup', '', '/themes' ],
+	] )( 'sends %s links with %o to the Themes page', ( pathname, search, expected ) => {
+		redirectPathIfNecessary( pathname, search );
+
+		expect( browserLocation.assign ).toHaveBeenCalledWith( expected );
+	} );
+
 	it( 'sends blog sites’ Launchpad to the build flow without treating write as removed', () => {
 		redirectPathIfNecessary( '/setup/write/launchpad', '?siteSlug=example.wordpress.com' );
 

@@ -445,11 +445,7 @@ const UnifiedDesignPickerStep: StepType< {
 				getOptionsMenu={ isUpdatedBadgeDesign ? getBadge : undefined }
 				oldHighResImageLoading={ oldHighResImageLoading }
 				siteActiveTheme={ siteActiveTheme?.[ 0 ]?.stylesheet ?? null }
-				showActiveThemeBadge={
-					intent !== SiteIntent.Build &&
-					! isSiteSetupFlow( flow ) &&
-					intent !== SiteIntent.UpdateDesign
-				}
+				showActiveThemeBadge={ intent !== SiteIntent.Build && ! isSiteSetupFlow( flow ) }
 				isMultiFilterEnabled
 				isBigSkyEligible={ isBigSkyEligible }
 			/>
@@ -465,12 +461,6 @@ const UnifiedDesignPickerStep: StepType< {
 		// (which would just leave the flow) is suppressed.
 		if ( isSiteSetupFlow( flow ) ) {
 			return undefined;
-		}
-		if ( intent === 'update-design' ) {
-			return () =>
-				submit?.( {
-					eventProps: commonFilterProperties,
-				} );
 		}
 		return () => handleBackClick();
 	};
