@@ -27,7 +27,7 @@ export function BlikConfirmation( {
 
 	return (
 		<Modal
-			title={ translate( 'Confirm your BLIK payment' ) as string }
+			title={ translate( 'Confirm your BLIK payment', { textOnly: true } ) }
 			className="blik-confirmation"
 			onRequestClose={ handleDismiss }
 			shouldCloseOnClickOutside={ false }
