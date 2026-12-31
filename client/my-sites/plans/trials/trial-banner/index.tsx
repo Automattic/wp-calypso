@@ -1,7 +1,7 @@
 import { Card } from '@automattic/components';
 import clsx from 'clsx';
+import { differenceInDays } from 'date-fns';
 import { useTranslate } from 'i18n-calypso';
-import { useLocalizedMoment } from 'calypso/components/localized-moment';
 import { useSelector } from 'calypso/state';
 import { getCurrentPlan } from 'calypso/state/sites/plans/selectors';
 import {
@@ -32,12 +32,12 @@ const TrialBanner = ( props: TrialBannerProps ) => {
 	const trialExpiration = useSelector( ( state ) => getTrialExpiration( state, selectedSiteId ) );
 	const trialExpired = useSelector( ( state ) => isTrialExpired( state, selectedSiteId ) );
 
-	const moment = useLocalizedMoment();
 	const translate = useTranslate();
 
-	const trialStart = moment.utc( currentPlan?.subscribedDate );
-	const trialEnd = moment.utc( currentPlan?.expiryDate );
-	const trialDuration = trialEnd.diff( trialStart, 'days' );
+	const trialDuration = differenceInDays(
+		new Date( currentPlan?.expiryDate ?? '' ),
+		new Date( currentPlan?.subscribedDate ?? '' )
+	);
 
 	/**
 	 * Trial progress from 0 to 1

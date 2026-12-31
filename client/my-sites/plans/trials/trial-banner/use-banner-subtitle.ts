@@ -6,13 +6,12 @@ import { Plans } from '@automattic/data-stores';
 import { useLocale } from '@automattic/i18n-utils';
 import { useTranslate } from 'i18n-calypso';
 import { useState, useEffect } from 'react';
-import type { Moment } from 'moment/moment';
 
 export default function useBannerSubtitle(
 	currentPlanSlug: string | null | undefined,
 	trialExpired: boolean | null,
 	trialDaysLeftToDisplay: number,
-	trialExpiration: Moment | null,
+	trialExpiration: Date | null,
 	selectedSiteId: number | null,
 	isWooExpressTrial?: boolean,
 	isEntrepreneurTrial?: boolean
@@ -20,9 +19,7 @@ export default function useBannerSubtitle(
 	const locale = useLocale();
 	const translate = useTranslate();
 	const [ bannerSubtitle, setBannerSubtitle ] = useState( '' );
-	// moment.js doesn't have a format option to display the long form in a localized way without the year
-	// https://github.com/moment/moment/issues/3341
-	const readableExpirationDate = trialExpiration?.toDate().toLocaleDateString( locale, {
+	const readableExpirationDate = trialExpiration?.toLocaleDateString( locale, {
 		month: 'long',
 		day: 'numeric',
 	} );

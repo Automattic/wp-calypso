@@ -1,6 +1,5 @@
 import { isEnabled } from '@automattic/calypso-config';
 import { PLAN_MIGRATION_TRIAL_MONTHLY } from '@automattic/calypso-products';
-import moment, { Moment } from 'moment';
 import { SitePlanData } from 'calypso/state/sites/plans/types';
 import { getCurrentPlan } from '../';
 import type { AppState } from 'calypso/types';
@@ -18,12 +17,12 @@ function isMigrationTrialPlan( plan: SitePlanData ): boolean {
  * Returns the expiration date of the migration trial. If the trial is not active, returns null.
  * @param {AppState} state - Global state tree
  * @param {number} siteId - Site ID
- * @returns {Moment|null} Expiration date of the trial, or null if the trial is not active.
+ * @returns {Date|null} Expiration date of the trial, or null if the trial is not active or has no expiration date.
  */
 export default function getMigrationTrialExpiration(
 	state: AppState,
 	siteId: number
-): Moment | null {
+): Date | null {
 	if ( ! isEnabled( 'plans/migration-trial' ) ) {
 		return null;
 	}
@@ -33,5 +32,5 @@ export default function getMigrationTrialExpiration(
 		return null;
 	}
 
-	return moment.utc( currentPlan.expiryDate );
+	return currentPlan.expiryDate ? new Date( currentPlan.expiryDate ) : null;
 }
