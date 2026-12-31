@@ -7,10 +7,10 @@ import uiReducer from 'calypso/state/ui/reducer';
 import { renderWithProvider } from '../../../../../test-helpers/testing-library';
 import SubscriberDetails from '../subscriber-details';
 
+const mockUseSubscriptionPlans = vi.fn();
+
 vi.mock( '../../../hooks', () => ( {
-	useSubscriptionPlans: () => [
-		{ title: 'Free', plan: 'Free Plan', is_free: true, is_complimentary: false },
-	],
+	useSubscriptionPlans: () => mockUseSubscriptionPlans(),
 } ) );
 
 const siteId = 1;
@@ -42,6 +42,18 @@ function renderDetails( props = {} ) {
 }
 
 describe( 'SubscriberDetails', () => {
+	beforeEach( () => {
+		mockUseSubscriptionPlans.mockReturnValue( [
+			{
+				title: 'Free',
+				plan: 'Free Plan',
+				is_free: true,
+				is_complimentary: false,
+				is_one_time: false,
+			},
+		] );
+	} );
+
 	it( 'shows the comp button when onCompSubscription is provided', () => {
 		renderDetails( { onCompSubscription: vi.fn() } );
 
@@ -54,5 +66,41 @@ describe( 'SubscriberDetails', () => {
 		expect(
 			screen.queryByRole( 'button', { name: 'Comp a subscription' } )
 		).not.toBeInTheDocument();
+	} );
+
+	it( 'shows One-time period for a one-time donation', () => {
+		mockUseSubscriptionPlans.mockReturnValue( [
+			{
+				title: 'Donation',
+				plan: 'one time (€25)',
+				is_free: false,
+				is_complimentary: false,
+				is_one_time: true,
+				endDate: null,
+			},
+		] );
+
+		renderDetails();
+
+		expect( screen.getByText( 'One-time' ) ).toBeVisible();
+		expect( screen.queryByText( 'Auto-renews' ) ).not.toBeInTheDocument();
+	} );
+
+	it( 'shows Auto-renews period for a recurring paid subscription without an endDate', () => {
+		mockUseSubscriptionPlans.mockReturnValue( [
+			{
+				title: 'Monthly',
+				plan: 'Monthly ($5)',
+				is_free: false,
+				is_complimentary: false,
+				is_one_time: false,
+				endDate: null,
+			},
+		] );
+
+		renderDetails();
+
+		expect( screen.getByText( 'Auto-renews' ) ).toBeVisible();
+		expect( screen.queryByText( 'One-time' ) ).not.toBeInTheDocument();
 	} );
 } );

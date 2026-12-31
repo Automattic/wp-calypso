@@ -6,9 +6,15 @@ type SubscriptionPeriodLabelProps = {
 	endDate?: string | null;
 	isComp?: boolean;
 	isFree?: boolean;
+	isOneTime?: boolean;
 };
 
-const SubscriptionPeriodLabel = ( { endDate, isComp, isFree }: SubscriptionPeriodLabelProps ) => {
+const SubscriptionPeriodLabel = ( {
+	endDate,
+	isComp,
+	isFree,
+	isOneTime,
+}: SubscriptionPeriodLabelProps ) => {
 	const translate = useTranslate();
 	const localeSlug = useLocale();
 
@@ -31,6 +37,10 @@ const SubscriptionPeriodLabel = ( { endDate, isComp, isFree }: SubscriptionPerio
 
 	if ( isComp ) {
 		return translate( "Doesn't expire" );
+	}
+
+	if ( isOneTime ) {
+		return translate( 'One-time' );
 	}
 
 	return translate( 'Auto-renews' );

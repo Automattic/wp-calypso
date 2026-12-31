@@ -1,5 +1,6 @@
 import { useTranslate } from 'i18n-calypso';
 import ConfirmModal from 'calypso/components/confirm-modal';
+import { dashboardLink } from 'calypso/dashboard/utils/link';
 
 type UnsubscribePaidConfirmModalProps = {
 	isVisible: boolean;
@@ -22,7 +23,11 @@ const UnsubscribePaidConfirmModal = ( {
 			args: { siteName },
 			components: {
 				a: (
-					<a href="/me/purchases" target="_blank" rel="noopener noreferrer">
+					<a
+						href={ dashboardLink( '/me/billing/monetize-subscriptions' ) }
+						target="_blank"
+						rel="noopener noreferrer"
+					>
 						manage your subscription
 					</a>
 				),

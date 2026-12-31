@@ -14,6 +14,7 @@ import { Provider } from 'react-redux';
 import { MemoryRouter } from 'react-router-dom';
 import { createStore } from 'redux';
 import { vi } from 'vitest';
+import { dashboardLink } from 'calypso/dashboard/utils/link';
 import {
 	SubscriptionManagerContextProvider,
 	SubscriptionsPortal,
@@ -317,6 +318,22 @@ describe( 'SiteSubscriptionRow', () => {
 		expect( screen.getByRole( 'link', { name: 'Example Site' } ) ).toHaveAttribute(
 			'href',
 			'/reader/feeds/456'
+		);
+	} );
+
+	it( 'links paid unsubscribe confirmation modal to Memberships & donations', async () => {
+		const user = userEvent.setup();
+		const queryClient = makeQueryClient();
+
+		renderRow( queryClient, { is_paid_subscription: true, is_comp: false } );
+
+		await user.click( screen.getByTitle( 'Unsubscribe' ) );
+
+		const manageLink = screen.getByRole( 'link', { name: 'manage your subscription' } );
+		expect( manageLink ).toBeVisible();
+		expect( manageLink ).toHaveAttribute(
+			'href',
+			dashboardLink( '/me/billing/monetize-subscriptions' )
 		);
 	} );
 } );

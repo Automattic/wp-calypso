@@ -4,10 +4,12 @@
 import { Reader } from '@automattic/data-stores';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import React from 'react';
 import { Provider } from 'react-redux';
 import configureStore from 'redux-mock-store';
 import { vi } from 'vitest';
+import { dashboardLink } from 'calypso/dashboard/utils/link';
 import { getSubscribedNewsletterCategoriesKey } from 'calypso/data/newsletter-categories/use-subscribed-newsletter-categories-query';
 import {
 	SubscriptionManagerContextProvider,
@@ -176,5 +178,120 @@ describe( 'ReaderSiteSubscription', () => {
 			'href',
 			'/reader/feeds/123456789'
 		);
+	} );
+
+	it( 'shows One-time period and links to Memberships & donations for a one-time donation', async () => {
+		const user = userEvent.setup();
+		const openSpy = vi.spyOn( window, 'open' ).mockImplementation( () => null );
+		const expectedUrl = dashboardLink( '/me/billing/monetize-subscriptions' );
+
+		try {
+			renderReaderSiteSubscription(
+				mockSiteSubscriptionContext( {
+					payment_details: [
+						{
+							ID: '1',
+							site_id: '123',
+							status: 'active',
+							start_date: '2026-01-01',
+							end_date: null,
+							renew_interval: null,
+							renewal_price: '25',
+							currency: 'EUR',
+							product_id: '10',
+							title: 'Donation',
+							is_comp: false,
+						},
+						{
+							ID: '2',
+							site_id: '123',
+							status: 'active',
+							start_date: '2026-01-02',
+							end_date: null,
+							renew_interval: 'one-time',
+							renewal_price: '10',
+							currency: 'USD',
+							product_id: '11',
+							title: 'Tip',
+							is_comp: false,
+						},
+					],
+				} )
+			);
+
+			expect( screen.getByText( '€25 /one time' ) ).toBeVisible();
+			expect( screen.getByText( '$10 /one time' ) ).toBeVisible();
+			const oneTimeLabels = screen.getAllByText( 'One-time' );
+			expect( oneTimeLabels ).toHaveLength( 2 );
+			oneTimeLabels.forEach( ( label ) => expect( label ).toBeVisible() );
+			expect( screen.queryByText( 'Auto-renews' ) ).not.toBeInTheDocument();
+
+			expect( screen.getByRole( 'link', { name: 'Manage purchases' } ) ).toHaveAttribute(
+				'href',
+				expectedUrl
+			);
+
+			await user.click( screen.getByRole( 'button', { name: 'Unsubscribe' } ) );
+			await user.click( screen.getByRole( 'button', { name: 'Manage purchases' } ) );
+
+			expect( openSpy ).toHaveBeenCalledWith( expectedUrl, '_blank' );
+		} finally {
+			openSpy.mockRestore();
+		}
+	} );
+
+	it( "shows Auto-renews for recurring plans without an end date and Doesn't expire for comps", () => {
+		renderReaderSiteSubscription(
+			mockSiteSubscriptionContext( {
+				payment_details: [
+					{
+						ID: '1',
+						site_id: '123',
+						status: 'active',
+						start_date: '2026-01-01',
+						end_date: null,
+						renew_interval: '1 month',
+						renewal_price: '5',
+						currency: 'USD',
+						product_id: '20',
+						title: 'Monthly',
+						is_comp: false,
+					},
+					{
+						ID: '2',
+						site_id: '123',
+						status: 'active',
+						start_date: '2026-01-01',
+						end_date: null,
+						renew_interval: '1 year',
+						renewal_price: '50',
+						currency: 'USD',
+						product_id: '21',
+						title: 'Yearly',
+						is_comp: false,
+					},
+					{
+						ID: '3',
+						site_id: '123',
+						status: 'active',
+						start_date: '2026-01-01',
+						end_date: null,
+						renew_interval: 'one-time',
+						renewal_price: '0',
+						currency: 'USD',
+						product_id: '22',
+						title: 'Gold',
+						is_comp: true,
+					},
+				],
+			} )
+		);
+
+		expect( screen.getByText( '$5 /per month' ) ).toBeVisible();
+		expect( screen.getByText( '$50 /per year' ) ).toBeVisible();
+		expect( screen.getByText( 'Complimentary: Gold' ) ).toBeVisible();
+		expect( screen.getAllByText( 'Auto-renews' ) ).toHaveLength( 2 );
+		expect( screen.getByText( "Doesn't expire" ) ).toBeVisible();
+		expect( screen.queryByText( 'One-time' ) ).not.toBeInTheDocument();
 	} );
 } );

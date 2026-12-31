@@ -9,6 +9,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { SiteIcon } from 'calypso/blocks/site-icon';
 import FormattedHeader from 'calypso/components/formatted-header';
 import SubscriptionPeriodLabel from 'calypso/components/subscription-period-label';
+import { dashboardLink } from 'calypso/dashboard/utils/link';
 import { Notice, NoticeState, NoticeType } from 'calypso/landing/subscriptions/components/notice';
 import { useRecordViewFeedButtonClicked } from 'calypso/landing/subscriptions/tracks';
 import { getQueryArgs } from 'calypso/lib/query-args';
@@ -19,6 +20,7 @@ import {
 	SiteSubscriptionDetailsProps,
 	formatRenewalPrice,
 	getPaymentInterval,
+	isOneTimePayment,
 } from './helpers';
 import SiteSubscriptionSettings from './settings';
 import SiteSubscriptionSubheader from './site-subscription-subheader';
@@ -83,6 +85,7 @@ const SiteSubscriptionDetails = ( {
 				const when = getPaymentInterval( renew_interval );
 				newPaymentPlans.push( {
 					is_comp: !! is_comp,
+					isOneTime: isOneTimePayment( renew_interval ),
 					id: ID,
 					title: title || '',
 					renewalPrice: `${ renewalPrice }${ when }`,
@@ -116,7 +119,7 @@ const SiteSubscriptionDetails = ( {
 	};
 
 	const onConfirmCancelSubscription = () => {
-		window.open( '/me/purchases', '_blank' );
+		window.open( dashboardLink( '/me/billing/monetize-subscriptions' ), '_blank' );
 		setShowUnsubscribeModal( false );
 	};
 
@@ -307,7 +310,7 @@ const SiteSubscriptionDetails = ( {
 							</dl>
 						) }
 						{ paymentPlans &&
-							paymentPlans.map( ( { is_comp, id, title, renewalPrice, rawEndDate } ) => (
+							paymentPlans.map( ( { is_comp, isOneTime, id, title, renewalPrice, rawEndDate } ) => (
 								<dl className="site-subscription-info__list" key={ id }>
 									<dt>{ translate( 'Plan' ) }</dt>
 									<dd>
@@ -320,7 +323,11 @@ const SiteSubscriptionDetails = ( {
 									</dd>
 									<dt>{ translate( 'Period' ) }</dt>
 									<dd>
-										<SubscriptionPeriodLabel endDate={ rawEndDate } isComp={ is_comp } />
+										<SubscriptionPeriodLabel
+											endDate={ rawEndDate }
+											isComp={ is_comp }
+											isOneTime={ isOneTime }
+										/>
 									</dd>
 								</dl>
 							) ) }
@@ -331,7 +338,7 @@ const SiteSubscriptionDetails = ( {
 							<Button
 								className="site-subscription-page__manage-button"
 								variant="primary"
-								href="/me/purchases"
+								href={ dashboardLink( '/me/billing/monetize-subscriptions' ) }
 							>
 								{ translate( 'Manage purchases' ) }
 							</Button>

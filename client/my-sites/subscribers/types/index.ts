@@ -22,10 +22,10 @@ export type SubscriptionPlan = {
 	currency: string;
 	renewal_period: string;
 	renewal_price: number;
-	renew_interval: string;
-	inactive_renew_interval: string;
+	renew_interval: string | null;
+	inactive_renew_interval: string | null;
 	start_date: string;
-	end_date: string;
+	end_date: string | null;
 };
 
 export type Subscriber = {
