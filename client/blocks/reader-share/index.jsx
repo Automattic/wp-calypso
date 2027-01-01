@@ -6,7 +6,6 @@ import { connect } from 'react-redux';
 import ReaderCommentRepostIcon from 'calypso/reader/components/icons/comment-repost';
 import ReaderRepostIcon from 'calypso/reader/components/icons/repost';
 import ReaderShareIcon from 'calypso/reader/components/icons/share-icon';
-import { usePrefetchShareInviteSettings } from 'calypso/reader/data/share-codes';
 import * as stats from 'calypso/reader/stats';
 import { recordReaderTracksEvent } from 'calypso/state/reader/analytics/actions';
 import getPrimarySiteId from 'calypso/state/selectors/get-primary-site-id';
@@ -136,8 +135,6 @@ class ReaderShare extends Component {
 						event.preventDefault();
 						this.toggle();
 					} }
-					onPointerEnter={ this.props.onShareIntent }
-					onFocus={ this.props.onShareIntent }
 					ref={ this.shareButton }
 					aria-label={ buttonLabel }
 					data-tooltip={ showReblogLabel ? undefined : buttonLabel }
@@ -182,13 +179,6 @@ class ReaderShare extends Component {
 	}
 }
 
-const ReaderShareWithPrefetch = ( props ) => {
-	const prefetch = usePrefetchShareInviteSettings();
-	return (
-		<ReaderShare { ...props } onShareIntent={ props.isReblogSelection ? undefined : prefetch } />
-	);
-};
-
 const mapStateToProps = ( state ) => {
 	return {
 		hasSites: !! getPrimarySiteId( state ),
@@ -197,7 +187,4 @@ const mapStateToProps = ( state ) => {
 
 const mapDispatchToProps = { recordReaderTracksEvent };
 
-export default connect(
-	mapStateToProps,
-	mapDispatchToProps
-)( localize( ReaderShareWithPrefetch ) );
+export default connect( mapStateToProps, mapDispatchToProps )( localize( ReaderShare ) );

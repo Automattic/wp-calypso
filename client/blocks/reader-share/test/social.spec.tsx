@@ -2,19 +2,15 @@
  * @vitest-environment jsdom
  */
 
-import { readShareCodeQuery, userSettingsQuery } from '@automattic/api-queries';
+import { readShareCodeQuery } from '@automattic/api-queries';
 import { QueryClient } from '@tanstack/react-query';
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import nock from 'nock';
 import { useRef, useState } from 'react';
 import { vi } from 'vitest';
-import GlobalNotices from 'calypso/components/global-notices';
-import notices from 'calypso/state/notices/reducer';
 import { renderWithProvider } from 'calypso/test-helpers/testing-library';
-import ReaderShare from '../index';
 import ReaderSocialShareSelection from '../social';
-import type { UserSettings } from '@automattic/api-core';
 
 const { mockIsEnabled, mockTracksEvent } = vi.hoisted( () => ( {
 	mockIsEnabled: vi.fn(),
@@ -41,7 +37,6 @@ vi.mock( 'calypso/state/reader/analytics/actions', () => ( {
 } ) );
 
 const API = 'https://public-api.wordpress.com';
-const reducers = { notices };
 
 const post = {
 	URL: 'https://example.wordpress.com/2026/12/a-post/',
@@ -72,7 +67,6 @@ function Menu( { sharedPost = post } ) {
 					closeMenu={ () => setTimeout( () => setIsOpen( false ), 0 ) }
 				/>
 			) }
-			<GlobalNotices />
 		</>
 	);
 }
@@ -83,21 +77,19 @@ function renderMenu( {
 }: { sharedPost?: typeof post; queryClient?: QueryClient } = {} ) {
 	renderWithProvider( <Menu sharedPost={ sharedPost } />, {
 		initialState: signedInState,
-		reducers,
 		queryClient,
 	} );
-}
-
-function mockSettings( settings: Record< string, unknown > = {} ) {
-	return nock( API )
-		.get( '/rest/v1.1/me/settings' )
-		.query( true )
-		.reply( 200, { share_invite_enabled: true, ...settings } );
 }
 
 function sharedUrl( open: ReturnType< typeof vi.spyOn > ) {
 	const intent = new URL( open.mock.calls[ 0 ][ 0 ] as string );
 	return intent.searchParams.get( 'url' ) ?? intent.searchParams.get( 'u' );
+}
+
+// The menu shows nothing when the code arrives, so give the answer a moment to reach it.
+async function settled( request: nock.Scope ) {
+	await waitFor( () => expect( request.isDone() ).toBe( true ) );
+	await new Promise( ( resolve ) => setTimeout( resolve, 50 ) );
 }
 
 describe( 'ReaderSocialShareSelection with share codes', () => {
@@ -116,65 +108,34 @@ describe( 'ReaderSocialShareSelection with share codes', () => {
 	} );
 
 	test( 'shares the link with the share code added', async () => {
-		mockSettings();
-		nock( API )
+		const mint = nock( API )
 			.post( '/rest/v1.1/me/share-codes/new', { blog_id: 11, post_id: 22 } )
 			.reply( 200, { code: 'Zx9_abcDEF0123456789ab' } );
+		const user = userEvent.setup();
 		renderMenu();
 
-		await screen.findByRole( 'menuitem', { name: /Stop showing me as the sharer/ } );
-		await waitFor( () => expect( nock.isDone() ).toBe( true ) );
-		await userEvent.click( screen.getByRole( 'menuitem', { name: /X/ } ) );
+		await settled( mint );
+		await user.click( screen.getByRole( 'menuitem', { name: /X/ } ) );
 
 		expect( sharedUrl( open ) ).toBe(
 			'https://example.wordpress.com/2026/12/a-post/?sb=Zx9_abcDEF0123456789ab'
 		);
 	} );
 
-	test( 'holds space for the switch while the setting loads', async () => {
-		nock( API )
-			.get( '/rest/v1.1/me/settings' )
-			.query( true )
-			.delay( 100 )
-			.reply( 200, { share_invite_enabled: false } );
-		renderMenu();
-
-		expect( screen.getByText( 'Stop showing me as the sharer' ) ).toBeInTheDocument();
-		expect( screen.getAllByRole( 'menuitem' ) ).toHaveLength( 3 );
-
-		await screen.findByRole( 'menuitem', { name: /^Show me as the sharer/ } );
-		expect( screen.queryByText( 'Stop showing me as the sharer' ) ).not.toBeInTheDocument();
-	} );
-
-	test( 'loads the setting before the menu opens', async () => {
-		const settings = mockSettings();
-		renderWithProvider( <ReaderShare post={ post } />, {
-			initialState: signedInState,
-			reducers,
-		} );
-
-		await userEvent.hover( screen.getByRole( 'button', { name: 'Share' } ) );
-
-		await waitFor( () => expect( settings.isDone() ).toBe( true ) );
-		expect( screen.queryByRole( 'menuitem' ) ).not.toBeInTheDocument();
-	} );
-
 	test( 'shares the plain link when the server refuses a code', async () => {
-		mockSettings();
-		nock( API )
+		const mint = nock( API )
 			.post( '/rest/v1.1/me/share-codes/new' )
 			.reply( 403, { error: 'share_invite_disabled', message: 'Off' } );
+		const user = userEvent.setup();
 		renderMenu();
 
-		await screen.findByRole( 'menuitem', { name: /Stop showing me as the sharer/ } );
-		await waitFor( () => expect( nock.isDone() ).toBe( true ) );
-		await userEvent.click( screen.getByRole( 'menuitem', { name: /Facebook/ } ) );
+		await settled( mint );
+		await user.click( screen.getByRole( 'menuitem', { name: /Facebook/ } ) );
 
 		expect( sharedUrl( open ) ).toBe( post.URL );
 	} );
 
 	test( 'never shares a code from an earlier opening, which may have been revoked', async () => {
-		mockSettings();
 		const queryClient = new QueryClient();
 		queryClient.setQueryData( readShareCodeQuery( 11, 22 ).queryKey, {
 			code: 'Old_code0123456789abcd',
@@ -182,137 +143,28 @@ describe( 'ReaderSocialShareSelection with share codes', () => {
 		const mint = nock( API )
 			.post( '/rest/v1.1/me/share-codes/new' )
 			.reply( 403, { error: 'share_invite_disabled', message: 'Off' } );
+		const user = userEvent.setup();
 		renderMenu( { queryClient } );
 
-		await screen.findByRole( 'menuitem', { name: /Stop showing me as the sharer/ } );
-		await waitFor( () => expect( mint.isDone() ).toBe( true ) );
-		await userEvent.click( screen.getByRole( 'menuitem', { name: /X/ } ) );
+		await settled( mint );
+		await user.click( screen.getByRole( 'menuitem', { name: /X/ } ) );
 
 		expect( sharedUrl( open ) ).toBe( post.URL );
 	} );
 
 	test( 'asks for no code for an external post', async () => {
-		mockSettings();
 		const mint = nock( API ).post( '/rest/v1.1/me/share-codes/new' ).reply( 200, { code: 'x' } );
+		const user = userEvent.setup();
 		renderMenu( { sharedPost: { ...post, is_external: true } } );
 
-		await screen.findByRole( 'menuitem', { name: /Stop showing me as the sharer/ } );
-		await userEvent.click( screen.getByRole( 'menuitem', { name: /X/ } ) );
+		await user.click( screen.getByRole( 'menuitem', { name: /X/ } ) );
 
 		expect( sharedUrl( open ) ).toBe( post.URL );
 		expect( mint.isDone() ).toBe( false );
 	} );
 
-	test( 'turns showing your name off from the menu', async () => {
-		mockSettings();
-		nock( API ).post( '/rest/v1.1/me/share-codes/new' ).reply( 200, { code: 'abc' } );
-		const off = nock( API )
-			.post( '/rest/v1.1/me/settings', { share_invite_enabled: false } )
-			.reply( 200, { share_invite_enabled: false } );
-		renderMenu();
-
-		const toggle = await screen.findByRole( 'menuitem', {
-			name: /Stop showing me as the sharer/,
-		} );
-		expect( toggle ).toHaveAccessibleDescription(
-			'Your links show your public name and June’s Notebook.'
-		);
-		await userEvent.click( toggle );
-
-		await waitFor( () => expect( off.isDone() ).toBe( true ) );
-		expect(
-			await screen.findByText( 'New links won’t include your name.', { exact: false } )
-		).toBeVisible();
-	} );
-
-	test( 'says so when turning it off fails', async () => {
-		mockSettings();
-		nock( API ).post( '/rest/v1.1/me/share-codes/new' ).reply( 200, { code: 'abc' } );
-		nock( API )
-			.post( '/rest/v1.1/me/settings' )
-			.reply( 500, { error: 'internal', message: 'Nope' } );
-		renderMenu();
-
-		await userEvent.click(
-			await screen.findByRole( 'menuitem', { name: /Stop showing me as the sharer/ } )
-		);
-
-		expect(
-			await screen.findByText( 'Couldn’t change your sharing setting. Please try again.' )
-		).toBeVisible();
-	} );
-
-	test( 'shares plain links as soon as the user turns it off, while the setting saves', async () => {
-		mockSettings();
-		nock( API )
-			.post( '/rest/v1.1/me/share-codes/new' )
-			.times( 2 )
-			.reply( 200, { code: 'Zx9_abcDEF0123456789ab' } );
-		const user = userEvent.setup();
-		renderMenu();
-		const toggle = await screen.findByRole( 'menuitem', {
-			name: /Stop showing me as the sharer/,
-		} );
-
-		// The save fails late, and reopening the menu reads the old setting in the meantime.
-		nock( API )
-			.post( '/rest/v1.1/me/settings', { share_invite_enabled: false } )
-			.delay( 400 )
-			.reply( 500, { error: 'internal', message: 'Nope' } );
-		const staleRead = mockSettings();
-		await user.click( toggle );
-		await user.click( screen.getByRole( 'button', { name: 'Share' } ) );
-		await waitFor( () => expect( staleRead.isDone() ).toBe( true ) );
-		await new Promise( ( resolve ) => setTimeout( resolve, 100 ) );
-
-		expect( screen.getByRole( 'menuitem', { name: /^Show me as the sharer/ } ) ).toBeVisible();
-		await user.click( screen.getByRole( 'menuitem', { name: /X/ } ) );
-		expect( sharedUrl( open ) ).toBe( post.URL );
-
-		// Once the save fails, the switch goes back to what the server has.
-		await screen.findByText( 'Couldn’t change your sharing setting. Please try again.' );
-		mockSettings();
-		await user.click( screen.getByRole( 'button', { name: 'Share' } ) );
-		expect(
-			await screen.findByRole( 'menuitem', { name: /Stop showing me as the sharer/ } )
-		).toBeVisible();
-	} );
-
-	test( 'ignores a read of the old setting that ends after the save', async () => {
-		mockSettings();
-		nock( API )
-			.post( '/rest/v1.1/me/share-codes/new' )
-			.times( 2 )
-			.reply( 200, { code: 'Zx9_abcDEF0123456789ab' } );
-		const user = userEvent.setup();
-		renderMenu();
-		const toggle = await screen.findByRole( 'menuitem', {
-			name: /Stop showing me as the sharer/,
-		} );
-
-		nock( API )
-			.post( '/rest/v1.1/me/settings', { share_invite_enabled: false } )
-			.delay( 100 )
-			.reply( 200, { share_invite_enabled: false } );
-		nock( API )
-			.get( '/rest/v1.1/me/settings' )
-			.query( true )
-			.delay( 250 )
-			.reply( 200, { share_invite_enabled: true } );
-		await user.click( toggle );
-		await user.click( screen.getByRole( 'button', { name: 'Share' } ) );
-		await screen.findByText( 'New links won’t include your name.', { exact: false } );
-		await new Promise( ( resolve ) => setTimeout( resolve, 400 ) );
-
-		expect( screen.getByRole( 'menuitem', { name: /^Show me as the sharer/ } ) ).toBeVisible();
-		await user.click( screen.getByRole( 'menuitem', { name: /X/ } ) );
-		expect( sharedUrl( open ) ).toBe( post.URL );
-	} );
-
 	test( 'asks for a new code when reopened before the last request ends', async () => {
-		mockSettings();
-		mockSettings();
-		nock( API )
+		const first = nock( API )
 			.post( '/rest/v1.1/me/share-codes/new' )
 			.delay( 200 )
 			.reply( 200, { code: 'First_opening_code0000' } );
@@ -321,7 +173,7 @@ describe( 'ReaderSocialShareSelection with share codes', () => {
 			.reply( 200, { code: 'Second_opening_code000' } );
 		const user = userEvent.setup();
 		renderMenu();
-		await screen.findByRole( 'menuitem', { name: /Stop showing me as the sharer/ } );
+		await waitFor( () => expect( first.isDone() ).toBe( true ) );
 
 		await user.click( screen.getByRole( 'button', { name: 'Share' } ) );
 		await user.click( screen.getByRole( 'button', { name: 'Share' } ) );
@@ -332,88 +184,36 @@ describe( 'ReaderSocialShareSelection with share codes', () => {
 		expect( sharedUrl( open ) ).toBe( `${ post.URL }?sb=Second_opening_code000` );
 	} );
 
-	test( 'turns showing your name back on from the menu', async () => {
-		mockSettings( { share_invite_enabled: false } );
-		const on = nock( API )
-			.post( '/rest/v1.1/me/settings', { share_invite_enabled: true } )
-			.reply( 200, { share_invite_enabled: true } );
-		renderMenu();
+	test.each( [
+		{ status: 200, reply: { code: 'Zx9_abcDEF0123456789ab' }, withShareCode: true },
+		{ status: 403, reply: { error: 'share_invite_disabled' }, withShareCode: false },
+	] )(
+		'records with_share_code: $withShareCode for a copied link',
+		async ( { status, reply, withShareCode } ) => {
+			const mint = nock( API ).post( '/rest/v1.1/me/share-codes/new' ).reply( status, reply );
+			const user = userEvent.setup();
+			renderMenu();
 
-		await userEvent.click(
-			await screen.findByRole( 'menuitem', { name: /^Show me as the sharer/ } )
-		);
+			await settled( mint );
+			await user.click( screen.getByRole( 'menuitem', { name: 'Copy link' } ) );
 
-		expect( await screen.findByText( 'Links you share will show your name again.' ) ).toBeVisible();
-		expect( on.isDone() ).toBe( true );
-	} );
-
-	test( 'records whether a copied link carries a share code', async () => {
-		mockSettings( { share_invite_enabled: false } );
-		const user = userEvent.setup();
-		renderMenu();
-
-		await screen.findByRole( 'menuitem', { name: /^Show me as the sharer/ } );
-		await user.click( screen.getByRole( 'menuitem', { name: 'Copy link' } ) );
-
-		expect( mockTracksEvent ).toHaveBeenCalledExactlyOnceWith(
-			'calypso_reader_share_action_picked',
-			{ action: 'copy_link', with_share_code: false },
-			{ post }
-		);
-	} );
-
-	test( 'shares the plain link without asking when the user turned it off', async () => {
-		mockSettings( { share_invite_enabled: false } );
-		const mint = nock( API ).post( '/rest/v1.1/me/share-codes/new' ).reply( 200, { code: 'x' } );
-		renderMenu();
-
-		await screen.findByRole( 'menuitem', { name: /^Show me as the sharer/ } );
-		await userEvent.click( screen.getByRole( 'menuitem', { name: /X/ } ) );
-
-		expect( sharedUrl( open ) ).toBe( post.URL );
-		expect( mint.isDone() ).toBe( false );
-	} );
-
-	test( 'records nothing when the feature is off, even with settings already loaded', async () => {
-		mockIsEnabled.mockReturnValue( false );
-		const queryClient = new QueryClient();
-		queryClient.setQueryData( userSettingsQuery().queryKey, {
-			share_invite_enabled: true,
-		} as UserSettings );
-		const write = nock( API ).post( '/rest/v1.1/me/settings' ).reply( 200, {} );
-		const mint = nock( API ).post( '/rest/v1.1/me/share-codes/new' ).reply( 200, { code: 'x' } );
-		renderMenu( { queryClient } );
-
-		await userEvent.click( screen.getByRole( 'menuitem', { name: /X/ } ) );
-
-		expect( sharedUrl( open ) ).toBe( post.URL );
-		expect( write.isDone() ).toBe( false );
-		expect( mint.isDone() ).toBe( false );
-	} );
-
-	test( 'shows no placeholder when the feature is off, even while another screen loads settings', () => {
-		mockIsEnabled.mockReturnValue( false );
-		const queryClient = new QueryClient();
-		queryClient.prefetchQuery( {
-			...userSettingsQuery(),
-			queryFn: () => new Promise< UserSettings >( () => {} ),
-		} );
-		renderMenu( { queryClient } );
-
-		expect( screen.queryByText( 'Stop showing me as the sharer' ) ).not.toBeInTheDocument();
-	} );
+			expect( mockTracksEvent ).toHaveBeenCalledExactlyOnceWith(
+				'calypso_reader_share_action_picked',
+				{ action: 'copy_link', with_share_code: withShareCode },
+				{ post }
+			);
+		}
+	);
 
 	test( 'changes nothing when the feature is off', async () => {
 		mockIsEnabled.mockReturnValue( false );
-		const settings = mockSettings();
+		const mint = nock( API ).post( '/rest/v1.1/me/share-codes/new' ).reply( 200, { code: 'x' } );
+		const user = userEvent.setup();
 		renderMenu();
 
-		await userEvent.click( screen.getByRole( 'menuitem', { name: /X/ } ) );
+		await user.click( screen.getByRole( 'menuitem', { name: /X/ } ) );
 
 		expect( sharedUrl( open ) ).toBe( post.URL );
-		expect(
-			screen.queryByRole( 'menuitem', { name: /showing me as the sharer/ } )
-		).not.toBeInTheDocument();
-		expect( settings.isDone() ).toBe( false );
+		expect( mint.isDone() ).toBe( false );
 	} );
 } );

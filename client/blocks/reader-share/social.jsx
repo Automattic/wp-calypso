@@ -11,7 +11,6 @@ import * as stats from 'calypso/reader/stats';
 import { useDispatch } from 'calypso/state';
 import { infoNotice } from 'calypso/state/notices/actions';
 import { recordReaderTracksEvent } from 'calypso/state/reader/analytics/actions';
-import { ShareInviteControls } from './share-invite-controls';
 
 const getWindowCenterPosition = ( targetWidth, targetHeight ) => {
 	return {
@@ -150,7 +149,6 @@ const ReaderSocialShareSelection = ( props ) => {
 			>
 				{ translate( 'Copy link' ) }
 			</PopoverMenuItemClipboard>
-			<ShareInviteControls />
 		</ReaderPopoverMenu>
 	);
 };

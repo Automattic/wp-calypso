@@ -2,7 +2,6 @@
 @import "calypso/assets/stylesheets/shared/mixins/breakpoints";
 @import "calypso/assets/stylesheets/shared/mixins/hide-content-accessibly";
 @import "calypso/assets/stylesheets/shared/mixins/long-content-fade";
-@import "calypso/assets/stylesheets/shared/mixins/placeholder";
 @import "calypso/assets/stylesheets/shared/mixins/tooltip";
 
 .reader-share__button.button {
@@ -211,28 +210,5 @@
 .reader-share__site-selector .site__domain {
 	&::after {
 		@include long-content-fade();
-	}
-}
-
-.reader-share__invite-description {
-	max-width: 280px;
-	margin: 0;
-	padding: 4px 16px 8px;
-	color: var(--color-text-subtle);
-	font-size: $font-body-extra-small;
-	line-height: 1.5;
-	text-align: start;
-}
-
-.popover__menu-item.reader-share__invite-toggle {
-	line-height: 24px;
-}
-
-.reader-share__invite-placeholder {
-	pointer-events: none;
-	user-select: none;
-
-	span {
-		@include placeholder( --color-neutral-5, false );
 	}
 }
