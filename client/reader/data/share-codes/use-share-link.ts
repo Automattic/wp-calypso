@@ -1,6 +1,7 @@
 import { readShareCodeQuery, userSettingsQuery } from '@automattic/api-queries';
 import config from '@automattic/calypso-config';
-import { useMutationState, useQuery } from '@tanstack/react-query';
+import { useMutationState, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useCallback } from 'react';
 import { useSelector } from 'calypso/state';
 import { isUserLoggedIn } from 'calypso/state/current-user/selectors';
 import getPrimarySiteId from 'calypso/state/selectors/get-primary-site-id';
@@ -40,16 +41,35 @@ function addShareCode( url: string, code: string ): string {
 	}
 }
 
+function useIsShareInviteActive(): boolean {
+	const isLoggedIn = useSelector( isUserLoggedIn );
+	// People without a blog have nothing to invite readers to.
+	const hasBlog = useSelector( ( state ) => !! getPrimarySiteId( state ) );
+	return config.isEnabled( 'reader/share-invite' ) && isLoggedIn && hasBlog;
+}
+
+/**
+ * Returns a function that loads the share invitation setting before the share menu opens, if it
+ * isn't cached yet.
+ */
+export function usePrefetchShareInviteSettings(): () => void {
+	const queryClient = useQueryClient();
+	const isActive = useIsShareInviteActive();
+	return useCallback( () => {
+		if ( isActive ) {
+			// The menu refreshes a cached setting when it opens, so any age will do here.
+			queryClient.prefetchQuery( { ...userSettingsQuery(), staleTime: Infinity } );
+		}
+	}, [ isActive, queryClient ] );
+}
+
 /**
  * The share invitation setting of the signed-in user. Unset means the default: sharing shows the
  * user's name.
  */
 export function useShareInviteSettings( options: { enabled?: boolean } = {} ) {
-	const isLoggedIn = useSelector( isUserLoggedIn );
-	// People without a blog have nothing to invite readers to.
-	const hasBlog = useSelector( ( state ) => !! getPrimarySiteId( state ) );
-	const isActive = config.isEnabled( 'reader/share-invite' ) && isLoggedIn && hasBlog;
-	const { data, isSuccess } = useQuery( {
+	const isActive = useIsShareInviteActive();
+	const { data, isSuccess, isLoading } = useQuery( {
 		...userSettingsQuery(),
 		enabled: isActive && ( options.enabled ?? true ),
 	} );
@@ -65,6 +85,7 @@ export function useShareInviteSettings( options: { enabled?: boolean } = {} ) {
 	return {
 		// Settings cached by another screen count only while the feature is active.
 		isLoaded: isActive && isSuccess,
+		isLoading,
 		isSharingEnabled: ( pendingChange ?? data?.share_invite_enabled ) !== false,
 		isSaving: pendingChange !== undefined,
 	};

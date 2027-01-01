@@ -12,6 +12,7 @@ import { vi } from 'vitest';
 import GlobalNotices from 'calypso/components/global-notices';
 import notices from 'calypso/state/notices/reducer';
 import { renderWithProvider } from 'calypso/test-helpers/testing-library';
+import ReaderShare from '../index';
 import ReaderSocialShareSelection from '../social';
 import type { UserSettings } from '@automattic/api-core';
 
@@ -128,6 +129,34 @@ describe( 'ReaderSocialShareSelection with share codes', () => {
 		expect( sharedUrl( open ) ).toBe(
 			'https://example.wordpress.com/2026/12/a-post/?sb=Zx9_abcDEF0123456789ab'
 		);
+	} );
+
+	test( 'holds space for the switch while the setting loads', async () => {
+		nock( API )
+			.get( '/rest/v1.1/me/settings' )
+			.query( true )
+			.delay( 100 )
+			.reply( 200, { share_invite_enabled: false } );
+		renderMenu();
+
+		expect( screen.getByText( 'Stop showing me as the sharer' ) ).toBeInTheDocument();
+		expect( screen.getAllByRole( 'menuitem' ) ).toHaveLength( 3 );
+
+		await screen.findByRole( 'menuitem', { name: /^Show me as the sharer/ } );
+		expect( screen.queryByText( 'Stop showing me as the sharer' ) ).not.toBeInTheDocument();
+	} );
+
+	test( 'loads the setting before the menu opens', async () => {
+		const settings = mockSettings();
+		renderWithProvider( <ReaderShare post={ post } />, {
+			initialState: signedInState,
+			reducers,
+		} );
+
+		await userEvent.hover( screen.getByRole( 'button', { name: 'Share' } ) );
+
+		await waitFor( () => expect( settings.isDone() ).toBe( true ) );
+		expect( screen.queryByRole( 'menuitem' ) ).not.toBeInTheDocument();
 	} );
 
 	test( 'shares the plain link when the server refuses a code', async () => {

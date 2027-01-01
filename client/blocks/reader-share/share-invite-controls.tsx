@@ -22,7 +22,7 @@ export function ShareInviteControls( { onClick }: { onClick?: () => void } ) {
 	const descriptionId = useId();
 	const primarySiteId = useSelector( getPrimarySiteId );
 	const blogName = useSelector( ( state ) => getSiteTitle( state, primarySiteId ) );
-	const { isLoaded: isVisible, isSharingEnabled } = useShareInviteSettings();
+	const { isLoaded, isLoading, isSharingEnabled } = useShareInviteSettings();
 	const { mutate: saveSharing } = useMutation( {
 		...updateReadShareInviteMutation( queryClient ),
 		...shareInviteWriteOptions,
@@ -49,7 +49,7 @@ export function ShareInviteControls( { onClick }: { onClick?: () => void } ) {
 		},
 	} );
 
-	if ( ! isVisible ) {
+	if ( ! isLoaded && ! isLoading ) {
 		return null;
 	}
 
@@ -71,6 +71,26 @@ export function ShareInviteControls( { onClick }: { onClick?: () => void } ) {
 			} )
 		: translate( 'Your links don’t show your name.' );
 
+	const label = isSharingEnabled
+		? translate( 'Stop showing me as the sharer' )
+		: translate( 'Show me as the sharer' );
+
+	if ( isLoading ) {
+		// Hidden copies of the default text take up the same space, so the menu doesn't grow and
+		// jump to the other side of the share button when the setting loads.
+		return (
+			<div className="reader-share__invite-placeholder" aria-hidden="true">
+				<PopoverMenuSeparator />
+				<div className="popover__menu-item reader-share__invite-toggle">
+					<span>{ label }</span>
+				</div>
+				<p className="reader-share__invite-description">
+					<span>{ description }</span>
+				</p>
+			</div>
+		);
+	}
+
 	return (
 		<>
 			<PopoverMenuSeparator />
@@ -80,9 +100,7 @@ export function ShareInviteControls( { onClick }: { onClick?: () => void } ) {
 				focusOnHover={ false }
 				onClick={ toggle }
 			>
-				{ isSharingEnabled
-					? translate( 'Stop showing me as the sharer' )
-					: translate( 'Show me as the sharer' ) }
+				{ label }
 			</PopoverMenuItem>
 			<p id={ descriptionId } className="reader-share__invite-description">
 				{ description }

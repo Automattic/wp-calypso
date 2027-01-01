@@ -6,6 +6,7 @@ import { connect } from 'react-redux';
 import ReaderCommentRepostIcon from 'calypso/reader/components/icons/comment-repost';
 import ReaderRepostIcon from 'calypso/reader/components/icons/repost';
 import ReaderShareIcon from 'calypso/reader/components/icons/share-icon';
+import { usePrefetchShareInviteSettings } from 'calypso/reader/data/share-codes';
 import * as stats from 'calypso/reader/stats';
 import { recordReaderTracksEvent } from 'calypso/state/reader/analytics/actions';
 import getPrimarySiteId from 'calypso/state/selectors/get-primary-site-id';
@@ -92,6 +93,12 @@ class ReaderShare extends Component {
 		this.deferMenuChange( ! this.state.showingMenu );
 	};
 
+	prefetchShareSettings = () => {
+		if ( ! this.props.isReblogSelection ) {
+			this.props.prefetchShareInviteSettings();
+		}
+	};
+
 	closeMenu = () => {
 		// have to defer this to let the mouseup / click escape.
 		// If we don't defer and remove the DOM node on this turn of the event loop,
@@ -135,6 +142,8 @@ class ReaderShare extends Component {
 						event.preventDefault();
 						this.toggle();
 					} }
+					onPointerEnter={ this.prefetchShareSettings }
+					onFocus={ this.prefetchShareSettings }
 					ref={ this.shareButton }
 					aria-label={ buttonLabel }
 					data-tooltip={ showReblogLabel ? undefined : buttonLabel }
@@ -179,6 +188,10 @@ class ReaderShare extends Component {
 	}
 }
 
+const ReaderShareWithPrefetch = ( props ) => (
+	<ReaderShare { ...props } prefetchShareInviteSettings={ usePrefetchShareInviteSettings() } />
+);
+
 const mapStateToProps = ( state ) => {
 	return {
 		hasSites: !! getPrimarySiteId( state ),
@@ -187,4 +200,7 @@ const mapStateToProps = ( state ) => {
 
 const mapDispatchToProps = { recordReaderTracksEvent };
 
-export default connect( mapStateToProps, mapDispatchToProps )( localize( ReaderShare ) );
+export default connect(
+	mapStateToProps,
+	mapDispatchToProps
+)( localize( ReaderShareWithPrefetch ) );
