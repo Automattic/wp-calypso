@@ -27,16 +27,30 @@ describe( 'ThemeOpenInMenu', () => {
 	);
 
 	test( 'copies the same prompt as the assistant links and keeps the menu open', async () => {
+		const recordTracksEvent = vi.fn();
 		const writeText = vi.fn().mockResolvedValue( undefined );
 		Object.defineProperty( navigator, 'clipboard', { configurable: true, value: { writeText } } );
 		try {
 			renderMenu(
-				<ThemeOpenInMenu name="Lather" canonicalUrl="https://wordpress.com/theme/lather" />
+				<ThemeOpenInMenu
+					name="Lather"
+					canonicalUrl="https://wordpress.com/theme/lather"
+					themeId="lather"
+					themeType="premium"
+					themeTier={ { slug: 'personal' } }
+					recordTracksEvent={ recordTracksEvent }
+				/>
 			);
 			fireEvent.click( screen.getByRole( 'button', { name: 'Start with AI' } ) );
 			const link = await screen.findByRole( 'menuitem', { name: /ChatGPT/ } );
 			fireEvent.click( screen.getByRole( 'menuitem', { name: 'Copy prompt' } ) );
 			expect( await screen.findByRole( 'menuitem', { name: 'Copied' } ) ).toBeTruthy();
+			expect( recordTracksEvent ).toHaveBeenCalledTimes( 1 );
+			expect( recordTracksEvent ).toHaveBeenCalledWith( 'calypso_theme_sheet_copy_prompt_click', {
+				theme: 'lather',
+				theme_type: 'premium',
+				theme_tier: 'personal',
+			} );
 			expect( writeText ).toHaveBeenCalledWith( new URL( link.href ).searchParams.get( 'q' ) );
 		} finally {
 			delete navigator.clipboard;
@@ -45,7 +59,7 @@ describe( 'ThemeOpenInMenu', () => {
 	test.each( [
 		[ 'ChatGPT', 'https://chatgpt.com/' ],
 		[ 'Claude', 'https://claude.ai/new' ],
-		[ 'WordPress Studio', 'https://app.wordpress.studio/new' ],
+		[ 'WordPress Studio', 'https://app.wordpress.studio/' ],
 	] )(
 		'links to %s with a public theme prompt and tracks the choice',
 		async ( name, destination ) => {

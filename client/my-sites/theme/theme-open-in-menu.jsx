@@ -65,6 +65,11 @@ export default function ThemeOpenInMenu( {
 				'Prompt for an AI assistant. %(theme)s is the theme name and %(url)s is its public WordPress.com theme page URL.',
 		}
 	);
+	const themeProperties = {
+		theme: themeId,
+		theme_type: themeType,
+		theme_tier: themeTier?.slug,
+	};
 	const assistants = [
 		{
 			id: 'chatgpt',
@@ -90,7 +95,7 @@ export default function ThemeOpenInMenu( {
 			name: 'WordPress Studio',
 			logo: studioAppLogo,
 			prompt: studioPrompt,
-			href: addQueryArgs( studioOrigin + '/new', {
+			href: addQueryArgs( studioOrigin + '/', {
 				prompt: studioPrompt,
 			} ),
 		} );
@@ -143,9 +148,7 @@ export default function ThemeOpenInMenu( {
 							}
 							recordTracksEvent( 'calypso_theme_sheet_open_in_click', {
 								assistant: assistant.id,
-								theme: themeId,
-								theme_type: themeType,
-								theme_tier: themeTier?.slug,
+								...themeProperties,
 							} );
 						} }
 					>
@@ -155,6 +158,9 @@ export default function ThemeOpenInMenu( {
 				<Menu.Separator />
 				<Menu.Item
 					ref={ copyRef }
+					onClick={ () =>
+						recordTracksEvent( 'calypso_theme_sheet_copy_prompt_click', themeProperties )
+					}
 					closeOnClick={ false }
 					prefix={ <Icon icon={ feedback?.success ? check : copy } size={ 20 } /> }
 				>
