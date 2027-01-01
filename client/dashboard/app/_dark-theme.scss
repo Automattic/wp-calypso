@@ -144,13 +144,6 @@
 		box-shadow: 0 0 0 1px var( --wpds-color-stroke-surface-neutral );
 	}
 
-	// Dialogs: the modal frame is the same color as the cards behind it and only has a shadow.
-	.components-modal__frame {
-		box-shadow:
-			0 0 0 1px var( --wpds-color-stroke-surface-neutral ),
-			var( --wpds-shadow-outer-lg );
-	}
-
 	// Selected rows: `background-interactive-brand-weak-active` reads as a block, `stroke-surface-brand` is 2.55:1.
 	.dataviews-view-list div[role='row'].is-selected .dataviews-view-list__item-wrapper,
 	.dataviews-view-list div[role='article'].is-selected .dataviews-view-list__item-wrapper {
