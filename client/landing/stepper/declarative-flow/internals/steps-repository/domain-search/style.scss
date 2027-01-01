@@ -32,9 +32,14 @@
 	}
 }
 
-.domain-search--step-container-v2 {
+.domain-search.domain-search--step-container-v2 {
 	--domain-search-mini-cart-inline-padding: var( --step-container-v2-content-inline-padding );
 	--domain-search-content-max-width: var( --step-container-v2-content-row-max-width );
+
+	// Show the page background through the step. The package's fixed fill only matches
+	// the default theme; under the dashboard theme (my.wordpress.com) it drew a lighter
+	// block behind the search.
+	background-color: transparent;
 }
 
 .step-container--domain-search {
