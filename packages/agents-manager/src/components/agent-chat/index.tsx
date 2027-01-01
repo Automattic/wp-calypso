@@ -68,6 +68,8 @@ interface Props {
 	pinnedContent?: ReactNode;
 	/** Rendered in the empty view in place of the suggestion chips. */
 	emptyViewContent?: ReactNode;
+	/** The empty view's heading, in place of the host's or the default greeting. */
+	emptyViewHeading?: string;
 	/** Indicates if the chat is docked in the sidebar. */
 	isDocked: boolean;
 	/** Indicates if the chat is expanded (floating mode). */
@@ -176,6 +178,7 @@ export default function AgentChat( {
 	isLoadingConversation,
 	pinnedContent,
 	emptyViewContent,
+	emptyViewHeading,
 	isDocked,
 	isOpen,
 	onSubmit,
@@ -339,9 +342,11 @@ export default function AgentChat( {
 					<ChatMessageSkeleton count={ 3 } />
 				) : (
 					<GroupedEmptyView
-						heading={ getEmptyViewHeading() }
+						heading={ emptyViewHeading ?? getEmptyViewHeading() }
 						help={
-							emptyViewSuggestions.length > 0 || emptyViewContent ? getEmptyViewHelp() : undefined
+							! emptyViewHeading && ( emptyViewSuggestions.length > 0 || emptyViewContent )
+								? getEmptyViewHelp()
+								: undefined
 						}
 						content={ emptyViewContent }
 						suggestions={ emptyViewSuggestions }

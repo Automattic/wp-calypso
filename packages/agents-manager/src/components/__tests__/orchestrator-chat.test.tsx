@@ -196,6 +196,8 @@ const mockAgentChat = vi.fn(
 		messages?: unknown[];
 		pinnedContent?: unknown;
 		emptyViewContent?: unknown;
+		emptyViewHeading?: string;
+		alternativeFooter?: unknown;
 		onSuggestionClick: (
 			suggestion: Suggestion | string,
 			availableSuggestions?: Suggestion[]
@@ -5394,6 +5396,74 @@ describe( 'OrchestratorChat', () => {
 			expect( ( props.pinnedContent as { props: Record< string, unknown > } ).props ).toMatchObject(
 				{ variant: 'pinned', busy: true, focusHeaderOnMount: true }
 			);
+		} );
+	} );
+
+	describe( 'Agent introduction', () => {
+		type WithInlineData = typeof window & { agentsManagerData?: unknown };
+
+		beforeEach( () => {
+			( window as WithInlineData ).agentsManagerData = {
+				agentIntro: { heading: 'Meet the Agent', prompt: 'Introduce yourself.' },
+			};
+		} );
+
+		afterEach( () => {
+			delete ( window as WithInlineData ).agentsManagerData;
+			mockUseSiteSetupChecklist.mockReturnValue( noSiteSetupChecklist );
+		} );
+
+		it( 'offers the introduction in a new chat, ahead of the checklist, and sends its prompt', async () => {
+			mockUseSiteSetupChecklist.mockReturnValue( { ...noSiteSetupChecklist, variant: 'empty' } );
+			const onSubmit = vi.fn();
+			mockUseAgentChat.mockReturnValue( agentChatReturn( { onSubmit } ) );
+			render( chat() );
+
+			const props = mockAgentChat.mock.calls.at( -1 )![ 0 ];
+			expect( props.emptyViewHeading ).toBe( 'Meet the Agent' );
+			expect( props.emptyViewContent ).toBeTruthy();
+			const start = props.alternativeFooter as { props: { onStart: () => void } };
+			await act( async () => start.props.onStart() );
+
+			expect( onSubmit.mock.calls[ 0 ][ 0 ] ).toBe( 'Introduce yourself.' );
+		} );
+
+		it( 'leaves the empty view alone when the host asks for no introduction', () => {
+			delete ( window as WithInlineData ).agentsManagerData;
+			mockUseAgentChat.mockReturnValue( agentChatReturn() );
+			render( chat() );
+
+			const props = mockAgentChat.mock.calls.at( -1 )![ 0 ];
+			expect( props.emptyViewHeading ).toBeUndefined();
+			expect( props.emptyViewContent ).toBeNull();
+			expect( props.alternativeFooter ).toBeUndefined();
+		} );
+
+		it( 'offers the upgrade in place of the input after the introduction, when the host sends its link', () => {
+			( window as WithInlineData ).agentsManagerData = {
+				agentIntro: { upgradeUrl: 'https://wordpress.com/setup/plan-upgrade' },
+			};
+			mockUseAgentChat.mockReturnValue(
+				agentChatReturn( {
+					messages: [ { id: 'm1', role: 'agent', content: [ { type: 'text', text: 'Hello.' } ] } ],
+				} )
+			);
+			render( chat() );
+
+			const props = mockAgentChat.mock.calls.at( -1 )![ 0 ];
+			const footer = props.alternativeFooter as { props: { upgradeUrl?: string } };
+			expect( footer.props.upgradeUrl ).toBe( 'https://wordpress.com/setup/plan-upgrade' );
+		} );
+
+		it( 'keeps the input after the introduction when the host sends no upgrade link', () => {
+			mockUseAgentChat.mockReturnValue(
+				agentChatReturn( {
+					messages: [ { id: 'm1', role: 'agent', content: [ { type: 'text', text: 'Hello.' } ] } ],
+				} )
+			);
+			render( chat() );
+
+			expect( mockAgentChat.mock.calls.at( -1 )![ 0 ].alternativeFooter ).toBeUndefined();
 		} );
 	} );
 } );
