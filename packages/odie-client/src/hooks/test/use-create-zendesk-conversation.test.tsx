@@ -27,7 +27,7 @@ vi.mock( 'smooch', () => ( {
 } ) );
 
 vi.mock( 'react-router-dom', () => ( {
-	useLocation: () => ( { search: '', pathname: '/' } ),
+	useLocation: () => ( { search: '', pathname: '/', key: 'new-chat' } ),
 	useNavigate: () => vi.fn(),
 } ) );
 
@@ -615,11 +615,36 @@ describe( 'useCreateZendeskConversation — classification tags', () => {
 		expect( vi.getTimerCount() ).toBe( 0 );
 	} );
 
-	it( 'makes no classification request without an Odie chat', async () => {
+	it( 'passes the saved question to Zendesk when Odie failed before replying', async () => {
 		const context = ( useOdieAssistantContext as Mock )();
 		( useOdieAssistantContext as Mock ).mockReturnValue( {
 			...context,
-			chat: { ...context.chat, odieId: null },
+			chat: { ...context.chat, odieId: null, handoffChat: { odieId: 12, locationKey: 'new-chat' } },
+		} );
+
+		const { result } = renderHook( () => useCreateZendeskConversation() );
+		await result.current( { createdFrom: 'empty_response_error', isFromError: true } );
+
+		expect( mockSubmitUserFields ).toHaveBeenCalledWith(
+			expect.objectContaining( { messaging_ai_chat_id: 12 } )
+		);
+		expect( smoochCreateConversation.mock.calls[ 0 ][ 0 ].metadata ).toMatchObject( {
+			odieChatId: 12,
+			'zen:ticket_field:33538949515668': '12',
+		} );
+		expect( mockRequestClassificationTags ).not.toHaveBeenCalled();
+	} );
+
+	it( 'clears previous user fields and skips classification without an Odie chat', async () => {
+		const context = ( useOdieAssistantContext as Mock )();
+		( useOdieAssistantContext as Mock ).mockReturnValue( {
+			...context,
+			chat: {
+				...context.chat,
+				odieId: null,
+				handoffChat: { odieId: 12, locationKey: 'previous-chat' },
+			},
+			userFieldMessage: undefined,
 		} );
 
 		const { result } = renderHook( () => useCreateZendeskConversation() );
@@ -627,6 +652,9 @@ describe( 'useCreateZendeskConversation — classification tags', () => {
 			'conv-1'
 		);
 
+		expect( mockSubmitUserFields ).toHaveBeenCalledWith(
+			expect.objectContaining( { messaging_ai_chat_id: '', messaging_initial_message: '' } )
+		);
 		expect( mockRequestClassificationTags ).not.toHaveBeenCalled();
 		expect( lastTrackedProps( 'new_zendesk_conversation' ) ).toMatchObject( {
 			classification_status: 'skipped',
@@ -677,6 +705,12 @@ describe( 'useCreateZendeskConversation — classification tags', () => {
 			const { result } = renderHook( () => useCreateZendeskConversation() );
 			await expect( result.current( options ) ).resolves.toBe( 'conv-1' );
 
+			expect( mockSubmitUserFields ).toHaveBeenCalledWith(
+				expect.objectContaining( { messaging_ai_chat_id: '', messaging_initial_message: 'help' } )
+			);
+			const metadata = smoochCreateConversation.mock.calls[ 0 ][ 0 ].metadata;
+			expect( metadata ).not.toHaveProperty( 'odieChatId' );
+			expect( metadata ).not.toHaveProperty( 'zen:ticket_field:33538949515668' );
 			expect( mockRequestClassificationTags ).not.toHaveBeenCalled();
 			expect( smoochCreateConversation.mock.calls[ 0 ][ 0 ].metadata ).not.toHaveProperty(
 				'zen:ticket:tags'

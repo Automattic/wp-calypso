@@ -1,11 +1,12 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, renderHook, waitFor } from '@testing-library/react';
+import { useState } from 'react';
 import { type Mock, vi } from 'vitest';
 import wpcomRequest from 'wpcom-proxy-request';
 import { useOdieAssistantContext } from '../../context';
 import { useOdieChat } from '../use-odie-chat';
 import { useSendOdieMessage } from '../use-send-odie-message';
-import type { Message, SupportInteraction } from '../../types';
+import type { Chat, HumanSupportRequest, Message, SupportInteraction } from '../../types';
 import type { ReactNode } from 'react';
 
 vi.mock( '@automattic/data-stores', () => ( {
@@ -22,8 +23,10 @@ vi.mock( '@wordpress/data', () => ( {
 	useDispatch: () => ( { setLoggedOutOdieChat: vi.fn() } ),
 } ) );
 
+let mockLocationKey = 'chat';
+
 vi.mock( 'react-router-dom', () => ( {
-	useLocation: () => ( { search: '', pathname: '/odie' } ),
+	useLocation: () => ( { search: '', pathname: '/odie', key: mockLocationKey } ),
 	useNavigate: () => vi.fn(),
 } ) );
 
@@ -40,7 +43,10 @@ const mockRequestHumanSupport = vi.fn();
 
 vi.mock( '../../hooks', () => ( {
 	useCreateZendeskConversation: () => vi.fn(),
-	useRequestHumanSupport: () => mockRequestHumanSupport,
+	useRequestHumanSupport: () => {
+		const { chat } = useOdieAssistantContext();
+		return ( request: HumanSupportRequest ) => mockRequestHumanSupport( request, chat );
+	},
 } ) );
 
 vi.mock( '../../hooks/use-logged-out-session', () => ( {
@@ -88,13 +94,11 @@ const userMessage: Message = {
 	type: 'message',
 };
 
-const mockSetChat = vi.fn();
-
 const mockContext = ( overrides: Record< string, unknown > = {} ) =>
 	( useOdieAssistantContext as Mock ).mockReturnValue( {
 		selectedSiteId: 1,
 		version: null,
-		setChat: mockSetChat,
+		setChat: vi.fn(),
 		setChatStatus: vi.fn(),
 		setExperimentVariationName: vi.fn(),
 		chat: { odieId: null, conversationId: null, messages: [], provider: 'odie', status: 'loaded' },
@@ -109,17 +113,31 @@ const mockContext = ( overrides: Record< string, unknown > = {} ) =>
 		...overrides,
 	} );
 
-const sendMessage = async () => {
+const renderSendMessage = () => {
 	const queryClient = new QueryClient( { defaultOptions: { mutations: { retry: false } } } );
 	const wrapper = ( { children }: { children: ReactNode } ) => (
 		<QueryClientProvider client={ queryClient }>{ children }</QueryClientProvider>
 	);
-	const { result } = renderHook( () => useSendOdieMessage( new AbortController().signal ), {
-		wrapper,
-	} );
+	const context = ( useOdieAssistantContext as Mock )();
+	return renderHook(
+		() => {
+			const [ chat, setChat ] = useState< Chat >( context.chat );
+			( useOdieAssistantContext as Mock ).mockReturnValue( { ...context, chat, setChat } );
+			return useSendOdieMessage( new AbortController().signal );
+		},
+		{ wrapper }
+	);
+};
 
+const sendMessage = async ( expectedError?: unknown ) => {
+	const { result } = renderSendMessage();
 	await act( async () => {
-		await result.current.mutateAsync( userMessage );
+		const sent = result.current.mutateAsync( userMessage );
+		if ( expectedError ) {
+			await expect( sent ).rejects.toBe( expectedError );
+		} else {
+			await sent;
+		}
 	} );
 
 	return ( wpcomRequest as Mock ).mock.calls[ 0 ][ 0 ].body;
@@ -286,7 +304,8 @@ describe( 'useSendOdieMessage – asking for a human', () => {
 					routeToEmail: false,
 					isUnknownCharge: false,
 				},
-			} )
+			} ),
+			expect.objectContaining( { odieId: 5 } )
 		);
 	} );
 
@@ -296,7 +315,8 @@ describe( 'useSendOdieMessage – asking for a human', () => {
 		await sendMessage();
 
 		expect( mockRequestHumanSupport ).toHaveBeenCalledWith(
-			expect.objectContaining( { createdFrom: 'automatic_escalation' } )
+			expect.objectContaining( { createdFrom: 'automatic_escalation' } ),
+			expect.objectContaining( { odieId: 5 } )
 		);
 	} );
 
@@ -311,13 +331,7 @@ describe( 'useSendOdieMessage – asking for a human', () => {
 
 		// The prompt is shown instead of starting a chat; its button needs the bot's flags.
 		expect( mockRequestHumanSupport ).not.toHaveBeenCalled();
-		const updates = mockSetChat.mock.calls
-			.map( ( [ update ] ) => update )
-			.filter( ( update ) => typeof update === 'function' );
-		const chat = updates.reduce( ( prev, update ) => update( prev ), {
-			messages: [],
-			status: 'sending',
-		} );
+		const { chat } = ( useOdieAssistantContext as Mock )();
 		expect( chat.messages.at( -1 ) ).toMatchObject( {
 			internal_message_id: 'existing-conversation-message',
 			context: {
@@ -336,6 +350,83 @@ describe( 'useSendOdieMessage – asking for a human', () => {
 		await sendMessage();
 
 		expect( mockRequestHumanSupport ).not.toHaveBeenCalled();
+	} );
+} );
+
+describe( 'useSendOdieMessage – a saved chat without a reply', () => {
+	const error = {
+		code: 'process_user_message_error',
+		message: '',
+		data: { chat_id: 12 },
+	};
+
+	beforeEach( () => {
+		vi.clearAllMocks();
+		mockLocationKey = 'chat';
+		mockContext( { isUserEligibleForPaidSupport: true, canConnectToZendesk: true } );
+	} );
+
+	it.each( [
+		{ response: error, id: 12 },
+		{ response: { chat_id: 15, messages: [] }, id: 15 },
+		{ response: { code: 'chat_creation_failed' }, id: undefined },
+	] )( 'hands off with chat ID $id when the request resolves', async ( { response, id } ) => {
+		( wpcomRequest as Mock ).mockResolvedValue( response );
+
+		await sendMessage();
+
+		expect( mockRequestHumanSupport ).toHaveBeenCalledExactlyOnceWith(
+			expect.objectContaining( { createdFrom: 'empty_response_error', isFromError: true } ),
+			expect.objectContaining( {
+				odieId: null,
+				handoffChat: id ? { odieId: id, locationKey: 'chat' } : undefined,
+			} )
+		);
+	} );
+
+	it( 'keeps the chat for the support button when the request rejects', async () => {
+		( wpcomRequest as Mock ).mockRejectedValue( error );
+
+		await sendMessage( error );
+
+		const { chat } = ( useOdieAssistantContext as Mock )();
+		expect( chat ).toMatchObject( {
+			odieId: null,
+			handoffChat: { odieId: 12, locationKey: 'chat' },
+		} );
+		expect( chat.messages.at( -1 ).context.flags.is_error_message ).toBe( true );
+		expect( mockRequestHumanSupport ).not.toHaveBeenCalled();
+	} );
+
+	it( 'ignores a late failure after the user starts a new chat', async () => {
+		const pending = Promise.withResolvers< typeof error >();
+		( wpcomRequest as Mock ).mockReturnValue( pending.promise );
+		const { result, rerender } = renderSendMessage();
+
+		act( () => result.current.mutate( userMessage ) );
+		await waitFor( () => expect( wpcomRequest ).toHaveBeenCalled() );
+		mockLocationKey = 'next-chat';
+		rerender();
+		pending.resolve( error );
+		await waitFor( () => expect( result.current.isSuccess ).toBe( true ) );
+
+		expect( mockRequestHumanSupport ).not.toHaveBeenCalled();
+		expect( ( useOdieAssistantContext as Mock )().chat.handoffChat ).toBeUndefined();
+	} );
+
+	it( 'forgets the failed attempt when the user retries', async () => {
+		const { chat } = ( useOdieAssistantContext as Mock )();
+		mockContext( { chat: { ...chat, handoffChat: { odieId: 12, locationKey: 'chat' } } } );
+		( wpcomRequest as Mock ).mockResolvedValue( {
+			chat_id: 18,
+			messages: [ { content: 'Yes, PayPal works.' } ],
+		} );
+
+		await sendMessage();
+
+		const retriedChat = ( useOdieAssistantContext as Mock )().chat;
+		expect( retriedChat.odieId ).toBe( 18 );
+		expect( retriedChat.handoffChat ).toBeUndefined();
 	} );
 } );
 
