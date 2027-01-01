@@ -9,10 +9,10 @@ import { recordTracksEvent } from 'calypso/state/analytics/actions';
 import { A4A_OVERVIEW_LINK } from '../lib/constants';
 
 /**
- * The back button for sections that stay here for agencies on the Multi-site Dashboard, like
- * Amplify and Reports. It leads those agencies straight back to the new dashboard's overview.
+ * The back button for Reports, which stays here for agencies on the Multi-site Dashboard. It
+ * leads those agencies straight back to the new dashboard's overview.
  */
-export default function useBackToOverviewButtonProps( section: 'amplify' | 'reports' ) {
+export default function useBackToOverviewButtonProps() {
 	const dispatch = useDispatch();
 	const agency = useSelector( getActiveAgency );
 	const isOnNewDashboard = isOnNewAgencyDashboard( agency );
@@ -23,7 +23,7 @@ export default function useBackToOverviewButtonProps( section: 'amplify' | 'repo
 		onClick: () => {
 			dispatch(
 				recordTracksEvent( 'calypso_a4a_sidebar_back_to_overview_click', {
-					section,
+					section: 'reports',
 					destination: isOnNewDashboard ? 'new_dashboard' : 'overview',
 				} )
 			);
