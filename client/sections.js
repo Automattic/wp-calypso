@@ -505,6 +505,13 @@ const sections = [
 	},
 	{
 		name: 'reader',
+		paths: [ '/discover-our-network' ],
+		module: 'calypso/reader/discover-network',
+		group: 'reader',
+		enableLoggedOut: true,
+	},
+	{
+		name: 'reader',
 		paths: [ '/following' ],
 		module: 'calypso/reader/following',
 		group: 'reader',
