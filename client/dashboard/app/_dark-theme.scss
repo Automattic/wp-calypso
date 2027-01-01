@@ -113,10 +113,6 @@
 // TEMPORARY local overrides: WPDS's dark ramp puts these tokens too close to the surface. Each rule
 // goes once fixed upstream in WordPress/gutenberg (elevation: #75266).
 @mixin dashboard-dark-theme-pending-upstream {
-	// Sidebar border and dividers: `stroke-surface-neutral-weak` is ~1:1 against the page and cards.
-	--dashboard-header__border-color: var( --wpds-color-stroke-surface-neutral );
-	--dashboard-overview__divider-color: var( --wpds-color-stroke-surface-neutral );
-
 	// Row separators: `stroke-surface-neutral-weak` is ~1:1 against cards.
 	.dataviews-footer,
 	.dataviews-view-list div[role='row'],
@@ -138,10 +134,6 @@
 	.summary-button.has-density-medium,
 	.summary-button.has-density-medium-low {
 		border-bottom-color: var( --wpds-color-stroke-surface-neutral );
-	}
-
-	.dashboard-overview-card.dashboard-overview-card--disabled {
-		box-shadow: 0 0 0 1px var( --wpds-color-stroke-surface-neutral );
 	}
 
 	// Selected rows: `background-interactive-brand-weak-active` reads as a block, `stroke-surface-brand` is 2.55:1.
