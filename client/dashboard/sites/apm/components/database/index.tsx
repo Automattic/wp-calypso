@@ -15,12 +15,8 @@ export default function Database( { merged }: { merged: MergedAggregate } ) {
 	return (
 		<SlowList
 			title={ __( 'Slowest queries' ) }
-			avgDescription={ __(
-				'Average execution time per query across all calls in the selected period.'
-			) }
-			maxDescription={ __(
-				'Slowest single execution observed for each query in the selected period.'
-			) }
+			avgDescription={ __( 'Average time spent on each query in the selected period.' ) }
+			maxDescription={ __( 'Longest time recorded for each query in the selected period.' ) }
 			items={ toItems( merged.slowest.db_queries ) }
 		/>
 	);
