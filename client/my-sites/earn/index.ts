@@ -6,6 +6,7 @@ import {
 	redirectToAdsEarnings,
 	redirectToAdsSettings,
 	redirectToSettings,
+	redirectToMonetize,
 	layout,
 } from './controller';
 
@@ -43,13 +44,22 @@ export default function () {
 	page( '/ads', '/earn' );
 	page( '/ads/*', '/earn' );
 
-	page( earnPath + '/:site_id', siteSelection, navigation, layout, makeLayout, clientRender );
+	page(
+		earnPath + '/:site_id',
+		siteSelection,
+		navigation,
+		layout,
+		redirectToMonetize,
+		makeLayout,
+		clientRender
+	);
 
 	page(
 		earnPath + '/:section/:site_id',
 		siteSelection,
 		navigation,
 		layout,
+		redirectToMonetize,
 		makeLayout,
 		clientRender
 	);
