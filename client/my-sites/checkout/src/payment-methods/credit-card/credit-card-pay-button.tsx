@@ -34,6 +34,7 @@ export default function CreditCardPayButton( {
 	shouldUseEbanx,
 	submitButtonContent,
 	getCardholderName,
+	onIncompleteFields,
 }: {
 	disabled?: boolean;
 	onClick?: ProcessPayment;
@@ -41,6 +42,8 @@ export default function CreditCardPayButton( {
 	shouldUseEbanx?: boolean;
 	submitButtonContent: ReactNode;
 	getCardholderName?: () => string;
+	/** Called when the card's own fields stop Pay, before anything else is checked. */
+	onIncompleteFields?: () => void;
 } ) {
 	const { __ } = useI18n();
 	const { stripeConfiguration, stripe } = useStripe();
@@ -98,6 +101,7 @@ export default function CreditCardPayButton( {
 					}
 				}
 				if ( ! isCreditCardFormValid( store, paymentPartner, __, setDisplayFieldsError ) ) {
+					onIncompleteFields?.();
 					return;
 				}
 

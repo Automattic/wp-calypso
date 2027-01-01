@@ -43,8 +43,25 @@ const LEAVE_MS = 250;
  * the first render are marked so they can fade in.
  */
 function useMethodsInPlace( methods: PaymentMethod[] ) {
+	// Checkout's own order depends on the country (PayPal leads in Germany), so
+	// the methods offered everywhere keep the order they first showed in.
+	const placed = useRef< string[] >( [] );
+	const everywhere = methods.filter( ( method ) => EVERYWHERE.includes( method.id ) );
+	everywhere.forEach( ( method, index ) => {
+		if ( placed.current.includes( method.id ) ) {
+			return;
+		}
+		const before = everywhere
+			.slice( 0, index )
+			.reverse()
+			.find( ( earlier ) => placed.current.includes( earlier.id ) );
+		const at = before ? placed.current.indexOf( before.id ) + 1 : 0;
+		placed.current = [ ...placed.current.slice( 0, at ), method.id, ...placed.current.slice( at ) ];
+	} );
 	const ordered = [
-		...methods.filter( ( method ) => EVERYWHERE.includes( method.id ) ),
+		...everywhere.sort(
+			( a, b ) => placed.current.indexOf( a.id ) - placed.current.indexOf( b.id )
+		),
 		...methods.filter( ( method ) => ! EVERYWHERE.includes( method.id ) ),
 	];
 	const firstIds = useRef< Set< string > | null >( null );

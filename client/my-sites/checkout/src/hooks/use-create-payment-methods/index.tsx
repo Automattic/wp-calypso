@@ -18,6 +18,7 @@ import {
 	type ContactDetailsType,
 } from '@automattic/wpcom-checkout';
 import { useMemo } from 'react';
+import { checkOnePageDetails } from '../../components/checkout-redesign/one-page-details-check';
 import { CheckoutSubmitButtonContent } from '../../components/checkout-submit-button-content';
 import { shouldUseApplePayExpress } from '../../lib/apple-pay-flow';
 import { contactDetailsStore } from '../../lib/checkout-stores';
@@ -114,6 +115,7 @@ export function useCreateCreditCard( {
 						allowUseForAllSubscriptions,
 						hasExistingCardMethods,
 						getCardholderName,
+						onIncompleteFields: checkOnePageDetails,
 					} )
 				: null,
 		[

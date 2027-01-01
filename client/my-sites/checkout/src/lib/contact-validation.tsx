@@ -108,7 +108,15 @@ export async function validateLoggedOutEmailOnBlur(
 	applyDomainContactValidationResults: ( results: ManagedContactDetailsErrors ) => void,
 	getCheckoutUrl: () => string
 ): Promise< void > {
+	if ( ! email.trim() ) {
+		return;
+	}
+	// The server says what's wrong with an address that has an "@"; one
+	// without can't be an address, so it's not worth asking.
 	if ( ! email.includes( '@' ) ) {
+		applyDomainContactValidationResults( {
+			email: [ translate( 'Please enter a valid email address.' ) ],
+		} );
 		return;
 	}
 	try {

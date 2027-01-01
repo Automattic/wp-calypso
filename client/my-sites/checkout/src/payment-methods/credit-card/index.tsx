@@ -75,6 +75,7 @@ export function createCreditCardMethod( {
 	allowUseForAllSubscriptions,
 	hasExistingCardMethods,
 	getCardholderName,
+	onIncompleteFields,
 }: {
 	currency: string | null;
 	store: CardStoreType;
@@ -87,6 +88,8 @@ export function createCreditCardMethod( {
 	 * Hides the cardholder name field and fills the name from this instead.
 	 */
 	getCardholderName?: () => string;
+	/** Called when the card's own fields stop Pay. */
+	onIncompleteFields?: () => void;
 } ): PaymentMethod {
 	return {
 		id: 'card',
@@ -110,6 +113,7 @@ export function createCreditCardMethod( {
 				shouldUseEbanx={ shouldUseEbanx }
 				submitButtonContent={ submitButtonContent }
 				getCardholderName={ getCardholderName }
+				onIncompleteFields={ onIncompleteFields }
 			/>
 		),
 		inactiveContent: <CreditCardSummary store={ store } />,
