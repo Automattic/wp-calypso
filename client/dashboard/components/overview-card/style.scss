@@ -25,7 +25,7 @@
 	}
 
 	&.dashboard-overview-card--disabled {
-		background-color: transparent !important;
+		background-color: transparent;
 		box-shadow: 0 0 0 1px var( --wpds-color-stroke-surface-neutral-weak );
 		cursor: default;
 	}
