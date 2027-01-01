@@ -1,0 +1,137 @@
+@import '@wordpress/base-styles/breakpoints';
+@import '@wordpress/base-styles/mixins';
+@import '@automattic/typography/styles/variables';
+@import '@automattic/components/src/styles/typography';
+
+.site-starter-build-modal__overlay.components-modal__screen-overlay {
+	z-index: 100000;
+	background: color-mix( in srgb, var( --studio-black ) 40%, transparent );
+}
+
+.site-starter-build-modal.components-modal__frame {
+	// On a phone, Modal's own sheet from the bottom, full width.
+	@include break-small {
+		width: 440px;
+		border-radius: 8px;
+	}
+
+	.components-modal__content {
+		margin: 0;
+		padding: 32px;
+	}
+}
+
+.site-starter-build-modal__title {
+	margin: 0;
+	font-family: $font-recoleta;
+	font-size: rem( 28px );
+	font-weight: 400;
+	line-height: 1.2;
+	color: var( --studio-gray-100 );
+}
+
+.site-starter-build-modal__subtitle {
+	margin: 8px 0 0;
+	font-family: $font-sf-pro-text;
+	font-size: rem( 14px );
+	color: var( --studio-gray-60 );
+}
+
+.site-starter-build-modal__steps {
+	display: grid;
+	gap: 16px;
+	margin: 28px 0 0;
+	padding: 0;
+	list-style: none;
+	font-family: $font-sf-pro-text;
+	font-size: rem( 15px );
+}
+
+.site-starter-build-modal__step {
+	display: grid;
+	grid-template-columns: 20px 1fr;
+	column-gap: 12px;
+	align-items: center;
+	color: var( --studio-gray-100 );
+
+	&.is-pending {
+		color: var( --studio-gray-50 );
+	}
+}
+
+.site-starter-build-modal__marker {
+	display: grid;
+	place-items: center;
+	width: 20px;
+	height: 20px;
+
+	.site-starter-build-modal__done {
+		display: grid;
+		place-items: center;
+		width: 20px;
+		height: 20px;
+		border-radius: 50%;
+		background: var( --wp-admin-theme-color, #3858e9 );
+		color: #fff;
+
+		svg {
+			fill: currentColor;
+		}
+	}
+
+	.components-spinner {
+		width: 16px;
+		height: 16px;
+		margin: 0;
+	}
+}
+
+.site-starter-build-modal__dot {
+	width: 16px;
+	height: 16px;
+	border: 1.5px solid var( --studio-gray-20 );
+	border-radius: 50%;
+}
+
+.site-starter-build-modal__detail {
+	grid-column: 2;
+	margin-top: 2px;
+	font-size: rem( 13px );
+	color: var( --studio-gray-60 );
+}
+
+.site-starter-build-modal__notify,
+.site-starter-build-modal__notify-saved {
+	margin: 28px 0 0;
+	padding-top: 24px;
+	border-top: 1px solid var( --studio-gray-5 );
+	font-family: $font-sf-pro-text;
+	font-size: rem( 14px );
+	color: var( --studio-gray-60 );
+}
+
+.site-starter-build-modal__notify-label {
+	display: block;
+	margin-bottom: 8px;
+}
+
+.site-starter-build-modal__notify-row {
+	display: flex;
+	gap: 8px;
+
+	.site-starter-build-modal__notify-input {
+		flex: 1;
+		min-width: 0;
+	}
+}
+
+.site-starter-build-modal__notify-error {
+	margin: 8px 0 0;
+	color: var( --studio-red-50 );
+}
+
+.site-starter-build-modal__visit.components-button {
+	justify-content: center;
+	width: 100%;
+	margin-top: 28px;
+}

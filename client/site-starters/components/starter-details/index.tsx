@@ -13,6 +13,7 @@ import { SiteStartersPageViewTracker } from 'calypso/site-starters/components/pa
 import { RelatedStarters } from 'calypso/site-starters/components/related-starters';
 import { SeoHead } from 'calypso/site-starters/components/seo-head';
 import { StarterActions } from 'calypso/site-starters/components/starter-actions';
+import { StarterBuildModal } from 'calypso/site-starters/components/starter-build-modal';
 import { StarterCustomize } from 'calypso/site-starters/components/starter-customize';
 import { StarterGallery } from 'calypso/site-starters/components/starter-gallery';
 import { StarterPreview } from 'calypso/site-starters/components/starter-preview';
@@ -26,6 +27,7 @@ import { getSupportedQuestions } from 'calypso/site-starters/components/starter-
 import { getThumbUrl, StarterThumbs } from 'calypso/site-starters/components/starter-thumbs';
 import { SiteStartersContext, useSiteStartersContext } from 'calypso/site-starters/context';
 import { useRecordSiteStartersEvent } from 'calypso/site-starters/hooks/use-record-site-starters-event';
+import { getReplaySiteId, useStarterBuild } from 'calypso/site-starters/hooks/use-starter-build';
 import { useStarterCustomization } from 'calypso/site-starters/hooks/use-starter-customization';
 import { getResizedImageUrl } from 'calypso/site-starters/lib/get-resized-image-url';
 import { getPhoneScreenshotUrl } from 'calypso/site-starters/lib/phone-screenshot';
@@ -162,6 +164,20 @@ function StarterDetailsContent( { starter }: { starter: SiteStarter } ) {
 	const isFullPreviewOpen = !! previewModule;
 	const [ isPreviewHovered, setIsPreviewHovered ] = useState( false );
 	const [ isCustomizing, setIsCustomizing ] = useState( false );
+	const isLoggedIn = useSelector( isUserLoggedIn );
+	const [ isBuilding, setIsBuilding ] = useState( false );
+	const build = useStarterBuild( {
+		slug,
+		questions: customization.questions,
+		answers: customization.answers,
+		isStarted: isBuilding,
+	} );
+	// The build is started here for someone signed in. Signed out, the form goes to the setup flow,
+	// which signs them in first.
+	const startBuild =
+		customization.formId && ( isLoggedIn || getReplaySiteId() )
+			? () => setIsBuilding( true )
+			: undefined;
 	const changeFullPreview = useCallback( ( next: PreviewModule | null ) => {
 		if (
 			document.startViewTransition &&
@@ -366,9 +382,10 @@ function StarterDetailsContent( { starter }: { starter: SiteStarter } ) {
 								className="site-starter-details__customize-toggle"
 								variant="secondary"
 								slug={ slug }
-								source="sidebar"
+								source={ isCustomizing ? 'full_preview' : 'sidebar' }
 								answers={ answers }
 								formId={ customization.formId }
+								onStart={ startBuild }
 							/>
 						</div>
 					</aside>
@@ -420,6 +437,10 @@ function StarterDetailsContent( { starter }: { starter: SiteStarter } ) {
 							: undefined
 					}
 				/>
+			) }
+
+			{ isBuilding && (
+				<StarterBuildModal title={ title } siteId={ build.siteId } startError={ build.error } />
 			) }
 		</div>
 	);
