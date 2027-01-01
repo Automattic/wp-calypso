@@ -23,7 +23,7 @@ type SurfaceError = [ error: A2uiErrorPayload, ownerId: string ];
 
 /** A2UI's renderer data model, which a host sends the agent as `a2uiRendererDataModel` metadata. */
 export interface InteractiveUiDataModel {
-	version: 'v1.0';
+	version: '1.0' | 'v1.0';
 	/** Each surface's data model, by its ID. */
 	surfaces: Record< string, Record< string, unknown > >;
 }
@@ -227,7 +227,7 @@ export function createInteractiveUiRuntime( options: InteractiveUiRuntimeOptions
 				surfaces[ surfaceId ] = redacted.get< Record< string, unknown > >( '/' );
 			}
 
-			return Object.keys( surfaces ).length > 0 ? { version: 'v1.0', surfaces } : undefined;
+			return Object.keys( surfaces ).length > 0 ? { version: '1.0', surfaces } : undefined;
 		},
 		getSurface: ( id: string ) => processor.getSurface( id ),
 		getSurfaceIds: ( ownerId: string ) =>

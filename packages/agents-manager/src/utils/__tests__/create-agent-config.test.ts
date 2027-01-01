@@ -238,7 +238,7 @@ describe( 'createAgentConfig', () => {
 		} );
 
 		expect( config.contextProvider?.getMessageMetadata?.() ).toHaveProperty(
-			[ 'a2uiRendererCapabilities', 'v1.0', 'supportedCatalogIds' ],
+			[ 'a2uiRendererCapabilities', '1.0', 'supportedCatalogIds' ],
 			expect.arrayContaining( [ 'urn:woo-ai:v1' ] )
 		);
 		expect( config.contextProvider?.getClientContext() ).not.toHaveProperty(
