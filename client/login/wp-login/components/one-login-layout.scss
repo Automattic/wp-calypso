@@ -84,3 +84,41 @@
 		text-transform: none;
 	}
 }
+
+.wp-login__one-login-layout-columns {
+	@include break-large {
+		display: flex;
+		align-items: flex-start;
+		gap: 4rem;
+		inline-size: 100%;
+	}
+
+	.step-container-v2__content-wrapper.center-aligned {
+		@include break-large {
+			padding-block-end: var( --step-container-v2-content-block-padding );
+		}
+	}
+}
+
+.wp-login__one-login-layout-main-column {
+	@include break-large {
+		flex: 1 1 0;
+		min-inline-size: 0;
+	}
+}
+
+.wp-login__one-login-layout-side-panel {
+	display: none;
+
+	@include break-large {
+		display: block;
+		flex: 1 1 0;
+		min-inline-size: 0;
+		position: sticky;
+		inset-block-start: 0;
+		box-sizing: border-box;
+		block-size: 100vh;
+		padding-block: 16px;
+		padding-inline: 0 16px;
+	}
+}

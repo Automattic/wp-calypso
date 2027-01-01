@@ -70,6 +70,33 @@ describe( 'OneLoginLayout', () => {
 			'/log-in?email_address=someone%40example.com'
 		);
 	} );
+
+	test( 'wraps the layout in columns only when sidePanel is provided', () => {
+		const { container, rerender } = renderWithProvider( renderLayout( '/log-in' ) );
+		expect(
+			container.querySelector( '.wp-login__one-login-layout-columns' )
+		).not.toBeInTheDocument();
+		expect(
+			container.querySelector( '.wp-login__one-login-layout-side-panel' )
+		).not.toBeInTheDocument();
+
+		rerender(
+			<LoginContextProvider initialHeading="Create your account" initialSubHeading="Sub">
+				<OneLoginLayout
+					isJetpack={ false }
+					isSectionSignup
+					loginUrl="/log-in"
+					sidePanel={ <div>gift panel</div> }
+				>
+					<div>form</div>
+				</OneLoginLayout>
+			</LoginContextProvider>
+		);
+
+		expect( container.querySelector( '.wp-login__one-login-layout-columns' ) ).toBeInTheDocument();
+		expect( screen.getByText( 'gift panel' ) ).toBeVisible();
+		expect( screen.getByText( 'form' ) ).toBeVisible();
+	} );
 } );
 
 describe( 'OneLoginLayout logo link', () => {

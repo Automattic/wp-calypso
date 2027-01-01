@@ -79,6 +79,10 @@ interface OneLoginLayoutProps {
 	 */
 	notice?: React.ReactNode;
 	/**
+	 * Optional sticky second column rendered on wide viewports.
+	 */
+	sidePanel?: React.ReactNode;
+	/**
 	 * Links the top bar WordPress.com logo to the homepage. Never applies to
 	 * Jetpack, Woo JPC, OAuth2 client or partner-branded logins.
 	 */
@@ -102,6 +106,7 @@ const OneLoginLayout = ( {
 	isCentered: isCenteredProp,
 	showLogo = true,
 	notice,
+	sidePanel,
 	linkLogoToHome = false,
 }: OneLoginLayoutProps ) => {
 	const translate = useTranslate();
@@ -215,7 +220,7 @@ const OneLoginLayout = ( {
 		);
 	};
 
-	return (
+	const centeredColumn = (
 		<Step.CenteredColumnLayout
 			columnWidth={ columnWidth }
 			topBar={ topBar() }
@@ -261,6 +266,17 @@ const OneLoginLayout = ( {
 				{ children }
 			</div>
 		</Step.CenteredColumnLayout>
+	);
+
+	if ( ! sidePanel ) {
+		return centeredColumn;
+	}
+
+	return (
+		<div className="wp-login__one-login-layout-columns">
+			<div className="wp-login__one-login-layout-main-column">{ centeredColumn }</div>
+			<div className="wp-login__one-login-layout-side-panel">{ sidePanel }</div>
+		</div>
 	);
 };
 
