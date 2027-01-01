@@ -126,7 +126,7 @@ describe( 'ReaderSocialShareSelection with share codes', () => {
 		await userEvent.click( screen.getByRole( 'menuitem', { name: /X/ } ) );
 
 		expect( sharedUrl( open ) ).toBe(
-			'https://example.wordpress.com/2026/12/a-post/?share_code=Zx9_abcDEF0123456789ab'
+			'https://example.wordpress.com/2026/12/a-post/?sb=Zx9_abcDEF0123456789ab'
 		);
 	} );
 
@@ -300,7 +300,7 @@ describe( 'ReaderSocialShareSelection with share codes', () => {
 		await new Promise( ( resolve ) => setTimeout( resolve, 300 ) );
 		await user.click( screen.getByRole( 'menuitem', { name: /X/ } ) );
 
-		expect( sharedUrl( open ) ).toBe( `${ post.URL }?share_code=Second_opening_code000` );
+		expect( sharedUrl( open ) ).toBe( `${ post.URL }?sb=Second_opening_code000` );
 	} );
 
 	test( 'turns showing your name back on from the menu', async () => {

@@ -32,7 +32,8 @@ function canCarryShareCode( post: ShareablePost ): boolean {
 function addShareCode( url: string, code: string ): string {
 	try {
 		const parsed = new URL( url );
-		parsed.searchParams.set( 'share_code', code );
+		// Short for "shared by". WordPress.com reads this name on the blog that the link opens.
+		parsed.searchParams.set( 'sb', code );
 		return parsed.toString();
 	} catch {
 		return url;
