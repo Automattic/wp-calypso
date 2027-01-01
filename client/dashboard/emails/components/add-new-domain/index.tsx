@@ -1,12 +1,12 @@
 import { useNavigate } from '@tanstack/react-router';
 import {
-	__experimentalHStack as HStack,
 	__experimentalItem as Item,
 	__experimentalItemGroup as ItemGroup,
 	FlexBlock,
 } from '@wordpress/components';
 import { __ } from '@wordpress/i18n';
 import { Icon, plus } from '@wordpress/icons';
+import { Stack } from '@wordpress/ui';
 import { useAnalytics } from '../../../app/analytics';
 import { domainsIndexRoute } from '../../../app-dotcom/routes/domains/route';
 
@@ -32,10 +32,10 @@ export default function AddNewDomain( { origin = 'emails' }: AddNewDomainProps )
 					navigate( { to: domainsIndexRoute.fullPath } );
 				} }
 			>
-				<HStack justify="flex-start">
+				<Stack gap="sm" align="center" justify="flex-start" style={ { width: '100%' } }>
 					<FlexBlock>{ __( 'Add a new domain' ) }</FlexBlock>
 					<Icon className="add-new-domain__icon" icon={ plus } />
-				</HStack>
+				</Stack>
 			</Item>
 		</ItemGroup>
 	);

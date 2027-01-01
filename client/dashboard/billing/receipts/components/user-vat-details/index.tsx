@@ -1,6 +1,6 @@
 import { sendReceiptEmailMutation, userTaxDetailsQuery } from '@automattic/api-queries';
 import { useMutation, useSuspenseQuery } from '@tanstack/react-query';
-import { Button, __experimentalVStack as VStack } from '@wordpress/components';
+import { Button } from '@wordpress/components';
 import { createInterpolateElement } from '@wordpress/element';
 import { __, sprintf } from '@wordpress/i18n';
 import { Stack } from '@wordpress/ui';
@@ -59,7 +59,7 @@ export default function UserVatDetails( { receipt }: { receipt: Receipt } ) {
 			<Text variant="heading-sm" tone="muted">
 				{ __( 'VAT Details' ) }
 			</Text>
-			<VStack spacing={ 0.5 } alignment="flex-start">
+			<Stack direction="column" gap="xs" align="flex-start">
 				<div>{ vatDetails.name }</div>
 				<div>{ vatDetails.address }</div>
 				<div>
@@ -88,7 +88,7 @@ export default function UserVatDetails( { receipt }: { receipt: Receipt } ) {
 						}
 					) }
 				</Text>
-			</VStack>
+			</Stack>
 		</Stack>
 	);
 }

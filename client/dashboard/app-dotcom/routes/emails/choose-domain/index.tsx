@@ -3,7 +3,6 @@ import { domainQuery, domainsQuery } from '@automattic/api-queries';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useRouter } from '@tanstack/react-router';
 import {
-	__experimentalHStack as HStack,
 	__experimentalItem as Item,
 	__experimentalItemGroup as ItemGroup,
 	FlexBlock,
@@ -142,26 +141,26 @@ export default function EmailsChooseDomainScreen() {
 							{ ! search.trim() &&
 								firstTen.map( ( d ) => (
 									<Item key={ d.blog_id + '-' + d.domain } onClick={ () => handleDomainClick( d ) }>
-										<HStack justify="flex-start">
+										<Stack gap="sm" align="center" justify="flex-start" style={ { width: '100%' } }>
 											<FlexBlock>{ d.domain }</FlexBlock>
 											<Icon
 												className="choose-domain__icon"
 												icon={ isRTL() ? chevronLeft : chevronRight }
 											/>
-										</HStack>
+										</Stack>
 									</Item>
 								) ) }
 							{ remaining.length > 0 &&
 								search.trim() &&
 								filteredRemaining.map( ( d: DomainSummary ) => (
 									<Item key={ d.blog_id + '-' + d.domain } onClick={ () => handleDomainClick( d ) }>
-										<HStack justify="flex-start">
+										<Stack gap="sm" align="center" justify="flex-start" style={ { width: '100%' } }>
 											<FlexBlock>{ d.domain }</FlexBlock>
 											<Icon
 												className="choose-domain__icon"
 												icon={ isRTL() ? chevronLeft : chevronRight }
 											/>
-										</HStack>
+										</Stack>
 									</Item>
 								) ) }
 						</ItemGroup>

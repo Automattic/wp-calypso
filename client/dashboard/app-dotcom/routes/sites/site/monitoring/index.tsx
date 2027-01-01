@@ -1,13 +1,12 @@
 import { siteBySlugQuery } from '@automattic/api-queries';
 import { useQuery } from '@tanstack/react-query';
 import {
-	__experimentalHStack as HStack,
-	__experimentalVStack as VStack,
 	__experimentalToggleGroupControl as ToggleGroupControl,
 	__experimentalToggleGroupControlOption as ToggleGroupControlOption,
 } from '@wordpress/components';
 import { useViewportMatch } from '@wordpress/compose';
 import { __ } from '@wordpress/i18n';
+import { Stack } from '@wordpress/ui';
 import { useState } from 'react';
 import { useIntlLocale } from '../../../../../app/locale';
 import { PerformanceTrackerStop } from '../../../../../app/performance-tracking';
@@ -64,16 +63,16 @@ function SiteMonitoringBody( {
 	const errorHttpCodeSeries: HTTPCodeSerie[] = useErrorHttpCodeSeries();
 
 	return (
-		<VStack alignment="stretch" spacing={ isSmallViewport ? 5 : 10 }>
+		<Stack direction="column" gap={ isSmallViewport ? 'lg' : '3xl' }>
 			{ /* Similar to the site overview page, we mark the page as loaded one the layout is looking correct */ }
 			<PerformanceTrackerStop />
 
 			<MonitoringPerformanceCard site={ site } timeRange={ hoursMap[ timeRange ] } />
 
-			<HStack wrap alignment="stretch" spacing={ isSmallViewport ? 4 : 8 }>
+			<Stack gap={ isSmallViewport ? 'lg' : '2xl' } align="stretch" justify="center" wrap="wrap">
 				<MonitoringRequestMethodsCard site={ site } timeRange={ hoursMap[ timeRange ] } />
 				<MonitoringResponseTypesCard site={ site } timeRange={ hoursMap[ timeRange ] } />
-			</HStack>
+			</Stack>
 
 			<MonitoringHttpResponsesCard
 				site={ site }
@@ -92,7 +91,7 @@ function SiteMonitoringBody( {
 					'Requests per minute that encountered errors or issues during processing.'
 				) }
 			/>
-		</VStack>
+		</Stack>
 	);
 }
 

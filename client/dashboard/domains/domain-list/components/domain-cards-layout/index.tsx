@@ -12,7 +12,6 @@ import { Text } from '../../../../components/text';
 import { getDomainId } from '../../utils/get-domain-id';
 import { textOverflowStyles } from '../../utils/text-overflow-styles';
 import { PrimaryDomainBadge, useDomainNameNote } from '../domain-name-field';
-import type { GapSize } from '../../../../components/grid';
 import type { DomainSummary, Site } from '@automattic/api-core';
 import type {
 	Action,
@@ -22,6 +21,7 @@ import type {
 	NormalizedField,
 	ViewGrid,
 } from '@wordpress/dataviews';
+import type { GapSize } from '@wordpress/theme';
 
 import './style.scss';
 

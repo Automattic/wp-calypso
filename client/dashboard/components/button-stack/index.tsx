@@ -10,8 +10,8 @@ type ButtonStackProps = Omit<
 	'gap' | 'align' | 'justify' | 'direction' | 'wrap' | 'render'
 > & {
 	children: ReactNode;
-	alignment?: 'edge' | 'left' | 'right' | 'top' | 'center' | CSSProperties[ 'alignItems' ];
-	justify?: CSSProperties[ 'justifyContent' ];
+	alignment?: 'edge' | 'left' | 'right' | 'top' | 'center' | StackProps[ 'align' ];
+	justify?: StackProps[ 'justify' ];
 	direction?: CSSProperties[ 'flexDirection' ];
 	expanded?: boolean;
 	wrap?: boolean;
@@ -20,7 +20,7 @@ type ButtonStackProps = Omit<
 
 const ALIGNMENT_KEYWORDS: Record<
 	string,
-	{ align: CSSProperties[ 'alignItems' ]; justify: CSSProperties[ 'justifyContent' ] }
+	{ align: StackProps[ 'align' ]; justify: StackProps[ 'justify' ] }
 > = {
 	edge: { align: 'center', justify: 'space-between' },
 	left: { align: 'center', justify: 'flex-start' },

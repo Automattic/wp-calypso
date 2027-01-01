@@ -1,6 +1,6 @@
 import { updateUsernameMutation } from '@automattic/api-queries';
 import { useMutation } from '@tanstack/react-query';
-import { FlexBlock, __experimentalHStack as HStack } from '@wordpress/components';
+import { FlexBlock } from '@wordpress/components';
 import { useDebounce, useViewportMatch } from '@wordpress/compose';
 import { DataForm } from '@wordpress/dataviews';
 import { __ } from '@wordpress/i18n';
@@ -271,15 +271,15 @@ export default function UsernameSection( {
 				</Stack>
 			) : (
 				<Stack direction="column" gap="lg">
-					<HStack alignment="top" spacing={ 4 }>
+					<Stack gap="lg" align="flex-start" justify="center">
 						<FlexBlock>{ usernameInput }</FlexBlock>
 						<FlexBlock>{ inlineField }</FlexBlock>
-					</HStack>
+					</Stack>
 					{ /* Kept to the username column so it lines up with the input above */ }
-					<HStack alignment="top" spacing={ 4 } style={ hiddenUntilChanged }>
+					<Stack gap="lg" align="flex-start" justify="center" style={ hiddenUntilChanged }>
 						<FlexBlock>{ updateFormRegion }</FlexBlock>
 						<FlexBlock />
-					</HStack>
+					</Stack>
 				</Stack>
 			) }
 
