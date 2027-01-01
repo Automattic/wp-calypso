@@ -1,9 +1,8 @@
 import { DataHelper, HelpCenterComponent, ReaderPage } from '@automattic/calypso-e2e';
+import { forceColorSchemePreference } from '../../lib/color-scheme';
 import { expect, tags, test } from '../../lib/pw-base';
 import type { Locator, Page } from '@playwright/test';
 
-const COLOR_SCHEME_PREFERENCE = 'hosting-dashboard-color-scheme';
-const ACCOUNT_RECOVERY_SNOOZE_PREFERENCE = 'account-recovery-interstitial-snoozed-until';
 const REQUIRED_TOKENS = [
 	'--dashboard__background-color',
 	'--dashboard-surface__background-color',
@@ -31,90 +30,6 @@ type RGB = {
 	green: number;
 	red: number;
 };
-
-function clearPersistedCalypsoState() {
-	const persistedStatePattern = /^(redux-state|query-state)-/;
-
-	try {
-		window.localStorage.removeItem( 'REACT_QUERY_OFFLINE_CACHE' );
-
-		for ( const key of Object.keys( window.localStorage ) ) {
-			if ( persistedStatePattern.test( key ) ) {
-				window.localStorage.removeItem( key );
-			}
-		}
-	} catch {
-		// Ignore storage access errors so the test can still rely on the API response override.
-	}
-}
-
-function addDarkModePreference(
-	response: Record< string, unknown > | undefined
-): Record< string, unknown > {
-	const preferencesResponse = response ?? {};
-	const responseBody = preferencesResponse.body;
-	const calypsoPreferences =
-		typeof preferencesResponse.calypso_preferences === 'object' &&
-		preferencesResponse.calypso_preferences !== null
-			? preferencesResponse.calypso_preferences
-			: {};
-
-	const darkPreferencesResponse = {
-		...preferencesResponse,
-		calypso_preferences: {
-			...calypsoPreferences,
-			[ COLOR_SCHEME_PREFERENCE ]: 'dark',
-			// Snooze the account-recovery interstitial (a unix timestamp, in seconds)
-			// so it doesn't mount over the dashboard routes this suite asserts on.
-			[ ACCOUNT_RECOVERY_SNOOZE_PREFERENCE ]:
-				Math.floor( Date.now() / 1000 ) + 10 * 365 * 24 * 60 * 60,
-		},
-	};
-
-	if (
-		typeof responseBody === 'object' &&
-		responseBody !== null &&
-		! Array.isArray( responseBody )
-	) {
-		return {
-			...darkPreferencesResponse,
-			body: addDarkModePreference( responseBody as Record< string, unknown > ),
-		};
-	}
-
-	return darkPreferencesResponse;
-}
-
-async function forceDarkModePreference( page: Page ) {
-	await page.addInitScript( clearPersistedCalypsoState );
-	await page.evaluate( clearPersistedCalypsoState ).catch( () => undefined );
-
-	await page.context().route( '**/me/preferences**', async ( route ) => {
-		const url = new URL( route.request().url() );
-		const isPreferencesApiRequest = /\/(?:(?:rest|wpcom)\/v[\d.]+\/)?me\/preferences\/?$/.test(
-			url.pathname
-		);
-
-		if ( route.request().method() !== 'GET' || ! isPreferencesApiRequest ) {
-			await route.continue();
-			return;
-		}
-
-		let preferencesResponse: Record< string, unknown >;
-		try {
-			const response = await route.fetch();
-			preferencesResponse = await response.json();
-		} catch {
-			preferencesResponse = {};
-		}
-
-		await route.fulfill( {
-			contentType: 'application/json',
-			status: 200,
-			body: JSON.stringify( addDarkModePreference( preferencesResponse ) ),
-		} );
-	} );
-}
 
 function collectPageIssues( page: Page ) {
 	const issues: string[] = [];
@@ -410,7 +325,7 @@ test.describe( 'Dashboard dark-mode surface', { tag: [ tags.DASHBOARD_PR ] }, ()
 	} ) => {
 		const assertNoPageIssues = collectPageIssues( page );
 		const siteSlug = accountGivenByEnvironment.getSiteURL( { protocol: false } );
-		await forceDarkModePreference( page );
+		await forceColorSchemePreference( page, 'dark' );
 
 		await test.step( `Given I am authenticated as '${ accountGivenByEnvironment.accountName }'`, async () => {
 			await accountGivenByEnvironment.authenticate( page );
@@ -468,7 +383,7 @@ test.describe( 'Reader dark-mode surface', { tag: [ tags.CALYPSO_PR ] }, () => {
 		page,
 	} ) => {
 		const assertNoPageIssues = collectPageIssues( page );
-		await forceDarkModePreference( page );
+		await forceColorSchemePreference( page, 'dark' );
 
 		await test.step( `Given I am authenticated as '${ accountGivenByEnvironment.accountName }'`, async () => {
 			await accountGivenByEnvironment.authenticate( page );
@@ -518,7 +433,7 @@ test.describe( 'Themes dark-mode surfaces', { tag: [ tags.CALYPSO_PR ] }, () => 
 		pageThemes,
 	} ) => {
 		const assertNoPageIssues = collectPageIssues( page );
-		await forceDarkModePreference( page );
+		await forceColorSchemePreference( page, 'dark' );
 
 		await test.step( `Given I am authenticated as '${ accountGivenByEnvironment.accountName }'`, async () => {
 			await accountGivenByEnvironment.authenticate( page );
@@ -560,7 +475,7 @@ test.describe( 'Themes dark-mode surfaces', { tag: [ tags.CALYPSO_PR ] }, () => 
 		pageThemeDetails,
 	} ) => {
 		const assertNoPageIssues = collectPageIssues( page );
-		await forceDarkModePreference( page );
+		await forceColorSchemePreference( page, 'dark' );
 
 		await test.step( `Given I am authenticated as '${ accountGivenByEnvironment.accountName }'`, async () => {
 			await accountGivenByEnvironment.authenticate( page );
