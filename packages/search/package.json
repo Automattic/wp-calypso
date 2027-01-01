@@ -43,7 +43,7 @@
 		"@wordpress/icons": "catalog:",
 		"@wordpress/react-i18n": "catalog:",
 		"clsx": "^2.1.1",
-		"fuse.js": "^6.6.2",
+		"fuse.js": "^7.5.0",
 		"redux": "^5.0.1",
 		"tslib": "^2.9.1"
 	},

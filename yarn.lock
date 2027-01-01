@@ -2467,7 +2467,7 @@ __metadata:
     "@wordpress/is-shallow-equal": "catalog:"
     "@wordpress/react-i18n": "catalog:"
     clsx: "npm:^2.1.1"
-    fuse.js: "npm:^6.6.2"
+    fuse.js: "npm:^7.5.0"
     jsdom: "npm:^31.3.0"
     postcss: "npm:^8.5.35"
     react: "npm:^18.3.1"
@@ -15967,10 +15967,10 @@ __metadata:
   languageName: node
   linkType: hard
 
-"fuse.js@npm:^6.6.2":
-  version: 6.6.2
-  resolution: "fuse.js@npm:6.6.2"
-  checksum: 10c0/c2fe4f234f516e9ea83b06f06f8f3c8b7117f51aa75bbccd052eed0c0423364bf1e360ffbf29cadae8ef6aa39476b7961eaf9d07bed779cea5c83d62b34e2df9
+"fuse.js@npm:^7.5.0":
+  version: 7.5.0
+  resolution: "fuse.js@npm:7.5.0"
+  checksum: 10c0/1fa51a66063b9b0579921ed1d774864e5e027719d3a4fdb469e6636befa4a9f2f7da626c07da757c6e1ef8a761c7bd3a217e6ecc8e16f0276e1a0f8dd941ff77
   languageName: node
   linkType: hard
 
