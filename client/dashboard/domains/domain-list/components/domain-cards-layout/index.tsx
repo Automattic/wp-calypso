@@ -4,7 +4,7 @@ import { DataViews as WPDataViews } from '@wordpress/dataviews';
 import { __ } from '@wordpress/i18n';
 import { store as noticesStore } from '@wordpress/notices';
 import { Stack } from '@wordpress/ui';
-import { type ComponentProps, useId, useState } from 'react';
+import { useId, useState } from 'react';
 import { Card, CardBody, CardFooter } from '../../../../components/card';
 import { DataViewsActionModal } from '../../../../components/dataviews-action-modal';
 import Grid from '../../../../components/grid';
@@ -21,6 +21,7 @@ import type {
 	NormalizedField,
 	ViewGrid,
 } from '@wordpress/dataviews';
+import type { GapSize } from '@wordpress/theme';
 
 import './style.scss';
 
@@ -31,7 +32,7 @@ import './style.scss';
 const GRID_TEMPLATE_COLUMNS =
 	'repeat( auto-fill, minmax( max( min( 280px, 100% ), calc( ( 100% - 64px ) / 3 ) ), 1fr ) )';
 
-const GAP_BY_DENSITY: Record< Density, ComponentProps< typeof Grid >[ 'gap' ] > = {
+const GAP_BY_DENSITY: Record< Density, GapSize > = {
 	compact: 'lg',
 	balanced: 'xl',
 	comfortable: '2xl',
