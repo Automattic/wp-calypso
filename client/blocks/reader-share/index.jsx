@@ -93,12 +93,6 @@ class ReaderShare extends Component {
 		this.deferMenuChange( ! this.state.showingMenu );
 	};
 
-	prefetchShareSettings = () => {
-		if ( ! this.props.isReblogSelection ) {
-			this.props.prefetchShareInviteSettings();
-		}
-	};
-
 	closeMenu = () => {
 		// have to defer this to let the mouseup / click escape.
 		// If we don't defer and remove the DOM node on this turn of the event loop,
@@ -142,8 +136,8 @@ class ReaderShare extends Component {
 						event.preventDefault();
 						this.toggle();
 					} }
-					onPointerEnter={ this.prefetchShareSettings }
-					onFocus={ this.prefetchShareSettings }
+					onPointerEnter={ this.props.onShareIntent }
+					onFocus={ this.props.onShareIntent }
 					ref={ this.shareButton }
 					aria-label={ buttonLabel }
 					data-tooltip={ showReblogLabel ? undefined : buttonLabel }
@@ -188,9 +182,12 @@ class ReaderShare extends Component {
 	}
 }
 
-const ReaderShareWithPrefetch = ( props ) => (
-	<ReaderShare { ...props } prefetchShareInviteSettings={ usePrefetchShareInviteSettings() } />
-);
+const ReaderShareWithPrefetch = ( props ) => {
+	const prefetch = usePrefetchShareInviteSettings();
+	return (
+		<ReaderShare { ...props } onShareIntent={ props.isReblogSelection ? undefined : prefetch } />
+	);
+};
 
 const mapStateToProps = ( state ) => {
 	return {

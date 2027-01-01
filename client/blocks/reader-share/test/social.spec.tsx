@@ -391,6 +391,18 @@ describe( 'ReaderSocialShareSelection with share codes', () => {
 		expect( mint.isDone() ).toBe( false );
 	} );
 
+	test( 'shows no placeholder when the feature is off, even while another screen loads settings', () => {
+		mockIsEnabled.mockReturnValue( false );
+		const queryClient = new QueryClient();
+		queryClient.prefetchQuery( {
+			...userSettingsQuery(),
+			queryFn: () => new Promise< UserSettings >( () => {} ),
+		} );
+		renderMenu( { queryClient } );
+
+		expect( screen.queryByText( 'Stop showing me as the sharer' ) ).not.toBeInTheDocument();
+	} );
+
 	test( 'changes nothing when the feature is off', async () => {
 		mockIsEnabled.mockReturnValue( false );
 		const settings = mockSettings();

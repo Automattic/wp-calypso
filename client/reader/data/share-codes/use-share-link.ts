@@ -1,11 +1,11 @@
 import { readShareCodeQuery, userSettingsQuery } from '@automattic/api-queries';
 import config from '@automattic/calypso-config';
 import { useMutationState, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useCallback } from 'react';
-import { useSelector } from 'calypso/state';
+import { useSelector, useStore } from 'calypso/state';
 import { isUserLoggedIn } from 'calypso/state/current-user/selectors';
 import getPrimarySiteId from 'calypso/state/selectors/get-primary-site-id';
 import type { UserSettings } from '@automattic/api-core';
+import type { IAppState } from 'calypso/state/types';
 
 // The key lets every share menu see a change that is still saving, and the scope saves quick
 // changes one at a time, so the last choice wins.
@@ -41,11 +41,13 @@ function addShareCode( url: string, code: string ): string {
 	}
 }
 
-function useIsShareInviteActive(): boolean {
-	const isLoggedIn = useSelector( isUserLoggedIn );
-	// People without a blog have nothing to invite readers to.
-	const hasBlog = useSelector( ( state ) => !! getPrimarySiteId( state ) );
-	return config.isEnabled( 'reader/share-invite' ) && isLoggedIn && hasBlog;
+function isShareInviteActive( state: IAppState ): boolean {
+	return (
+		config.isEnabled( 'reader/share-invite' ) &&
+		isUserLoggedIn( state ) &&
+		// People without a blog have nothing to invite readers to.
+		!! getPrimarySiteId( state )
+	);
 }
 
 /**
@@ -54,13 +56,20 @@ function useIsShareInviteActive(): boolean {
  */
 export function usePrefetchShareInviteSettings(): () => void {
 	const queryClient = useQueryClient();
-	const isActive = useIsShareInviteActive();
-	return useCallback( () => {
-		if ( isActive ) {
-			// The menu refreshes a cached setting when it opens, so any age will do here.
-			queryClient.prefetchQuery( { ...userSettingsQuery(), staleTime: Infinity } );
+	const store = useStore();
+	return () => {
+		// Checked here rather than with useSelector, because every post and comment has a button.
+		if ( ! isShareInviteActive( store.getState() ) ) {
+			return;
 		}
-	}, [ isActive, queryClient ] );
+		const query = userSettingsQuery();
+		// A failed query is always stale, so prefetching it would repeat the request on every hover.
+		if ( queryClient.getQueryState( query.queryKey )?.status === 'error' ) {
+			return;
+		}
+		// The menu refreshes a cached setting when it opens, so any age will do here.
+		queryClient.prefetchQuery( { ...query, staleTime: Infinity } );
+	};
 }
 
 /**
@@ -68,7 +77,7 @@ export function usePrefetchShareInviteSettings(): () => void {
  * user's name.
  */
 export function useShareInviteSettings( options: { enabled?: boolean } = {} ) {
-	const isActive = useIsShareInviteActive();
+	const isActive = useSelector( isShareInviteActive );
 	const { data, isSuccess, isLoading } = useQuery( {
 		...userSettingsQuery(),
 		enabled: isActive && ( options.enabled ?? true ),
@@ -85,7 +94,7 @@ export function useShareInviteSettings( options: { enabled?: boolean } = {} ) {
 	return {
 		// Settings cached by another screen count only while the feature is active.
 		isLoaded: isActive && isSuccess,
-		isLoading,
+		isLoading: isActive && isLoading,
 		isSharingEnabled: ( pendingChange ?? data?.share_invite_enabled ) !== false,
 		isSaving: pendingChange !== undefined,
 	};
