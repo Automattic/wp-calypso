@@ -70,7 +70,7 @@
 		"purchases/cancel-options-cards": false,
 		"purchases/split-cancel-remove": false,
 		"purchases/site-transfer": true,
-		"reader/share-invite": false,
+		"reader/share-invite": true,
 		"resurrected-users/90-day-eligibility": true,
 		"rum-tracking/logstash": true,
 		"sign-in-with-chatgpt": true,
