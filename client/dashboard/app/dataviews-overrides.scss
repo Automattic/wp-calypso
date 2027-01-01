@@ -108,15 +108,6 @@ a.dataviews-url-field {
 		var( --wpds-color-stroke-surface-neutral );
 }
 
-.dataviews__view-actions--infinite-scroll {
-	background-color: var( --wpds-color-background-surface-neutral-strong );
-}
-
-.dataviews-filters__search-widget-filter-combobox__wrapper
-	.dataviews-filters__search-widget-filter-combobox__input::placeholder {
-	color: var( --wpds-color-foreground-content-neutral-weak );
-}
-
 // DataViews gives every table cell a 15ch minimum, and a long title sets the primary column's width,
 // so a table grows wider than its card. Columns size to their content and the primary column
 // takes the space left, cutting a title or address that doesn't fit with an ellipsis.
