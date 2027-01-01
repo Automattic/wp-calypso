@@ -17,6 +17,7 @@ import {
 } from 'calypso/my-sites/checkout/agency-checkout/lib/agency-checkout-params';
 import CalypsoCheckoutHostProvider from 'calypso/my-sites/checkout/calypso-checkout-host-provider';
 import CalypsoShoppingCartProvider from 'calypso/my-sites/checkout/calypso-shopping-cart-provider';
+import CheckoutQueryClientProvider from 'calypso/my-sites/checkout/checkout-query-client-provider';
 import {
 	LeaveCheckoutModal,
 	useCheckoutLeaveModal,
@@ -221,14 +222,21 @@ const CheckoutMasterbar = ( {
 	);
 };
 
+/**
+ * The masterbar renders outside checkout's tree, so it gets checkout's query
+ * client explicitly: otherwise its checkout hooks read the site from Calypso's
+ * client and fetch it a second time alongside checkout.
+ */
 export default function CheckoutMasterbarWrapper( props: Props ) {
 	return (
-		<CalypsoShoppingCartProvider>
-			<CalypsoCheckoutHostProvider canLeave siteSlug={ props.siteSlug }>
-				<ThemeProvider theme={ checkoutTheme }>
-					<CheckoutMasterbar { ...props } />
-				</ThemeProvider>
-			</CalypsoCheckoutHostProvider>
-		</CalypsoShoppingCartProvider>
+		<CheckoutQueryClientProvider>
+			<CalypsoShoppingCartProvider>
+				<CalypsoCheckoutHostProvider canLeave siteSlug={ props.siteSlug }>
+					<ThemeProvider theme={ checkoutTheme }>
+						<CheckoutMasterbar { ...props } />
+					</ThemeProvider>
+				</CalypsoCheckoutHostProvider>
+			</CalypsoShoppingCartProvider>
+		</CheckoutQueryClientProvider>
 	);
 }

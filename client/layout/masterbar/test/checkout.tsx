@@ -1,6 +1,8 @@
 /**
  * @vitest-environment jsdom
  */
+import { queryClient as checkoutQueryClient } from '@automattic/api-queries';
+import { useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { act, screen } from '@testing-library/react';
 import { vi } from 'vitest';
 import { useCheckoutHelpCenter } from 'calypso/my-sites/checkout/src/hooks/use-checkout-help-center';
@@ -21,9 +23,13 @@ vi.mock( 'calypso/my-sites/checkout/src/components/leave-checkout-modal', () => 
 vi.mock( 'calypso/my-sites/checkout/src/hooks/use-checkout-help-center', () => ( {
 	useCheckoutHelpCenter: vi.fn( () => ( { toggleHelpCenter: vi.fn() } ) ),
 } ) );
+const hostProvider = vi.hoisted( () => ( { client: null as QueryClient | null } ) );
 vi.mock( 'calypso/my-sites/checkout/calypso-checkout-host-provider', () => ( {
 	__esModule: true,
-	default: ( { children }: PropsWithChildren ) => children,
+	default: function MockHostProvider( { children }: PropsWithChildren ) {
+		hostProvider.client = useQueryClient();
+		return children;
+	},
 } ) );
 vi.mock( 'calypso/lib/analytics/tracks', () => ( { recordTracksEvent: vi.fn() } ) );
 vi.mock( '../masterbar', () => ( {
@@ -49,6 +55,13 @@ function renderAt( url: string, { sectionName = 'checkout', isJetpackNotAtomic =
 describe( 'CheckoutMasterbar', () => {
 	beforeEach( () => {
 		resolvedRenewalDataStore.reset();
+	} );
+
+	it( "reads checkout data through checkout's query client, so the site is fetched once", () => {
+		hostProvider.client = null;
+		renderAt( '/checkout/example.com' );
+
+		expect( hostProvider.client ).toBe( checkoutQueryClient );
 	} );
 
 	it( 'tells the Help Center when it is on checkout itself', () => {
