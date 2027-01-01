@@ -74,6 +74,9 @@ export default function SiteSidebar() {
 function SiteMenuSidebar( { site }: { site: Site } ) {
 	const siteSlug = site.slug;
 	const siteTypeSupports = getSiteTypeFeatureSupports( site );
+	const isPaused = useRouterState( {
+		select: ( { location } ) => ( location.search as { preview?: string } ).preview === 'paused',
+	} );
 
 	if ( isSiteMigrationInProgress( site ) && ! isSupportSession() ) {
 		return null;
@@ -84,6 +87,20 @@ function SiteMenuSidebar( { site }: { site: Site } ) {
 			<SidebarMenu>
 				<SidebarMenuItem to={ `/sites/${ siteSlug }/trial-ended` }>
 					{ __( 'Trial ended' ) }
+				</SidebarMenuItem>
+			</SidebarMenu>
+		);
+	}
+
+	if ( isPaused ) {
+		return (
+			<SidebarMenu>
+				<SidebarMenuItem
+					icon={ category }
+					to={ `/sites/${ siteSlug }` }
+					search={ { preview: 'paused' } }
+				>
+					{ __( 'Overview' ) }
 				</SidebarMenuItem>
 			</SidebarMenu>
 		);
