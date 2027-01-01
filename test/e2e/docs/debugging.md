@@ -13,11 +13,11 @@
 
 ## Playwright native tools
 
-The Playwright [project page](https://playwright.dev/docs/debug/) has in-depth coverage of various debugging tools.
+The Playwright [project page](https://playwright.dev/docs/debug) has in-depth coverage of various debugging tools.
 
 Of those tools, there are two that are worth calling out as particularly useful:
 
-- [The Playwright Inspector](https://playwright.dev/docs/inspector) - A very easy way to quickly see what's going wrong with a spec you are writing.
+- [The Playwright Inspector](https://playwright.dev/docs/debug#playwright-inspector) - A very easy way to quickly see what's going wrong with a spec you are writing.
 - [The Playwright Trace Viewer](https://playwright.dev/docs/trace-viewer#viewing-the-trace) - Any failing test will write a trace to a `.zip` file. These traces are included when running locally, and they are also included as test artifacts in TeamCity builds.
 
 The rest of this page will cover debugging scenarios unique to WordPress.com and Calypso.

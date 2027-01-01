@@ -43,7 +43,7 @@ For that reason, a more wait-safe option you will often see is...
 
 You can validate something about a given page under test by leveraging Playwright's [waitForSelector](https://playwright.dev/docs/api/class-page#page-wait-for-selector) function (or the comparable [locator.waitFor](https://playwright.dev/docs/api/class-locator#locator-wait-for) function).
 
-Because these functions throw an error if the provided selector is not found within the timeout period, they can be used for validation, as the thrown error will fail the test. This, combined with [Playwright's powerful syntax for text-based selectors](https://playwright.dev/docs/selectors#text-selector), can provide an effective way to do wait-safe validation during a test.
+Because these functions throw an error if the provided selector is not found within the timeout period, they can be used for validation, as the thrown error will fail the test. This, combined with [Playwright's powerful syntax for text-based selectors](https://playwright.dev/docs/other-locators#legacy-text-locator), can provide an effective way to do wait-safe validation during a test.
 
 If you are doing a simple text validation, you can include the `waitForSelector` call directly in the testing spec. However, if the selector is more complicated or has logic, it should be included in the library object class in a function prefixed with `validate*`.
 

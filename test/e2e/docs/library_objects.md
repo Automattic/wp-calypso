@@ -4,7 +4,7 @@
 
 The `@automattic/calypso-e2e` package offers a set of library objects patterned after the Page Object Model. When developing a new test spec, try to leverage these objects as much as possible. Doing so will reduce code duplication and make test development faster.
 
-For a brief introduction to Page Object Models, please refer to [this page](https://playwright.dev/docs/test-pom).
+For a brief introduction to Page Object Models, please refer to [this page](https://playwright.dev/docs/pom).
 
 > ⚠️ **If adding a new library object file to `calypso-e2e`**: Make sure you update `index.ts` in the same directory to export the file's content otherwise it won't be available from the test project.
 
