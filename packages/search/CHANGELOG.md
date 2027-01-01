@@ -2,6 +2,7 @@
 
 - Breaking: Require `@wordpress/base-styles` ^15.3.1, `@wordpress/components` ^45.2.1, `@wordpress/compose` ^9.4.1 and `@wordpress/react-i18n` ^5.4.1.
 - Require `@wordpress/icons` ^21.2.1, whose icons are drawn with strokes that take their color from `color` rather than `fill`.
+- Update `fuse.js` to 7.5, which can order some search results differently.
 
 ## 1.1.2
 

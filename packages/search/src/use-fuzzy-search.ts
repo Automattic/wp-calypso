@@ -1,4 +1,4 @@
-import Fuse from 'fuse.js';
+import Fuse, { type IFuseOptions } from 'fuse.js';
 import { useMemo } from 'react';
 
 const defaultOptions = {
@@ -11,12 +11,12 @@ type KeysProp< T > = T extends string
 			keys?: never;
 		}
 	: {
-			keys: Fuse.IFuseOptions< T >[ 'keys' ];
+			keys: IFuseOptions< T >[ 'keys' ];
 		};
 
 export type UseFuzzySearchOptions< T > = {
 	data: T[];
-	options?: Partial< Fuse.IFuseOptions< T > >;
+	options?: Partial< IFuseOptions< T > >;
 	query?: string;
 } & Pick< KeysProp< T >, 'keys' >;
 
