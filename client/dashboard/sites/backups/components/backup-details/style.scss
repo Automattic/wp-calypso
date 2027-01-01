@@ -1,9 +1,8 @@
 @import '@wordpress/base-styles/variables';
-@import '@wordpress/base-styles/colors';
 
 .backup-details__file-browser {
 	.file-browser-header {
-		border-bottom: 1px solid $gray-100;
+		border-bottom: 1px solid var( --wpds-color-stroke-surface-neutral-weak );
 		padding-bottom: 8px;
 		margin: 8px 0;
 	}
