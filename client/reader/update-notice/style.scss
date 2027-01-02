@@ -1,18 +1,38 @@
 @import "calypso/assets/stylesheets/shared/functions/z-index";
 
 @import "@automattic/typography/styles/variables";
+@import "@wordpress/base-styles/variables";
 
 // New Posts Notice
 // Slides in when there are new posts available
+.reader-update-notice__wrapper {
+	position: sticky;
+	top: calc( max( var( --masterbar-height, 0px ), var( --nav-2026-height, 0px ) ) + 16px );
+	height: 0;
+	display: flex;
+	justify-content: center;
+	align-items: flex-start;
+	z-index: z-index( 'root', '.reader-update-notice' );
+	pointer-events: none;
+}
+
+// Logged-in global Reader scrolls inside `.layout__primary > div > div`,
+// which already starts below the masterbar.
+body.is-section-reader div.layout.is-global-sidebar-visible .reader-update-notice__wrapper {
+	top: 16px;
+}
+
 .reader-update-notice {
-	position: fixed;
-	right: 16px;
-	top: calc( var( --masterbar-height ) + 16px );
+	position: relative;
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
 	background: color-mix( in srgb, var( --color-accent ) 96%, transparent );
-	padding: 8px 18px 8px 34px;
+	padding-block: 8px;
+	padding-inline: 12px 16px;
 	border-radius: 24px;
 	color: var( --color-text-inverted );
-	z-index: z-index( 'root', '.reader-update-notice' );
+	box-shadow: $elevation-small;
 	margin: 0;
 	box-sizing: border-box;
 	opacity: 0;
@@ -20,17 +40,12 @@
 	pointer-events: none;
 	transition:
 		background 0.15s ease-in-out,
+		opacity 0.2s ease-in-out,
 		transform 0.2s cubic-bezier( 0.175, 0.885, 0.32, 1.275 );
 	font-size: $font-body;
 
-	@media ( min-width: 600px ) {
-		top: calc( var( --masterbar-height ) + ( 24px * 2 ) );
-		right: calc( 24px * 2 );
-	}
-
-	@media ( min-width: 782px ) {
-		top: calc( var( --masterbar-height ) + 32px );
-		right: 32px;
+	@media ( prefers-reduced-motion: reduce ) {
+		transition: none;
 	}
 
 	&:hover {
@@ -47,7 +62,5 @@
 
 .reader-update-notice .gridicon {
 	fill: currentColor;
-	display: inline-block;
-	position: absolute;
-	left: 10px;
+	flex-shrink: 0;
 }
