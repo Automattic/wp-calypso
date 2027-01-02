@@ -218,7 +218,7 @@ export function useProductInstall( {
 	const uploadedPluginSlug = useSelector( ( state ) =>
 		getUploadedPluginId( state, siteId )
 	) as string;
-	const uploadErrorPluginSlug = pluginUploadError?.plugin_slug;
+	const uploadErrorPluginSlug = pluginUploadError?.data?.plugin_slug;
 	const pluginUploadFile = useSelector( ( state ) => getPluginUploadFile( state, siteId ) );
 	const pluginUploadComplete = useSelector( ( state ) => isPluginUploadComplete( state, siteId ) );
 	// A zip upload that brought the site to Atomic. Its plugin arrives with the transfer rather than
@@ -247,9 +247,6 @@ export function useProductInstall( {
 		marketplacePlugin,
 		isWporgPlugin: ( marketplacePluginError as { status?: number } | null )?.status === 404,
 	} );
-	const existingPlugin = useSelector( ( state ) =>
-		uploadErrorPluginSlug ? getPluginOnSite( state, siteId, uploadErrorPluginSlug ) : undefined
-	);
 	const pluginActive = useSelector( ( state ) =>
 		isPluginActive( state, siteId, installedPluginSlug )
 	);
@@ -416,8 +413,8 @@ export function useProductInstall( {
 			return {
 				type: 'plugin-exists',
 				pluginSlug: uploadErrorPluginSlug,
-				installedVersion: existingPlugin?.version,
-				uploadedVersion: pluginUploadError?.plugin_version,
+				installedVersion: pluginUploadError?.data?.installed_version,
+				uploadedVersion: pluginUploadError?.data?.plugin_version,
 			};
 		}
 		if ( pluginExists ) {

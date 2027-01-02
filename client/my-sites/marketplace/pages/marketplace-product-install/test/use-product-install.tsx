@@ -153,17 +153,6 @@ const withReplaceCandidate = ( uploadError: object ) => ( {
 			uploadError: { [ SITE_ID ]: uploadError },
 			uploadFile: { [ SITE_ID ]: { name: 'plugin.zip' } },
 		},
-		installed: {
-			plugins: {
-				[ SITE_ID ]: [
-					{
-						slug: 'hello-dolly',
-						version: '1.6',
-						active: false,
-					},
-				],
-			},
-		},
 	},
 } );
 
@@ -271,8 +260,11 @@ describe( 'useProductInstall', () => {
 				{},
 				withReplaceCandidate( {
 					error: 'folder_exists',
-					plugin_slug: 'hello-dolly',
-					plugin_version: '2.0',
+					data: {
+						plugin_slug: 'hello-dolly',
+						plugin_version: '2.0',
+						installed_version: '1.6',
+					},
 				} )
 			);
 
@@ -287,7 +279,7 @@ describe( 'useProductInstall', () => {
 		it( 'keeps the existing rejection when the backend slug is missing', () => {
 			const { result } = renderProductInstall(
 				{},
-				withReplaceCandidate( { error: 'folder_exists', plugin_version: '2.0' } )
+				withReplaceCandidate( { error: 'folder_exists', data: { plugin_version: '2.0' } } )
 			);
 
 			expect( result.current.error ).toEqual( { type: 'rejected-upload', reason: 'exists' } );
@@ -298,8 +290,7 @@ describe( 'useProductInstall', () => {
 				{},
 				withUploadError( {
 					error: 'folder_exists',
-					plugin_slug: 'hello-dolly',
-					plugin_version: '2.0',
+					data: { plugin_slug: 'hello-dolly', plugin_version: '2.0' },
 				} )
 			);
 
