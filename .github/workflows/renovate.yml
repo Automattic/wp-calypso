@@ -50,7 +50,7 @@ concurrency:
   group: renovate-${{ github.ref }}
 
 env:
-  RENOVATE_VERSION: 44.239.1
+  RENOVATE_VERSION: 44.264.1
   cache_archive: renovate_cache.tar.gz
   # This is the dir renovate provides -- if we set our own, we run into permissions issues.
   cache_dir: /tmp/renovate/cache/renovate/repository
