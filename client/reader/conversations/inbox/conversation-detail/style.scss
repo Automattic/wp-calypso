@@ -1,6 +1,5 @@
 @import '@wordpress/base-styles/colors';
 
-// Calypso defines the WPDS tokens only after another page loads them, so fall back until then.
 $conversations-inbox-stroke: var( --wpds-color-stroke-surface-neutral-weak, #f0f0f0 );
 $conversations-inbox-duration: var( --wpds-motion-duration-sm, 100ms );
 $conversations-inbox-easing: var( --wpds-motion-easing-balanced, cubic-bezier( 0.4, 0, 0.2, 1 ) );

@@ -25,6 +25,43 @@
 	transition: opacity 1ms;
 }
 
+/* Page-wide brand and focus colors --------------------------------------------------- *
+ * `@wordpress/theme/design-tokens.css` pins these tokens to the default blue at :root,
+ * bypassing the `--wp-admin-theme-color` fallbacks of `@wordpress/ui` and DataViews. Point
+ * them back at the color scheme, using the expressions those fallbacks use.
+ *
+ * Skipped while the page is dark: `ThemeProvider` then sets dark tokens on <html>, which
+ * these would shadow, and the dark theme derives `--wp-admin-theme-color` from them, so
+ * mapping them back would be circular.
+ *
+ * Anchored on <body>, since Odyssey Stats puts `.color-scheme` on elements inside wp-admin.
+ * Zero specificity, so a theme that maps its own tokens, like A4A's below, still wins. */
+@mixin brand-tokens-from-admin-theme-color {
+	--wpds-color-stroke-focus: var(--wp-admin-theme-color, #3858e9);
+	--wpds-color-foreground-interactive-brand: var(--wp-admin-theme-color, #3858e9);
+	--wpds-color-foreground-interactive-brand-active: color-mix(in oklch, var(--wp-admin-theme-color, #3858e9) 52%, #000);
+	--wpds-color-foreground-interactive-brand-strong: #fff;
+	--wpds-color-foreground-interactive-brand-strong-active: #fff;
+	--wpds-color-stroke-interactive-brand: var(--wp-admin-theme-color, #3858e9);
+	--wpds-color-stroke-interactive-brand-active: color-mix(in oklch, var(--wp-admin-theme-color, #3858e9) 84%, #000);
+	--wpds-color-background-interactive-brand-weak-active: color-mix(in oklch, var(--wp-admin-theme-color, #3858e9) 13%, #fff);
+	--wpds-color-background-interactive-brand-strong: var(--wp-admin-theme-color, #3858e9);
+	--wpds-color-background-interactive-brand-strong-active: color-mix(in oklch, var(--wp-admin-theme-color, #3858e9) 93%, #000);
+	--wpds-color-background-thumb-brand: var(--wp-admin-theme-color, #3858e9);
+	--wpds-color-background-thumb-brand-active: var(--wp-admin-theme-color, #3858e9);
+	--wpds-color-background-indicator-brand: var(--wp-admin-theme-color, #3858e9);
+}
+
+:where(:root:not([data-theme="dark"], [data-theme="system"])) :where(body.color-scheme, body.color-scheme .color-scheme, .theme-jetpack-cloud) {
+	@include brand-tokens-from-admin-theme-color;
+}
+
+@media not (prefers-color-scheme: dark) {
+	:where(:root[data-theme="system"]) :where(body.color-scheme, body.color-scheme .color-scheme, .theme-jetpack-cloud) {
+		@include brand-tokens-from-admin-theme-color;
+	}
+}
+
 /* Checked controls -------------------------------------------------------------------- *
  * Checkboxes, toggles and radios fill with this token before the admin theme color, and
  * `@wordpress/theme` pins it to the default blue at :root. Set it on the controls so they

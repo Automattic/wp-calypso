@@ -29,6 +29,7 @@ import initialReducer from 'calypso/state/reducer';
 import { setStore } from 'calypso/state/redux-store';
 import { TrackNavigations } from './bilmur-spa';
 import RecordPageView from './tracks/record-page-view';
+import '@wordpress/theme/design-tokens.css';
 import './styles/styles.scss';
 
 const setupReduxStore = ( user: CurrentUser ) => {

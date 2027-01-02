@@ -6,6 +6,7 @@ import InvalidActionPage from './invalid-action';
 import RegistrantVerificationPage from './registrant-verification';
 import TransferAwayConfirmationPage from './transfer-away-confirmation';
 
+import '@wordpress/theme/design-tokens.css';
 import 'calypso/assets/stylesheets/style.scss';
 import './style.scss';
 

@@ -11,6 +11,7 @@ import { setStore } from 'calypso/state/redux-store';
 import { setupMiddlewares, configureReduxStore } from './common';
 import createStore from './store';
 
+import '@wordpress/theme/design-tokens.css';
 import 'calypso/assets/stylesheets/style.scss';
 
 async function main() {
