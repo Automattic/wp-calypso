@@ -41,7 +41,7 @@
 	],
 	"types": "dist",
 	"dependencies": {
-		"@base-ui/react": "^1.9.0",
+		"@base-ui/react": "^1.10.0",
 		"@daypicker/react": "^10.0.3",
 		"@wordpress/base-styles": "15.3.1",
 		"@wordpress/element": "catalog:",
