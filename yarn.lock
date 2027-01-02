@@ -11516,10 +11516,10 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@zip.js/zip.js@npm:2.29.0":
-  version: 2.29.0
-  resolution: "@zip.js/zip.js@npm:2.29.0"
-  checksum: 10c0/8e859bf508c5a6128794dc7eaad42a1c0a7cdd406b9fe5e227eff0bf4b02d82eda870692fd9a63a45eb6a4e48ce198a5d1edf221a01b8e8037bf986aaedff39a
+"@zip.js/zip.js@npm:2.31.1":
+  version: 2.31.1
+  resolution: "@zip.js/zip.js@npm:2.31.1"
+  checksum: 10c0/227c187664a8aea1f9b01bea46607dfd0a88699d8aed703419ab147ad13f78dd20aa62d3396407728f2025265ee19723af466970bd399e2509bf7de591009c62
   languageName: node
   linkType: hard
 
@@ -11529,7 +11529,7 @@ __metadata:
   dependencies:
     "@automattic/calypso-eslint-config": "workspace:^"
     "@electron/notarize": "npm:^3.1.2"
-    "@zip.js/zip.js": "npm:2.29.0"
+    "@zip.js/zip.js": "npm:2.31.1"
     electron: "npm:42.11.18"
     electron-builder: "npm:26.18.0"
     electron-updater: "npm:6.8.11"
@@ -12643,7 +12643,7 @@ __metadata:
     "@wordpress/url": "catalog:"
     "@wordpress/warning": "catalog:"
     "@wp-playground/mcp": "npm:3.1.73"
-    "@zip.js/zip.js": "npm:2.29.0"
+    "@zip.js/zip.js": "npm:2.31.1"
     autoprefixer: "npm:^10.7.1"
     autosize: "npm:^4.0.4"
     browser-filesaver: "npm:^1.1.1"
@@ -25707,7 +25707,7 @@ __metadata:
     "@wordpress/stylelint-config": "catalog:"
     "@wordpress/url": "catalog:"
     "@wp-playground/mcp": "npm:3.1.73"
-    "@zip.js/zip.js": "npm:2.29.0"
+    "@zip.js/zip.js": "npm:2.31.1"
     autoprefixer: "npm:^10.7.1"
     babel-loader: "npm:^10.1.1"
     calypso: "workspace:^"
@@ -25802,7 +25802,7 @@ __metadata:
     "@ghostery/adblocker-playwright": "npm:2.20.3"
     "@playwright/browser-chromium": "npm:1.66.1"
     "@playwright/test": "npm:1.66.1"
-    "@zip.js/zip.js": "npm:2.29.0"
+    "@zip.js/zip.js": "npm:2.31.1"
     eslint: "npm:^10.17.0"
     eslint-plugin-playwright: "npm:^2.12.3"
     mailosaur: "npm:^8.8.1"
