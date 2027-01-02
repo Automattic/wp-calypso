@@ -221,7 +221,7 @@ class ThemeShowcase extends Component {
 			{
 				key: 'all',
 				get name() {
-					return translate( 'All' );
+					return translate( 'All price tiers' );
 				},
 			},
 			...tiers,
