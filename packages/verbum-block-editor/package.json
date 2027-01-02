@@ -65,7 +65,7 @@
 		"@automattic/calypso-eslint-config": "workspace:^",
 		"@automattic/calypso-typescript-config": "workspace:^",
 		"@automattic/languages": "workspace:^",
-		"@typescript-eslint/parser": "^8.77.0",
+		"@typescript-eslint/parser": "^8.79.0",
 		"@typescript/native": "npm:typescript@^7.1.2",
 		"css-loader": "^7.1.5",
 		"eslint": "^10.17.0",
