@@ -5,10 +5,11 @@ import {
 	Button,
 	Modal,
 } from '@wordpress/components';
-import { createInterpolateElement } from '@wordpress/element';
 import { __, _n, sprintf } from '@wordpress/i18n';
+import { check } from '@wordpress/icons';
 import { Notice } from '@wordpress/ui';
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useDispatch, useSelector, useStore } from 'react-redux';
 import { reportRequestError } from '../../panel/helpers/log-error';
 import { recordTracksEvent } from '../../panel/helpers/stats';
@@ -26,11 +27,8 @@ import type { ThunkDispatch } from 'redux-thunk';
 // is shown as having "this many or more".
 export const UNREAD_IDS_LIMIT = 200;
 
-// About two screens of rows. Above it, most of what's marked hasn't been seen, so the link asks first.
-export const CONFIRM_ABOVE = 20;
-
-// Each link's count, to list the unread notes again after any of them marks them all as read. The
-// Dashboard can show the panel's link over the page's.
+// Each button's count, to list the unread notes again after any of them marks them all as read. The
+// Dashboard can show the panel's button over the page's.
 const unreadCounts = new Set< () => Promise< void > >();
 
 const getNewestNoteKey = ( state: unknown ) => {
@@ -108,39 +106,32 @@ function useUnreadCount() {
 }
 
 type MarkAllAsReadProps = {
-	/** Called when the link held the focus and went away because nothing is unread any more. */
+	/** Called when the button held the focus and went away because nothing is unread any more. */
 	onFocusLost?: () => void;
+	noticeContainer?: HTMLDivElement | null;
 };
 
-/**
- * A "Mark N as read" link that marks every unread note on the account as read. Above
- * `CONFIRM_ABOVE` notes it asks first, in a modal.
- */
-export default function MarkAllAsRead( { onFocusLost }: MarkAllAsReadProps ) {
+export default function MarkAllAsRead( { onFocusLost, noticeContainer }: MarkAllAsReadProps ) {
 	const { client } = useAppContext();
 	const dispatch = useDispatch< ThunkDispatch< unknown, unknown, UnknownAction > >();
 	const { count, hasMore, refresh } = useUnreadCount();
 	const [ isBusy, setIsBusy ] = useState( false );
 	const [ hasError, setHasError ] = useState( false );
 	const [ isConfirming, setIsConfirming ] = useState( false );
-	const wrapperRef = useRef< HTMLDivElement >( null );
 	const refocusRef = useRef( false );
 	// The modal's close button, Esc and outside click call `onRequestClose` after its exit
 	// animation, so another close or a click on Mark all as read can come first. Only the first
 	// one counts.
 	const isConfirmingRef = useRef( false );
 
-	const needsConfirm = hasMore || count > CONFIRM_ABOVE;
-
-	const markAll = async ( { fromModal = false } = {} ) => {
-		// The modal returns the focus to the link as it closes, after this runs.
-		refocusRef.current = fromModal || !! wrapperRef.current?.contains( document.activeElement );
+	const markAll = async () => {
+		refocusRef.current = true;
 		setIsBusy( true );
 		setHasError( false );
 
 		const isMarked = await dispatch( markAllRead( client ) );
 		if ( isMarked ) {
-			// The other links count again in the background, so that a slow answer for them doesn't keep this one busy.
+			// The other buttons count again in the background, so that a slow answer for them doesn't keep this one busy.
 			unreadCounts.forEach( ( refreshCount ) => refreshCount !== refresh && refreshCount() );
 			await refresh();
 		} else {
@@ -152,13 +143,9 @@ export default function MarkAllAsRead( { onFocusLost }: MarkAllAsReadProps ) {
 	};
 
 	const handleClick = () => {
-		if ( needsConfirm ) {
-			setHasError( false );
-			isConfirmingRef.current = true;
-			setIsConfirming( true );
-			return;
-		}
-		markAll();
+		setHasError( false );
+		isConfirmingRef.current = true;
+		setIsConfirming( true );
 	};
 
 	const stopConfirming = () => {
@@ -179,7 +166,7 @@ export default function MarkAllAsRead( { onFocusLost }: MarkAllAsReadProps ) {
 	const handleConfirm = () => {
 		setIsConfirming( false );
 		if ( stopConfirming() ) {
-			markAll( { fromModal: true } );
+			markAll();
 		}
 	};
 
@@ -203,7 +190,7 @@ export default function MarkAllAsRead( { onFocusLost }: MarkAllAsReadProps ) {
 		}
 	};
 
-	// The link goes away once nothing is unread, which would drop its focus.
+	// The button goes away once nothing is unread, which would drop its focus.
 	useEffect( () => {
 		if ( ! refocusRef.current || isBusy ) {
 			return;
@@ -218,12 +205,12 @@ export default function MarkAllAsRead( { onFocusLost }: MarkAllAsReadProps ) {
 	const label = hasMore
 		? sprintf(
 				/* translators: %d is a number of notifications. The plus sign means "or more". */
-				__( 'Mark <strong>%d+</strong> as read' ),
+				__( 'Mark %d+ as read' ),
 				count
 			)
 		: sprintf(
 				/* translators: %d is the number of unread notifications. */
-				_n( 'Mark <strong>%d</strong> as read', 'Mark <strong>%d</strong> as read', count ),
+				_n( 'Mark %d as read', 'Mark %d as read', count ),
 				count
 			);
 
@@ -235,34 +222,50 @@ export default function MarkAllAsRead( { onFocusLost }: MarkAllAsReadProps ) {
 				count
 			);
 		}
-		// The count can drop to one while the modal is open. It is checked here, not left to `_n`,
-		// since some languages use the singular form for 21, 31 and so on.
+		// Some languages use the singular form for 21, 31 and so on.
 		if ( count === 1 ) {
 			return __( 'Mark 1 notification as read?' );
 		}
 		return sprintf(
-			/* translators: %d is the number of unread notifications, usually more than 20. */
+			/* translators: %d is the number of unread notifications. */
 			_n( 'Mark all %d notifications as read?', 'Mark all %d notifications as read?', count ),
 			count
 		);
 	};
 
+	const notice = (
+		<Notice.List>
+			{ hasError && (
+				<Notice.Root
+					className="wpnc-app__mark-all-read-error"
+					intent="error"
+					politeness="assertive"
+				>
+					<Notice.Description>
+						{ __( 'Couldn’t mark your notifications as read. Try again.' ) }
+					</Notice.Description>
+					<Notice.CloseIconButton onClick={ () => setHasError( false ) } />
+				</Notice.Root>
+			) }
+		</Notice.List>
+	);
+
 	return (
-		<div ref={ wrapperRef } className="wpnc-app__mark-all-read">
+		<>
 			{ count > 0 && (
 				<Button
-					__next40pxDefaultSize
-					variant="link"
+					size="small"
+					icon={ check }
+					label={ label }
+					aria-haspopup="dialog"
 					disabled={ isBusy }
 					accessibleWhenDisabled
 					onClick={ handleClick }
-				>
-					<span>{ createInterpolateElement( label, { strong: <strong /> } ) }</span>
-				</Button>
+				/>
 			) }
 			{ /* Laid out like the Dashboard's site delete modal (client/dashboard/sites/site-delete-modal);
 			   the HStack matches its ButtonStack, which this app can't import, and wraps where longer
-			   labels don't fit side by side. The modal returns the focus to the link as it closes. */ }
+			   labels don't fit side by side. The modal returns the focus to the button as it closes. */ }
 			{ isConfirming && (
 				<Modal
 					title={ getQuestion() }
@@ -287,20 +290,7 @@ export default function MarkAllAsRead( { onFocusLost }: MarkAllAsReadProps ) {
 					</VStack>
 				</Modal>
 			) }
-			<Notice.List>
-				{ hasError && (
-					<Notice.Root
-						className="wpnc-app__mark-all-read-error"
-						intent="error"
-						politeness="assertive"
-					>
-						<Notice.Description>
-							{ __( 'Couldn’t mark your notifications as read. Try again.' ) }
-						</Notice.Description>
-						<Notice.CloseIconButton onClick={ () => setHasError( false ) } />
-					</Notice.Root>
-				) }
-			</Notice.List>
-		</div>
+			{ noticeContainer ? createPortal( notice, noticeContainer ) : notice }
+		</>
 	);
 }

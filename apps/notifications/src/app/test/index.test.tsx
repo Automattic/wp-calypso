@@ -276,7 +276,7 @@ describe( 'NotificationApp', () => {
 		it.each( [
 			[ 'shows', true ],
 			[ 'leaves out', false ],
-		] )( '%s the link under the tabs as the host says', async ( _, isMarkAllAsReadEnabled ) => {
+		] )( '%s the button in the header as the host says', async ( _, isMarkAllAsReadEnabled ) => {
 			store.dispatch( actions.notes.addNotes( [ makeNote( 801, 'First comment' ) ] ) );
 			store.dispatch( actions.ui.loadedNotes() );
 			render(
@@ -284,11 +284,11 @@ describe( 'NotificationApp', () => {
 			);
 
 			await screen.findByRole( 'button', { name: 'First comment' } );
-			const link = await screen
+			const button = await screen
 				.findByRole( 'button', { name: 'Mark 1 as read' } )
 				.catch( () => null );
 
-			expect( !! link ).toBe( isMarkAllAsReadEnabled );
+			expect( !! button ).toBe( isMarkAllAsReadEnabled );
 			expect( listNotes ).toHaveBeenCalledTimes( isMarkAllAsReadEnabled ? 1 : 0 );
 		} );
 

@@ -7,7 +7,7 @@ import { init as initWpcom } from '../../../panel/rest-client/wpcom';
 import { store, init as initState } from '../../../panel/state';
 import actions from '../../../panel/state/actions';
 import { AppProvider } from '../../context';
-import MarkAllAsRead, { CONFIRM_ABOVE, UNREAD_IDS_LIMIT } from '../mark-all-read';
+import MarkAllAsRead, { UNREAD_IDS_LIMIT } from '../mark-all-read';
 import type { Client } from '../../types';
 import type { Mock } from 'vitest';
 
@@ -38,7 +38,7 @@ describe( 'MarkAllAsRead', () => {
 	let markAll: Mock< ( body: unknown ) => Promise< unknown > >;
 	const client = { refreshFilteredNotes: vi.fn() } as unknown as Client;
 
-	const renderLink = ( onFocusLost?: () => void ) =>
+	const renderButton = ( onFocusLost?: () => void ) =>
 		render(
 			<Provider store={ store }>
 				<AppProvider client={ client } locale="en">
@@ -47,7 +47,7 @@ describe( 'MarkAllAsRead', () => {
 			</Provider>
 		);
 
-	const findLink = ( name: string ) => screen.findByRole( 'button', { name } );
+	const findButton = ( name: string ) => screen.findByRole( 'button', { name } );
 
 	beforeEach( () => {
 		localStorage.clear();
@@ -76,9 +76,9 @@ describe( 'MarkAllAsRead', () => {
 		serverUnreadIds = range( 12 );
 		store.dispatch( actions.notes.addNotes( [ makeNote( 1 ), makeNote( 2 ) ] ) );
 
-		renderLink();
+		renderButton();
 
-		expect( await findLink( 'Mark 12 as read' ) ).toBeVisible();
+		expect( await findButton( 'Mark 12 as read' ) ).toBeVisible();
 		expect( getCalls ).toEqual( [
 			{
 				path: '/notifications/',
@@ -91,15 +91,15 @@ describe( 'MarkAllAsRead', () => {
 		serverUnreadIds = range( UNREAD_IDS_LIMIT );
 		store.dispatch( actions.notes.addNotes( [ makeNote( 1 ) ] ) );
 
-		renderLink();
+		renderButton();
 
-		expect( await findLink( `Mark ${ UNREAD_IDS_LIMIT }+ as read` ) ).toBeVisible();
+		expect( await findButton( `Mark ${ UNREAD_IDS_LIMIT }+ as read` ) ).toBeVisible();
 	} );
 
 	it( 'shows nothing when every note is read', async () => {
 		store.dispatch( actions.notes.addNotes( [ makeNote( 1, 1 ) ] ) );
 
-		renderLink();
+		renderButton();
 
 		await waitFor( () => expect( getCalls ).toHaveLength( 1 ) );
 		expect( screen.queryByRole( 'button' ) ).not.toBeInTheDocument();
@@ -108,7 +108,7 @@ describe( 'MarkAllAsRead', () => {
 	it( 'shows nothing until the notes have loaded', () => {
 		serverUnreadIds = range( 3 );
 
-		renderLink();
+		renderButton();
 
 		expect( getCalls ).toEqual( [] );
 		expect( screen.queryByRole( 'button' ) ).not.toBeInTheDocument();
@@ -123,13 +123,13 @@ describe( 'MarkAllAsRead', () => {
 			},
 		} );
 		store.dispatch( actions.notes.addNotes( [ makeNote( 1 ) ] ) );
-		renderLink();
+		renderButton();
 
 		expect( screen.queryByRole( 'button' ) ).not.toBeInTheDocument();
 
 		await act( async () => answer( { notes: range( 30 ).map( ( id ) => ( { id } ) ) } ) );
 
-		expect( await findLink( 'Mark 30 as read' ) ).toBeVisible();
+		expect( await findButton( 'Mark 30 as read' ) ).toBeVisible();
 	} );
 
 	it( 'goes by the loaded notes, and asks first, when the account’s unread notes can’t be counted', async () => {
@@ -147,9 +147,9 @@ describe( 'MarkAllAsRead', () => {
 			},
 		} );
 		store.dispatch( actions.notes.addNotes( [ makeNote( 1 ), makeNote( 2 ) ] ) );
-		renderLink();
+		renderButton();
 
-		await user.click( await findLink( 'Mark 2+ as read' ) );
+		await user.click( await findButton( 'Mark 2+ as read' ) );
 
 		expect(
 			within( screen.getByRole( 'dialog' ) ).getByRole( 'heading', {
@@ -166,42 +166,42 @@ describe( 'MarkAllAsRead', () => {
 			store.dispatch( actions.notes.addNotes( [ makeNote( 3 ) ] ) );
 		} );
 
-		expect( await findLink( 'Mark 3 as read' ) ).toBeVisible();
+		expect( await findButton( 'Mark 3 as read' ) ).toBeVisible();
 	} );
 
 	it( 'counts down when a note is opened', async () => {
 		serverUnreadIds = [ 1, 2 ];
 		store.dispatch( actions.notes.addNotes( [ makeNote( 1 ), makeNote( 2 ) ] ) );
-		renderLink();
-		await findLink( 'Mark 2 as read' );
+		renderButton();
+		await findButton( 'Mark 2 as read' );
 
 		act( () => {
 			store.dispatch( actions.notes.readNote( 2 ) );
 		} );
 
-		expect( await findLink( 'Mark 1 as read' ) ).toBeVisible();
+		expect( await findButton( 'Mark 1 as read' ) ).toBeVisible();
 	} );
 
 	it( 'counts again when a newer note arrives', async () => {
 		serverUnreadIds = [ 1 ];
 		store.dispatch( actions.notes.addNotes( [ makeNote( 1 ) ] ) );
-		renderLink();
-		await findLink( 'Mark 1 as read' );
+		renderButton();
+		await findButton( 'Mark 1 as read' );
 
 		serverUnreadIds = [ 1, 7, 8 ];
 		act( () => {
 			store.dispatch( actions.notes.addNotes( [ makeNote( 8 ) ] ) );
 		} );
 
-		expect( await findLink( 'Mark 3 as read' ) ).toBeVisible();
+		expect( await findButton( 'Mark 3 as read' ) ).toBeVisible();
 	} );
 
 	it( 'says "or more", and asks first, while the unread notes are counted again for a newer note', async () => {
 		const user = userEvent.setup();
 		serverUnreadIds = range( 19 );
 		store.dispatch( actions.notes.addNotes( [ makeNote( 1 ) ] ) );
-		renderLink();
-		await findLink( 'Mark 19 as read' );
+		renderButton();
+		await findButton( 'Mark 19 as read' );
 
 		let answer: ( response: unknown ) => void = () => {};
 		initWpcom( {
@@ -214,7 +214,7 @@ describe( 'MarkAllAsRead', () => {
 			store.dispatch( actions.notes.addNotes( [ makeNote( 22 ) ] ) );
 		} );
 
-		await user.click( await findLink( 'Mark 20+ as read' ) );
+		await user.click( await findButton( 'Mark 20+ as read' ) );
 
 		const dialog = screen.getByRole( 'dialog' );
 		expect(
@@ -233,8 +233,8 @@ describe( 'MarkAllAsRead', () => {
 		const user = userEvent.setup();
 		serverUnreadIds = range( 19, 2 );
 		store.dispatch( actions.notes.addNotes( [ makeNote( 1, 1 ) ] ) );
-		renderLink();
-		await findLink( 'Mark 19 as read' );
+		renderButton();
+		await findButton( 'Mark 19 as read' );
 
 		let answer: ( response: unknown ) => void = () => {};
 		initWpcom( {
@@ -246,7 +246,7 @@ describe( 'MarkAllAsRead', () => {
 		act( () => {
 			store.dispatch( actions.notes.addNotes( [ makeNote( 22 ) ] ) );
 		} );
-		await user.click( await findLink( 'Mark 20+ as read' ) );
+		await user.click( await findButton( 'Mark 20+ as read' ) );
 
 		await act( async () => answer( { notes: [ { id: 22 } ] } ) );
 
@@ -262,9 +262,10 @@ describe( 'MarkAllAsRead', () => {
 		const onFocusLost = vi.fn();
 		serverUnreadIds = range( 12 );
 		store.dispatch( actions.notes.addNotes( [ makeNote( 1 ), makeNote( 2 ) ] ) );
-		renderLink( onFocusLost );
+		renderButton( onFocusLost );
 
-		await user.click( await findLink( 'Mark 12 as read' ) );
+		await user.click( await findButton( 'Mark 12 as read' ) );
+		await user.click( screen.getByRole( 'button', { name: 'Mark all as read' } ) );
 
 		await waitFor( () => expect( screen.queryByRole( 'button' ) ).not.toBeInTheDocument() );
 		expect( markAll ).toHaveBeenCalledTimes( 1 );
@@ -275,8 +276,8 @@ describe( 'MarkAllAsRead', () => {
 		await waitFor( () => expect( onFocusLost ).toHaveBeenCalledTimes( 1 ) );
 	} );
 
-	// The Dashboard can show the panel's link over the page's.
-	it( 'counts again in every link once one of them marks everything as read', async () => {
+	// The Dashboard can show the panel's button over the page's.
+	it( 'counts again in every button once one of them marks everything as read', async () => {
 		const user = userEvent.setup();
 		serverUnreadIds = range( 12 );
 		store.dispatch( actions.notes.addNotes( [ makeNote( 1 ), makeNote( 2 ) ] ) );
@@ -293,11 +294,12 @@ describe( 'MarkAllAsRead', () => {
 			expect( screen.getAllByRole( 'button', { name: 'Mark 12 as read' } ) ).toHaveLength( 2 )
 		);
 		await user.click( screen.getAllByRole( 'button', { name: 'Mark 12 as read' } )[ 0 ] );
+		await user.click( screen.getByRole( 'button', { name: 'Mark all as read' } ) );
 
 		await waitFor( () => expect( screen.queryByRole( 'button' ) ).not.toBeInTheDocument() );
 	} );
 
-	it( 'goes away without waiting for the other links to count again', async () => {
+	it( 'goes away without waiting for the other buttons to count again', async () => {
 		const user = userEvent.setup();
 		const onFocusLost = vi.fn();
 		serverUnreadIds = range( 12 );
@@ -314,12 +316,12 @@ describe( 'MarkAllAsRead', () => {
 				</AppProvider>
 			</Provider>
 		);
-		const [ link, otherLink ] = await waitFor( () => {
-			const links = screen.getAllByRole( 'button', { name: 'Mark 12 as read' } );
-			expect( links ).toHaveLength( 2 );
-			return links;
+		const [ button, otherButton ] = await waitFor( () => {
+			const buttons = screen.getAllByRole( 'button', { name: 'Mark 12 as read' } );
+			expect( buttons ).toHaveLength( 2 );
+			return buttons;
 		} );
-		// After marking, the other link asks first, and its answer never comes.
+		// After marking, the other button asks first, and its answer never comes.
 		let hasMarked = false;
 		markAll.mockImplementation( async () => {
 			hasMarked = true;
@@ -337,11 +339,12 @@ describe( 'MarkAllAsRead', () => {
 			},
 		} );
 
-		await user.click( link );
+		await user.click( button );
+		await user.click( screen.getByRole( 'button', { name: 'Mark all as read' } ) );
 
-		await waitFor( () => expect( link ).not.toBeInTheDocument() );
+		await waitFor( () => expect( button ).not.toBeInTheDocument() );
 		await waitFor( () => expect( onFocusLost ).toHaveBeenCalledTimes( 1 ) );
-		expect( otherLink ).toBeInTheDocument();
+		expect( otherButton ).toBeInTheDocument();
 	} );
 
 	it( 'cannot be clicked twice while the request is in flight', async () => {
@@ -350,33 +353,38 @@ describe( 'MarkAllAsRead', () => {
 		markAll.mockImplementation( () => new Promise( ( resolve ) => ( finish = resolve ) ) );
 		serverUnreadIds = [ 1 ];
 		store.dispatch( actions.notes.addNotes( [ makeNote( 1 ) ] ) );
-		renderLink();
+		renderButton();
 
-		const link = await findLink( 'Mark 1 as read' );
-		await user.click( link );
-		await user.click( link );
+		const button = await findButton( 'Mark 1 as read' );
+		await user.click( button );
+		await user.click( screen.getByRole( 'button', { name: 'Mark all as read' } ) );
+		await user.click( button );
 
+		expect( screen.queryByRole( 'dialog' ) ).not.toBeInTheDocument();
 		expect( markAll ).toHaveBeenCalledTimes( 1 );
-		expect( link ).toHaveAttribute( 'aria-disabled', 'true' );
-		expect( link ).not.toHaveClass( 'is-busy' );
+		expect( button ).toHaveAttribute( 'aria-disabled', 'true' );
+		expect( button ).not.toHaveClass( 'is-busy' );
 
 		await act( async () => finish( { success: true, count: 1 } ) );
 	} );
 
-	it( `marks them without asking at ${ CONFIRM_ABOVE } or fewer`, async () => {
+	it( 'shows the count on hover and asks before marking even one notification', async () => {
 		const user = userEvent.setup();
-		serverUnreadIds = range( CONFIRM_ABOVE );
+		serverUnreadIds = [ 1 ];
 		store.dispatch( actions.notes.addNotes( [ makeNote( 1 ) ] ) );
-		renderLink();
+		renderButton();
 
-		await user.click( await findLink( `Mark ${ CONFIRM_ABOVE } as read` ) );
+		const button = await findButton( 'Mark 1 as read' );
+		await user.hover( button );
+		expect( await screen.findByRole( 'tooltip' ) ).toHaveTextContent( 'Mark 1 as read' );
+		await user.click( button );
 
-		expect( screen.queryByRole( 'dialog' ) ).not.toBeInTheDocument();
-		await waitFor( () => expect( markAll ).toHaveBeenCalledTimes( 1 ) );
+		expect( screen.getByRole( 'dialog', { name: 'Mark 1 notification as read?' } ) ).toBeVisible();
+		expect( markAll ).not.toHaveBeenCalled();
 	} );
 
-	describe( `above ${ CONFIRM_ABOVE }`, () => {
-		const count = CONFIRM_ABOVE + 1;
+	describe( 'confirmation modal', () => {
+		const count = 21;
 
 		beforeEach( () => {
 			serverUnreadIds = range( count );
@@ -385,9 +393,9 @@ describe( 'MarkAllAsRead', () => {
 
 		it( 'asks first, in a modal', async () => {
 			const user = userEvent.setup();
-			renderLink();
+			renderButton();
 
-			await user.click( await findLink( `Mark ${ count } as read` ) );
+			await user.click( await findButton( `Mark ${ count } as read` ) );
 
 			const dialog = screen.getByRole( 'dialog' );
 			expect(
@@ -401,9 +409,9 @@ describe( 'MarkAllAsRead', () => {
 
 		it( 'lets its buttons wrap where their labels don’t fit side by side', async () => {
 			const user = userEvent.setup();
-			renderLink();
+			renderButton();
 
-			await user.click( await findLink( `Mark ${ count } as read` ) );
+			await user.click( await findButton( `Mark ${ count } as read` ) );
 
 			const dialog = screen.getByRole( 'dialog' );
 			const row = within( dialog ).getByRole( 'button', { name: 'Cancel' } )
@@ -415,12 +423,12 @@ describe( 'MarkAllAsRead', () => {
 			expect( row.style.getPropertyValue( '--wp-components-flex-wrap' ) ).toBe( 'wrap' );
 		} );
 
-		it( 'marks them all once confirmed, and hands the focus back as the link goes', async () => {
+		it( 'marks them all once confirmed, and hands the focus back as the button goes', async () => {
 			const user = userEvent.setup();
 			const onFocusLost = vi.fn();
-			renderLink( onFocusLost );
+			renderButton( onFocusLost );
 
-			await user.click( await findLink( `Mark ${ count } as read` ) );
+			await user.click( await findButton( `Mark ${ count } as read` ) );
 			await user.click( screen.getByRole( 'button', { name: 'Mark all as read' } ) );
 
 			await waitFor( () => expect( markAll ).toHaveBeenCalledTimes( 1 ) );
@@ -439,15 +447,15 @@ describe( 'MarkAllAsRead', () => {
 					user.click( screen.getByRole( 'button', { name: 'Cancel' } ) ),
 			],
 			[ 'Escape', ( user: ReturnType< typeof userEvent.setup > ) => user.keyboard( '{Escape}' ) ],
-		] )( 'closes on %s and returns the focus to the link', async ( _, cancel ) => {
+		] )( 'closes on %s and returns the focus to the button', async ( _, cancel ) => {
 			const user = userEvent.setup();
-			renderLink();
+			renderButton();
 
-			await user.click( await findLink( `Mark ${ count } as read` ) );
+			await user.click( await findButton( `Mark ${ count } as read` ) );
 			await cancel( user );
 
 			await waitFor( () => expect( screen.queryByRole( 'dialog' ) ).not.toBeInTheDocument() );
-			expect( await findLink( `Mark ${ count } as read` ) ).toHaveFocus();
+			expect( await findButton( `Mark ${ count } as read` ) ).toHaveFocus();
 			expect( markAll ).not.toHaveBeenCalled();
 			expect( recordTracksEvent ).toHaveBeenCalledTimes( 1 );
 			expect( recordTracksEvent ).toHaveBeenCalledWith(
@@ -464,9 +472,9 @@ describe( 'MarkAllAsRead', () => {
 			const keys: string[] = [];
 			const recordKey = ( event: globalThis.KeyboardEvent ) => keys.push( event.key );
 			window.addEventListener( 'keydown', recordKey );
-			renderLink();
+			renderButton();
 
-			await user.click( await findLink( `Mark ${ count } as read` ) );
+			await user.click( await findButton( `Mark ${ count } as read` ) );
 			await user.keyboard( 'ln{ArrowDown}' );
 
 			expect( keys ).toEqual( [] );
@@ -484,9 +492,9 @@ describe( 'MarkAllAsRead', () => {
 			const keys: string[] = [];
 			const recordKey = ( event: globalThis.KeyboardEvent ) => keys.push( event.key );
 			window.addEventListener( 'keydown', recordKey );
-			renderLink();
+			renderButton();
 
-			await user.click( await findLink( `Mark ${ count } as read` ) );
+			await user.click( await findButton( `Mark ${ count } as read` ) );
 			const dialog = screen.getByRole( 'dialog' );
 			fireEvent.keyDown( dialog, { key: 'Escape', keyCode: 229 } );
 			fireEvent.keyDown( dialog, { key: 'Escape', isComposing: true } );
@@ -504,9 +512,9 @@ describe( 'MarkAllAsRead', () => {
 
 		it( 'records one cancel when the modal is closed twice', async () => {
 			const user = userEvent.setup();
-			renderLink();
+			renderButton();
 
-			await user.click( await findLink( `Mark ${ count } as read` ) );
+			await user.click( await findButton( `Mark ${ count } as read` ) );
 			// Both presses land before the modal's exit animation ends.
 			const dialog = screen.getByRole( 'dialog' );
 			fireEvent.keyDown( dialog, { key: 'Escape' } );
@@ -519,9 +527,9 @@ describe( 'MarkAllAsRead', () => {
 
 		it( 'marks nothing when Mark all as read is pressed after Escape, as the modal closes', async () => {
 			const user = userEvent.setup();
-			renderLink();
+			renderButton();
 
-			await user.click( await findLink( `Mark ${ count } as read` ) );
+			await user.click( await findButton( `Mark ${ count } as read` ) );
 			const dialog = screen.getByRole( 'dialog' );
 			fireEvent.keyDown( dialog, { key: 'Escape' } );
 			fireEvent.click( within( dialog ).getByRole( 'button', { name: 'Mark all as read' } ) );
@@ -541,9 +549,9 @@ describe( 'MarkAllAsRead', () => {
 		const user = userEvent.setup();
 		serverUnreadIds = range( UNREAD_IDS_LIMIT );
 		store.dispatch( actions.notes.addNotes( [ makeNote( 1 ) ] ) );
-		renderLink();
+		renderButton();
 
-		await user.click( await findLink( `Mark ${ UNREAD_IDS_LIMIT }+ as read` ) );
+		await user.click( await findButton( `Mark ${ UNREAD_IDS_LIMIT }+ as read` ) );
 
 		expect(
 			within( screen.getByRole( 'dialog' ) ).getByRole( 'heading', {
@@ -557,15 +565,16 @@ describe( 'MarkAllAsRead', () => {
 		markAll.mockRejectedValue( { status: 500 } );
 		serverUnreadIds = [ 1, 2 ];
 		store.dispatch( actions.notes.addNotes( [ makeNote( 1 ), makeNote( 2 ) ] ) );
-		const { container } = renderLink();
+		const { container } = renderButton();
 
-		await user.click( await findLink( 'Mark 2 as read' ) );
+		await user.click( await findButton( 'Mark 2 as read' ) );
+		await user.click( screen.getByRole( 'button', { name: 'Mark all as read' } ) );
 
 		expect( await screen.findByRole( 'alert' ) ).toHaveTextContent(
 			'Couldn’t mark your notifications as read. Try again.'
 		);
 		expect( container.querySelector( '.wpnc-app__mark-all-read-error' ) ).toBeVisible();
-		expect( await findLink( 'Mark 2 as read' ) ).toBeEnabled();
+		expect( await findButton( 'Mark 2 as read' ) ).toBeEnabled();
 
 		await user.click( screen.getByRole( 'button', { name: 'Dismiss' } ) );
 

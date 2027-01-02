@@ -17,7 +17,6 @@ const host = vi.hoisted( () => ( {
 	me: Promise.resolve( { ID: 1, username: 'example' } ),
 	get: vi.fn(),
 	startup: [] as string[],
-	// More unread notes than Mark all as read marks without asking first.
 	unreadCount: 21,
 } ) );
 
