@@ -26,9 +26,9 @@
   - @wordpress/dependency-extraction-webpack-plugin to ^8.0.1
 - Changed: `minify` turns off cssnano's `:is()` selector folding, which changes what selectors containing combinators match. Passing your own `preset` in `cssMinimizerOptions` replaces this default and turns folding back on.
 - Updated css-loader to ^7.1.5. The Sass loader keeps css-loader 6's CSS Modules exports (a default object with class names as written), so `import styles from './style.module.scss'` and `styles[ 'is-current' ]` keep working.
-- Breaking: The `webpack` peer dependency is now `^5.101.0`, the minimum webpack-cli 7 supports.
+- Breaking: The `webpack` peer dependency is now `^5.112.0`, the minimum webpack-cli 8 supports.
 - Updated dependencies:
-  - webpack-cli to ^7.2.3
+  - webpack-cli to ^8.0.0
 - Changed: `minify`'s `extractComments` option now defaults to `false`. With the SWC minifier it previously had no effect, and terser-webpack-plugin 5.6+ rejects it unless `@swc/core` supports comment extraction. Minified output is unchanged.
 - Breaking: Sass loader no longer implicitly prepends `process.cwd()` to `includePaths`. Callers must include it explicitly when project-root-relative imports (e.g., `client/assets/...`) need to resolve.
 - Updated dependencies:

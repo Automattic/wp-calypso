@@ -1,17 +1,10 @@
-import { readShareCodeQuery, userSettingsQuery } from '@automattic/api-queries';
+import { readShareCodeQuery } from '@automattic/api-queries';
 import config from '@automattic/calypso-config';
-import { useMutationState, useQuery } from '@tanstack/react-query';
+import { useQuery } from '@tanstack/react-query';
 import { useSelector } from 'calypso/state';
 import { isUserLoggedIn } from 'calypso/state/current-user/selectors';
 import getPrimarySiteId from 'calypso/state/selectors/get-primary-site-id';
-import type { UserSettings } from '@automattic/api-core';
-
-// The key lets every share menu see a change that is still saving, and the scope saves quick
-// changes one at a time, so the last choice wins.
-export const shareInviteWriteOptions = {
-	mutationKey: [ 'me', 'settings', 'share-invite' ],
-	scope: { id: 'me-share-invite' },
-};
+import type { IAppState } from 'calypso/state/types';
 
 interface ShareablePost {
 	URL: string;
@@ -32,53 +25,31 @@ function canCarryShareCode( post: ShareablePost ): boolean {
 function addShareCode( url: string, code: string ): string {
 	try {
 		const parsed = new URL( url );
-		parsed.searchParams.set( 'share_code', code );
+		// Short for "shared by". WordPress.com reads this name on the blog that the link opens.
+		parsed.searchParams.set( 'sb', code );
 		return parsed.toString();
 	} catch {
 		return url;
 	}
 }
 
-/**
- * The share invitation setting of the signed-in user. Unset means the default: sharing shows the
- * user's name.
- */
-export function useShareInviteSettings( options: { enabled?: boolean } = {} ) {
-	const isLoggedIn = useSelector( isUserLoggedIn );
-	// People without a blog have nothing to invite readers to.
-	const hasBlog = useSelector( ( state ) => !! getPrimarySiteId( state ) );
-	const isActive = config.isEnabled( 'reader/share-invite' ) && isLoggedIn && hasBlog;
-	const { data, isSuccess } = useQuery( {
-		...userSettingsQuery(),
-		enabled: isActive && ( options.enabled ?? true ),
-	} );
-
-	// Read from the unsaved change rather than written to the cache, where a refetch of the old
-	// setting would undo it.
-	const pendingChange = useMutationState( {
-		filters: { mutationKey: shareInviteWriteOptions.mutationKey, status: 'pending' },
-		select: ( mutation ) =>
-			( mutation.state.variables as Partial< UserSettings > ).share_invite_enabled,
-	} ).at( -1 );
-
-	return {
-		// Settings cached by another screen count only while the feature is active.
-		isLoaded: isActive && isSuccess,
-		isSharingEnabled: ( pendingChange ?? data?.share_invite_enabled ) !== false,
-		isSaving: pendingChange !== undefined,
-	};
+function isShareInviteActive( state: IAppState ): boolean {
+	return (
+		config.isEnabled( 'reader/share-invite' ) &&
+		isUserLoggedIn( state ) &&
+		// People without a blog have nothing to invite readers to.
+		!! getPrimarySiteId( state )
+	);
 }
 
 /**
- * The URL to share for a post: with the user's share code when the feature is on, the user
- * shows their name on shared links, and the server has issued a code; otherwise the plain URL.
+ * The URL to share for a post: with the user's share code when the feature is on and the server
+ * has issued a code; otherwise the plain URL. The server refuses codes for users who turned off
+ * showing their name on shared links.
  */
-export function useShareLink( post: ShareablePost, options: { enabled?: boolean } = {} ): string {
-	const enabled = options.enabled ?? true;
-	const { isLoaded, isSharingEnabled, isSaving } = useShareInviteSettings( { enabled } );
-	// The server refuses codes until turning sharing on is saved.
-	const wantsCode =
-		enabled && isLoaded && isSharingEnabled && ! isSaving && canCarryShareCode( post );
+export function useShareLink( post: ShareablePost ): string {
+	const isActive = useSelector( isShareInviteActive );
+	const wantsCode = isActive && canCarryShareCode( post );
 	const {
 		data: code,
 		isSuccess,

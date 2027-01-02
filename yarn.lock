@@ -108,7 +108,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@ariakit/react@npm:^0.4.44, @ariakit/react@npm:^0.4.45":
+"@ariakit/react@npm:^0.4.44, @ariakit/react@npm:^0.4.46":
   version: 0.4.46
   resolution: "@ariakit/react@npm:0.4.46"
   dependencies:
@@ -472,7 +472,7 @@ __metadata:
     "@a2ui/web_core": "npm:0.19.1"
     "@automattic/calypso-typescript-config": "workspace:^"
     "@automattic/charts": "npm:^4.15.2"
-    "@automattic/number-formatters": "npm:^1.5.0"
+    "@automattic/number-formatters": "npm:^1.5.1"
     "@testing-library/dom": "npm:^10.4.2"
     "@testing-library/jest-dom": "npm:^8.0.0"
     "@testing-library/react": "npm:^16.3.3"
@@ -505,7 +505,7 @@ __metadata:
     "@automattic/calypso-typescript-config": "workspace:^"
     "@automattic/i18n-utils": "workspace:^"
     "@automattic/languages": "workspace:^"
-    "@automattic/number-formatters": "npm:^1.5.0"
+    "@automattic/number-formatters": "npm:^1.5.1"
     "@automattic/shopping-cart": "workspace:^"
     "@typescript/native": "npm:typescript@^7.1.2"
     "@wordpress/dataviews": "catalog:"
@@ -583,7 +583,7 @@ __metadata:
     "@automattic/components": "workspace:^"
     "@automattic/i18n-utils": "workspace:^"
     "@automattic/languages": "workspace:^"
-    "@automattic/number-formatters": "npm:^1.5.0"
+    "@automattic/number-formatters": "npm:^1.5.1"
     "@automattic/wp-oxc-makepot": "workspace:^"
     "@tanstack/react-query": "npm:^5.83.0"
     "@types/react": "npm:^19.3.4"
@@ -741,11 +741,11 @@ __metadata:
     vite: "npm:^8.4.6"
     vitest: "npm:^5.1.2"
     webpack: "npm:^5.114.3"
-    webpack-cli: "npm:^7.3.3"
+    webpack-cli: "npm:^8.0.0"
     yargs: "npm:^17.7.3"
   peerDependencies:
     postcss: ^8.5.35
-    webpack: ^5.101.0
+    webpack: ^5.112.0
   bin:
     build-app-languages: ./bin/build-app-languages.js
     calypso-build: ./bin/calypso-build.js
@@ -891,7 +891,7 @@ __metadata:
     "@automattic/calypso-typescript-config": "workspace:^"
     "@automattic/components": "workspace:^"
     "@automattic/i18n-utils": "workspace:^"
-    "@automattic/number-formatters": "npm:^1.5.0"
+    "@automattic/number-formatters": "npm:^1.5.1"
     "@automattic/shopping-cart": "workspace:^"
     "@automattic/urls": "workspace:^"
     "@types/react": "npm:^19.3.4"
@@ -1074,7 +1074,7 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@automattic/components@workspace:packages/components"
   dependencies:
-    "@ariakit/react": "npm:^0.4.45"
+    "@ariakit/react": "npm:^0.4.46"
     "@ariakit/test": "npm:0.8.5"
     "@automattic/api-core": "workspace:^"
     "@automattic/calypso-build": "workspace:^"
@@ -1088,7 +1088,7 @@ __metadata:
     "@automattic/js-utils": "workspace:^"
     "@automattic/load-script": "workspace:^"
     "@automattic/material-design-icons": "workspace:^"
-    "@automattic/number-formatters": "npm:^1.5.0"
+    "@automattic/number-formatters": "npm:^1.5.1"
     "@automattic/typography": "workspace:^"
     "@automattic/viewport": "workspace:^"
     "@automattic/viewport-react": "workspace:^"
@@ -1201,7 +1201,7 @@ __metadata:
     "@automattic/design-types": "workspace:^"
     "@automattic/i18n-utils": "workspace:^"
     "@automattic/js-utils": "workspace:^"
-    "@automattic/number-formatters": "npm:^1.5.0"
+    "@automattic/number-formatters": "npm:^1.5.1"
     "@automattic/oauth-token": "workspace:^"
     "@automattic/shopping-cart": "workspace:^"
     "@tanstack/query-core": "npm:^5.83.0"
@@ -1353,7 +1353,7 @@ __metadata:
     "@automattic/explat-client": "workspace:^"
     "@automattic/explat-client-react-helpers": "workspace:^"
     "@automattic/i18n-utils": "workspace:^"
-    "@automattic/number-formatters": "npm:^1.5.0"
+    "@automattic/number-formatters": "npm:^1.5.1"
     "@automattic/urls": "workspace:^"
     "@storybook/addon-a11y": "npm:^11.1.2"
     "@storybook/react": "npm:^11.1.2"
@@ -2006,7 +2006,7 @@ __metadata:
   dependencies:
     "@automattic/calypso-typescript-config": "workspace:^"
     "@automattic/composite-checkout": "workspace:^"
-    "@automattic/number-formatters": "npm:^1.5.0"
+    "@automattic/number-formatters": "npm:^1.5.1"
     "@automattic/shopping-cart": "workspace:^"
     "@automattic/wpcom-checkout": "workspace:^"
     "@emotion/react": "npm:^11.14.0"
@@ -2092,7 +2092,7 @@ __metadata:
   languageName: unknown
   linkType: soft
 
-"@automattic/number-formatters@npm:^1.3.0, @automattic/number-formatters@npm:^1.5.0":
+"@automattic/number-formatters@npm:^1.3.0, @automattic/number-formatters@npm:^1.5.1":
   version: 1.5.1
   resolution: "@automattic/number-formatters@npm:1.5.1"
   dependencies:
@@ -2211,7 +2211,7 @@ __metadata:
     "@automattic/data-stores": "workspace:^"
     "@automattic/js-utils": "workspace:^"
     "@automattic/languages": "workspace:^"
-    "@automattic/number-formatters": "npm:^1.5.0"
+    "@automattic/number-formatters": "npm:^1.5.1"
     "@automattic/wp-oxc-makepot": "workspace:^"
     "@react-spring/web": "npm:10.1.2"
     "@size-limit/file": "npm:^14.3.0"
@@ -2343,7 +2343,7 @@ __metadata:
     "@automattic/calypso-typescript-config": "workspace:^"
     "@automattic/components": "workspace:^"
     "@automattic/data-stores": "workspace:^"
-    "@automattic/number-formatters": "npm:^1.5.0"
+    "@automattic/number-formatters": "npm:^1.5.1"
     "@automattic/onboarding": "workspace:^"
     "@automattic/shopping-cart": "workspace:^"
     "@automattic/typography": "workspace:^"
@@ -2467,7 +2467,7 @@ __metadata:
     "@wordpress/is-shallow-equal": "catalog:"
     "@wordpress/react-i18n": "catalog:"
     clsx: "npm:^2.1.1"
-    fuse.js: "npm:^6.6.2"
+    fuse.js: "npm:^7.5.0"
     jsdom: "npm:^31.3.0"
     postcss: "npm:^8.5.35"
     react: "npm:^18.3.1"
@@ -2753,7 +2753,7 @@ __metadata:
     "@automattic/calypso-storybook": "workspace:^"
     "@automattic/calypso-typescript-config": "workspace:^"
     "@base-ui/react": "npm:^1.9.0"
-    "@daypicker/react": "npm:^10.0.2"
+    "@daypicker/react": "npm:^10.0.3"
     "@storybook/react": "npm:^11.1.2"
     "@testing-library/dom": "npm:^10.4.2"
     "@testing-library/jest-dom": "npm:^8.0.0"
@@ -2981,7 +2981,7 @@ __metadata:
     "@automattic/composite-checkout": "workspace:^"
     "@automattic/i18n-utils": "workspace:^"
     "@automattic/js-utils": "workspace:^"
-    "@automattic/number-formatters": "npm:^1.5.0"
+    "@automattic/number-formatters": "npm:^1.5.1"
     "@automattic/shopping-cart": "workspace:^"
     "@emotion/jest": "npm:^11.14.2"
     "@emotion/react": "npm:^11.14.0"
@@ -3902,7 +3902,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@date-fns/tz@npm:1.5.0, @date-fns/tz@npm:^1.4.1, @date-fns/tz@npm:^1.5.0":
+"@date-fns/tz@npm:1.5.0, @date-fns/tz@npm:^1.5.0":
   version: 1.5.0
   resolution: "@date-fns/tz@npm:1.5.0"
   checksum: 10c0/4ef25eedd55924938fa81b23b949a3425201597e2007f5323db54d50fc19283eca5e2a7963c3d82c99b3adf273e9ea9bc7adfd1c9076e15badd99c593a984ffa
@@ -3916,18 +3916,18 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@daypicker/react@npm:^10.0.2":
-  version: 10.0.2
-  resolution: "@daypicker/react@npm:10.0.2"
+"@daypicker/react@npm:^10.0.2, @daypicker/react@npm:^10.0.3":
+  version: 10.0.3
+  resolution: "@daypicker/react@npm:10.0.3"
   dependencies:
-    react-day-picker: "npm:10.0.2"
+    react-day-picker: "npm:10.0.3"
   peerDependencies:
     "@types/react": ">=16.8.0"
     react: ">=16.8.0"
   peerDependenciesMeta:
     "@types/react":
       optional: true
-  checksum: 10c0/9f67d2cfe6075bfa0a389b296f25e8f51f7ef523a53d4bcf817994b348b33365ae5bdaf39378e17cdaa13c2127716641e5f7c0d0cf23210b00effe91d0908047
+  checksum: 10c0/031371308de0604d462ee1584c16e2d5e0ed7b9e8a348f70cd722b70e2763ced314cd44bb1fbadd99d2b088d2fd8404a7144ee18426accdcf2581119cc3b4151
   languageName: node
   linkType: hard
 
@@ -4914,7 +4914,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@isaacs/nonrecursive-glob-match@npm:^1.1.13, @isaacs/nonrecursive-glob-match@npm:^1.1.14":
+"@isaacs/nonrecursive-glob-match@npm:^1.1.14":
   version: 1.1.14
   resolution: "@isaacs/nonrecursive-glob-match@npm:1.1.14"
   checksum: 10c0/34808cc6563d1768c67ee57347c6dc49cbc62c27d7e436282c33b825ea25e13cccf31eb40b655cae99ed821da43d3d9d05bbb4b247ddeae4ecfb10df73d33aa9
@@ -9622,7 +9622,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@vitest/eslint-plugin@npm:^1.6.27, @vitest/eslint-plugin@npm:^1.6.29":
+"@vitest/eslint-plugin@npm:^1.6.27, @vitest/eslint-plugin@npm:^1.6.30":
   version: 1.6.30
   resolution: "@vitest/eslint-plugin@npm:1.6.30"
   dependencies:
@@ -11539,7 +11539,7 @@ __metadata:
     vite: "npm:^8.4.6"
     vitest: "npm:^5.1.2"
     webpack: "npm:^5.114.3"
-    webpack-cli: "npm:^7.3.3"
+    webpack-cli: "npm:^8.0.0"
     winston: "npm:^3.19.0"
     ws: "npm:^8.23.4"
   languageName: unknown
@@ -12558,7 +12558,7 @@ __metadata:
     "@automattic/mini-cart": "workspace:^"
     "@automattic/newsletter-urls": "workspace:^"
     "@automattic/notifications": "workspace:^"
-    "@automattic/number-formatters": "npm:^1.5.0"
+    "@automattic/number-formatters": "npm:^1.5.1"
     "@automattic/oauth-token": "workspace:^"
     "@automattic/odie-client": "workspace:^"
     "@automattic/omnibar": "workspace:^"
@@ -13129,10 +13129,17 @@ __metadata:
   languageName: node
   linkType: hard
 
-"commander@npm:^14.0.2, commander@npm:^14.0.3":
+"commander@npm:^14.0.2":
   version: 14.0.3
   resolution: "commander@npm:14.0.3"
   checksum: 10c0/755652564bbf56ff2ff083313912b326450d3f8d8c85f4b71416539c9a05c3c67dbd206821ca72635bf6b160e2afdefcb458e86b317827d5cb333b69ce7f1a24
+  languageName: node
+  linkType: hard
+
+"commander@npm:^15.1.0":
+  version: 15.1.0
+  resolution: "commander@npm:15.1.0"
+  checksum: 10c0/dd1013291d3e8779c726313616fa23174abc962182d0894ac73017c55d8b1ffe4a72401d91a1173974050536576896dc5279db07d37f929dbad469a16a12c54e
   languageName: node
   linkType: hard
 
@@ -15967,10 +15974,10 @@ __metadata:
   languageName: node
   linkType: hard
 
-"fuse.js@npm:^6.6.2":
-  version: 6.6.2
-  resolution: "fuse.js@npm:6.6.2"
-  checksum: 10c0/c2fe4f234f516e9ea83b06f06f8f3c8b7117f51aa75bbccd052eed0c0423364bf1e360ffbf29cadae8ef6aa39476b7961eaf9d07bed779cea5c83d62b34e2df9
+"fuse.js@npm:^7.5.0":
+  version: 7.5.0
+  resolution: "fuse.js@npm:7.5.0"
+  checksum: 10c0/1fa51a66063b9b0579921ed1d774864e5e027719d3a4fdb469e6636befa4a9f2f7da626c07da757c6e1ef8a761c7bd3a217e6ecc8e16f0276e1a0f8dd941ff77
   languageName: node
   linkType: hard
 
@@ -16358,7 +16365,7 @@ __metadata:
     "@automattic/color-studio": "npm:^4.1.0"
     "@automattic/components": "workspace:^"
     "@automattic/i18n-utils": "workspace:^"
-    "@automattic/number-formatters": "npm:^1.5.0"
+    "@automattic/number-formatters": "npm:^1.5.1"
     "@automattic/typography": "workspace:^"
     "@automattic/wp-oxc-makepot": "workspace:^"
     "@automattic/wpcom-template-parts": "workspace:^"
@@ -16990,13 +16997,6 @@ __metadata:
   version: 2.0.3
   resolution: "internmap@npm:2.0.3"
   checksum: 10c0/8cedd57f07bbc22501516fbfc70447f0c6812871d471096fad9ea603516eacc2137b633633daf432c029712df0baefd793686388ddf5737e3ea15074b877f7ed
-  languageName: node
-  linkType: hard
-
-"interpret@npm:^3.1.1":
-  version: 3.1.1
-  resolution: "interpret@npm:3.1.1"
-  checksum: 10c0/6f3c4d0aa6ec1b43a8862375588a249e3c917739895cbe67fe12f0a76260ea632af51e8e2431b50fbcd0145356dc28ca147be08dbe6a523739fd55c0f91dc2a5
   languageName: node
   linkType: hard
 
@@ -19313,17 +19313,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"minimatch@npm:11.0.25":
-  version: 11.0.25
-  resolution: "minimatch@npm:11.0.25"
-  dependencies:
-    "@isaacs/nonrecursive-glob-match": "npm:^1.1.13"
-    brace-expansion: "npm:^5.1.6"
-  checksum: 10c0/8e0627f89d172b1fda538a4eaa3d7b963b46397176dfbe17f441afc04d41996856ad7a7c92414d07c4c579ca2f3f194591e27cf01abc9514ba3773062989bcb9
-  languageName: node
-  linkType: hard
-
-"minimatch@npm:^11.0.1, minimatch@npm:^11.0.31, minimatch@npm:^11.0.5":
+"minimatch@npm:11.0.31, minimatch@npm:^11.0.1, minimatch@npm:^11.0.31, minimatch@npm:^11.0.5":
   version: 11.0.31
   resolution: "minimatch@npm:11.0.31"
   dependencies:
@@ -21521,11 +21511,11 @@ __metadata:
   languageName: node
   linkType: hard
 
-"react-day-picker@npm:10.0.2":
-  version: 10.0.2
-  resolution: "react-day-picker@npm:10.0.2"
+"react-day-picker@npm:10.0.3":
+  version: 10.0.3
+  resolution: "react-day-picker@npm:10.0.3"
   dependencies:
-    "@date-fns/tz": "npm:^1.4.1"
+    "@date-fns/tz": "npm:^1.5.0"
     date-fns: "npm:^4.1.0"
   peerDependencies:
     "@types/react": ">=16.8.0"
@@ -21533,7 +21523,7 @@ __metadata:
   peerDependenciesMeta:
     "@types/react":
       optional: true
-  checksum: 10c0/3baa75fa21625357656b15425384b21729796c0ae5b2e638d4e7a08f01c3d31db051a1fb21da784f87862ce917383fddfe713164718b3899cc7b47314e46f4ec
+  checksum: 10c0/a199be839296edd7e3a95f6e364a8f51679d2ce7a3e4fdf04776cb9bd95c94fa5111b8058010c84c8fc0e33a96c766714ba572b1774413fb109d58974c05a62a
   languageName: node
   linkType: hard
 
@@ -21932,13 +21922,6 @@ __metadata:
   version: 1.4.10
   resolution: "readline-sync@npm:1.4.10"
   checksum: 10c0/0a4d0fe4ad501f8f005a3c9cbf3cc0ae6ca2ced93e9a1c7c46f226bdfcb6ef5d3f437ae7e9d2e1098ee13524a3739c830e4c8dbc7f543a693eecd293e41093a3
-  languageName: node
-  linkType: hard
-
-"rechoir@npm:^1.0.0":
-  version: 1.0.0
-  resolution: "rechoir@npm:1.0.0"
-  checksum: 10c0/ead38482b4017c51785d5826f9b79a56e2fb6021d4adbc2b13c6a8c748d59e5a45845972f2ce6ef412edd0722d8fa1bc17c77ca244525a97f2aebe51729dd947
   languageName: node
   linkType: hard
 
@@ -25324,24 +25307,22 @@ __metadata:
   languageName: node
   linkType: hard
 
-"webpack-cli@npm:^7.3.3":
-  version: 7.3.3
-  resolution: "webpack-cli@npm:7.3.3"
+"webpack-cli@npm:^8.0.0":
+  version: 8.0.0
+  resolution: "webpack-cli@npm:8.0.0"
   dependencies:
     "@discoveryjs/json-ext": "npm:^1.1.0"
-    commander: "npm:^14.0.3"
+    commander: "npm:^15.1.0"
     envinfo: "npm:^7.21.0"
-    interpret: "npm:^3.1.1"
-    rechoir: "npm:^1.0.0"
     webpack-merge: "npm:^6.0.1"
   peerDependencies:
-    "@bomb.sh/tab": ^0.0.22 || ^0.0.23
+    "@bomb.sh/tab": ~0.0.22
     js-yaml: ^4.0.0 || ^5.0.0
     json5: ^2.2.3
     toml: ^3.0.0 || ^4.0.0 || ^5.0.0
-    webpack: ^5.101.0
+    webpack: ^5.112.0
     webpack-bundle-analyzer: ^4.0.0 || ^5.0.0
-    webpack-dev-server: ^5.0.0 || ^6.0.0
+    webpack-dev-server: ^6.2.0
   peerDependenciesMeta:
     "@bomb.sh/tab":
       optional: true
@@ -25357,7 +25338,7 @@ __metadata:
       optional: true
   bin:
     webpack-cli: bin/cli.js
-  checksum: 10c0/97cc3257ea9232775578df6210e1af524938f71a09deb3ab67e1d46987511faad3ede9ff1456a1088d1509414991dc412883f5021763f3c1f2be2f3d8047e514
+  checksum: 10c0/fe81a56720696a8b13b696a3f9727b57b3f5eb1b7ebf13f72a929b198a745e85d9e8f3f1e1d6abde7c4e879c4fd0e047f32ece2f834920682fd8a3faacdb4ec7
   languageName: node
   linkType: hard
 
@@ -25663,7 +25644,7 @@ __metadata:
     "@automattic/i18n-utils": "workspace:^"
     "@automattic/languages": "workspace:^"
     "@automattic/launchpad": "workspace:^"
-    "@automattic/number-formatters": "npm:^1.5.0"
+    "@automattic/number-formatters": "npm:^1.5.1"
     "@automattic/omnibar": "workspace:^"
     "@automattic/plans-grid-next": "workspace:^"
     "@automattic/privacy-toolset": "workspace:^"
@@ -25708,7 +25689,7 @@ __metadata:
     "@vgs/collect-js": "npm:^0.8.0"
     "@vgs/collect-js-react": "npm:^2.1.1"
     "@vitejs/plugin-react": "npm:^6.4.0"
-    "@vitest/eslint-plugin": "npm:^1.6.29"
+    "@vitest/eslint-plugin": "npm:^1.6.30"
     "@wordpress/admin-ui": "catalog:"
     "@wordpress/base-styles": "catalog:"
     "@wordpress/block-editor": "catalog:"
@@ -25786,7 +25767,7 @@ __metadata:
     vitest-canvas-mock: "npm:^1.2.0"
     webpack: "npm:^5.114.3"
     webpack-bundle-analyzer: "npm:^5.4.3"
-    webpack-cli: "npm:^7.3.3"
+    webpack-cli: "npm:^8.0.0"
     wpcom: "workspace:^"
     yargs: "npm:^17.7.3"
   dependenciesMeta:
@@ -25883,7 +25864,7 @@ __metadata:
     qs: "npm:^6.17.2"
     typescript: "npm:@typescript/typescript6@^6.0.2"
     webpack: "npm:^5.114.3"
-    webpack-cli: "npm:^7.3.3"
+    webpack-cli: "npm:^8.0.0"
     wpcom-proxy-request: "workspace:^"
   languageName: unknown
   linkType: soft

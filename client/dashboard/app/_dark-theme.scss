@@ -114,6 +114,7 @@
 // goes once fixed upstream in WordPress/gutenberg (elevation: #75266).
 @mixin dashboard-dark-theme-pending-upstream {
 	// Row separators: `stroke-surface-neutral-weak` is ~1:1 against cards.
+	.dataviews-footer,
 	.dataviews-view-list div[role='row'],
 	.dataviews-view-list div[role='article'],
 	.plugin-switcher-item:not( .is-selected, .is-selected + .plugin-switcher-item ) {
@@ -129,6 +130,7 @@
 	}
 
 	.action-list .action-item,
+	.backup-details__file-browser .file-browser-header,
 	.summary-button.has-density-medium,
 	.summary-button.has-density-medium-low {
 		border-bottom-color: var( --wpds-color-stroke-surface-neutral );

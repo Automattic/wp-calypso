@@ -1,6 +1,6 @@
 import { receiptQuery, userReceiptsQuery } from '@automattic/api-queries';
 import { useQuery, useSuspenseQuery } from '@tanstack/react-query';
-import { Button, Flex, __experimentalVStack as VStack } from '@wordpress/components';
+import { Button, Flex } from '@wordpress/components';
 import { __, sprintf } from '@wordpress/i18n';
 import { Stack } from '@wordpress/ui';
 import Breadcrumbs from '../../../../../../app/breadcrumbs';
@@ -60,7 +60,7 @@ export default function BillingHistoryReceiptScreen() {
 									alt={ displayReceipt.service }
 									className="receipt-icon"
 								/>
-								<VStack spacing={ 0.5 } alignment="flex-start">
+								<Stack direction="column" gap="xs" align="flex-start">
 									<Text variant="heading-lg">{ displayReceipt.service }</Text>
 									<Text variant="body-sm" tone="muted">
 										{ displayReceipt.service_slug === 'memberships'
@@ -80,7 +80,7 @@ export default function BillingHistoryReceiptScreen() {
 											{ displayReceipt.address }
 										</Text>
 									) }
-								</VStack>
+								</Stack>
 							</Stack>
 							<Text variant="body-sm" tone="muted" className="receipt-date">
 								{ formattedDate }

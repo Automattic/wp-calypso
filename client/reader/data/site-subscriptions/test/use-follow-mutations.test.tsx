@@ -253,9 +253,13 @@ describe( 'follow mutation cache helpers', () => {
 
 	it( 'useFollowSite optimistically marks the requested feed as following', async () => {
 		const queryClient = makeQueryClient();
-		nock( BASE ).post( '/rest/v1.1/read/following/mine/new' ).delay( 100 ).reply( 500, {
-			error: 'follow_failed',
-		} );
+		const response = Promise.withResolvers< void >();
+		nock( BASE )
+			.post( '/rest/v1.1/read/following/mine/new' )
+			.reply( async () => {
+				await response.promise;
+				return [ 500, { error: 'follow_failed' } ];
+			} );
 
 		const { result } = renderHook( () => useFollowSite(), {
 			wrapper: makeWrapper( queryClient ),
@@ -274,6 +278,7 @@ describe( 'follow mutation cache helpers', () => {
 			] )
 		);
 
+		response.resolve();
 		await waitFor( () => expect( result.current.isError ).toBe( true ) );
 	} );
 
@@ -299,9 +304,13 @@ describe( 'follow mutation cache helpers', () => {
 	it( 'useUnfollowSite optimistically marks the requested feed as not following', async () => {
 		const queryClient = makeQueryClient();
 		seedSiteSubscriptionsCache( queryClient, [ makeFollow() ] );
-		nock( BASE ).post( '/rest/v1.1/read/following/mine/delete' ).delay( 100 ).reply( 500, {
-			error: 'unfollow_failed',
-		} );
+		const response = Promise.withResolvers< void >();
+		nock( BASE )
+			.post( '/rest/v1.1/read/following/mine/delete' )
+			.reply( async () => {
+				await response.promise;
+				return [ 500, { error: 'unfollow_failed' } ];
+			} );
 
 		const { result } = renderHook( () => useUnfollowSite(), {
 			wrapper: makeWrapper( queryClient ),
@@ -318,6 +327,7 @@ describe( 'follow mutation cache helpers', () => {
 			} )
 		);
 
+		response.resolve();
 		await waitFor( () => expect( result.current.isError ).toBe( true ) );
 	} );
 

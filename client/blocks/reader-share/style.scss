@@ -212,17 +212,3 @@
 		@include long-content-fade();
 	}
 }
-
-.reader-share__invite-description {
-	max-width: 280px;
-	margin: 0;
-	padding: 4px 16px 8px;
-	color: var(--color-text-subtle);
-	font-size: $font-body-extra-small;
-	line-height: 1.5;
-	text-align: start;
-}
-
-.popover__menu-item.reader-share__invite-toggle {
-	line-height: 24px;
-}
