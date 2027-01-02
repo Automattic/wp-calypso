@@ -13,6 +13,7 @@ import {
 	getSiteSlug,
 	getSiteAdminUrl,
 	isAdminInterfaceWPAdmin,
+	isJetpackSite,
 } from 'calypso/state/sites/selectors';
 import { hasReadersAsLandingPage } from 'calypso/state/sites/selectors/has-reader-as-landing-page';
 import { hasSitesAsLandingPage } from 'calypso/state/sites/selectors/has-sites-as-landing-page';
@@ -20,13 +21,14 @@ import { hasSitesAsLandingPage } from 'calypso/state/sites/selectors/has-sites-a
 // Helper thunk that ensures that the requested site info is fetched into Redux state before we
 // continue working with it.
 // The `siteSelection` handler in `my-sites/controller` contains similar code.
+// Returns the site only when this call fetched it.
 const waitForSite = ( siteId ) => async ( dispatch, getState ) => {
 	if ( getSite( getState(), siteId ) ) {
 		return;
 	}
 
 	try {
-		await dispatch( requestSite( siteId ) );
+		return await dispatch( requestSite( siteId ) );
 	} catch {
 		// if the fetching of site info fails, return gracefully and proceed to redirect to Reader
 	}
@@ -45,6 +47,24 @@ const waitForPrefs = () => async ( dispatch, getState ) => {
 		// if the fetching of preferences fails, return gracefully and proceed to the next landing page candidate
 	}
 };
+
+/**
+ * Returns the Dashboard URL of a site that WordPress.com couldn't reach, or null otherwise.
+ * The site's wp-admin is on the same address, so it won't open either.
+ * @param {Object|undefined} site Site that `requestSite` resolved to
+ * @returns {string|null}
+ */
+export function getUnreachableSiteDashboardLink( site ) {
+	// The Dashboard only lets administrators manage a site.
+	if (
+		! site?.__inaccessible_jetpack_error ||
+		! site.slug ||
+		! site.capabilities?.manage_options
+	) {
+		return null;
+	}
+	return dashboardLink( `/sites/${ site.slug }` );
+}
 
 const getSitesLink = () => {
 	bumpStat( 'landing-page', 'sites' );
@@ -71,7 +91,7 @@ export async function getLoggedInLandingPage( { dispatch, getState } ) {
 	// determine the primary site ID (it's a property of "current user" object) and then
 	// ensure that the primary site info is loaded into Redux before proceeding.
 	const primarySiteId = getPrimarySiteId( getState() );
-	await dispatch( waitForSite( primarySiteId ) );
+	const fetchedSite = await dispatch( waitForSite( primarySiteId ) );
 	const primarySiteSlug = getSiteSlug( getState(), primarySiteId );
 
 	if ( ! primarySiteSlug ) {
@@ -88,6 +108,19 @@ export async function getLoggedInLandingPage( { dispatch, getState } ) {
 
 	if ( isCustomerHomeEnabled ) {
 		if ( isAdminInterfaceWPAdmin( getState(), primarySiteId ) ) {
+			// A site already in state may have become unreachable since. Simple sites always respond.
+			const site =
+				fetchedSite ??
+				( isJetpackSite( getState(), primarySiteId )
+					? await dispatch( requestSite( primarySiteId ) ).catch( () => undefined )
+					: undefined );
+			const unreachableSiteLink = getUnreachableSiteDashboardLink( site );
+			if ( unreachableSiteLink ) {
+				bumpStat( 'landing-page', 'unreachable-site' );
+				bumpStat( 'dashboard-redirect', 'landing-page' );
+				return unreachableSiteLink;
+			}
+
 			bumpStat( 'landing-page', 'wp-admin' );
 			return getSiteAdminUrl( getState(), primarySiteId );
 		}

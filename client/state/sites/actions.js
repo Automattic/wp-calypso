@@ -143,13 +143,17 @@ export function requestSites() {
 	};
 }
 
+// The error describes one request, and the sites state is persisted, so it must not be stored there.
+const SITE_RESPONSE_ONLY_FIELDS = [ '_headers', '__inaccessible_jetpack_error' ];
+
 /**
  * Returns a function which, when invoked, triggers a network request to fetch
  * a site.
  * @param {number|string} siteFragment Site ID or slug
  * @param {number} [atomicCapabilitiesRetriesLeft] Internal: how many times we may still re-request
  * the site while it waits for its capabilities to propagate after an Atomic transfer.
- * @returns {import('redux-thunk').ThunkAction} Action thunk
+ * @returns {import('redux-thunk').ThunkAction} Action thunk. Resolves to the site, with
+ * `__inaccessible_jetpack_error` set when WordPress.com couldn't reach it.
  */
 export function requestSite( siteFragment, atomicCapabilitiesRetriesLeft = 3 ) {
 	function doRequest( forceWpcom ) {
@@ -188,15 +192,22 @@ export function requestSite( siteFragment, atomicCapabilitiesRetriesLeft = 3 ) {
 			.catch( ( error ) => {
 				// Missing Jetpack JSON API methods may arrive as ApiNotFoundError, or as
 				// JetpackNotFoundError when WPCOM detects that Jetpack core is not installed.
+				// The site itself still responds in these cases.
 				if (
 					( error?.status === 403 &&
 						error?.message === 'API calls to this blog have been disabled.' ) ||
 					( error?.status === 400 &&
-						( error?.name === 'ApiNotFoundError' || error?.name === 'JetpackNotFoundError' ) ) ||
-					// A site that errors on every request, e.g. after a PHP fatal, is still known to WPCOM.
-					error?.message?.startsWith( 'The Jetpack site is inaccessible' )
+						( error?.name === 'ApiNotFoundError' || error?.name === 'JetpackNotFoundError' ) )
 				) {
 					return doRequest( true );
+				}
+
+				// A site that errors on every request, e.g. after a PHP fatal, is still known to WPCOM.
+				if ( error?.message?.startsWith( 'The Jetpack site is inaccessible' ) ) {
+					return doRequest( true ).then( ( site ) => ( {
+						...site,
+						__inaccessible_jetpack_error: error,
+					} ) );
 				}
 
 				return Promise.reject( error );
@@ -232,7 +243,7 @@ export function requestSite( siteFragment, atomicCapabilitiesRetriesLeft = 3 ) {
 						// so the UI can see the latest state (e.g. isJetpack
 						// flipping to true). Capabilities will self-correct on
 						// subsequent requests once they propagate on the server.
-						dispatch( receiveSite( omit( site, '_headers' ) ) );
+						dispatch( receiveSite( omit( site, SITE_RESPONSE_ONLY_FIELDS ) ) );
 						return new Promise( ( resolve ) => {
 							setTimeout(
 								() =>
@@ -244,7 +255,7 @@ export function requestSite( siteFragment, atomicCapabilitiesRetriesLeft = 3 ) {
 						} );
 					}
 
-					dispatch( receiveSite( omit( site, '_headers' ) ) );
+					dispatch( receiveSite( omit( site, SITE_RESPONSE_ONLY_FIELDS ) ) );
 				}
 
 				dispatch( { type: SITE_REQUEST_SUCCESS, siteId: siteFragment } );

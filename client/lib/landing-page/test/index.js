@@ -4,7 +4,10 @@
 import { browserLocation } from '@automattic/calypso-url';
 import { vi } from 'vitest';
 import { dashboardLink } from 'calypso/dashboard/utils/link';
+import { requestSite } from 'calypso/state/sites/actions';
 import { getLoggedInLandingPage, goToLandingPage } from '../index';
+
+vi.mock( 'calypso/state/sites/actions', () => ( { requestSite: vi.fn() } ) );
 
 // The resolver's own thunks only fetch data that these fixtures already provide,
 // so a no-op dispatch matches how the state would look once they resolved.
@@ -13,6 +16,10 @@ function createStore( state ) {
 }
 
 describe( 'getLoggedInLandingPage', () => {
+	beforeEach( () => {
+		requestSite.mockReset();
+	} );
+
 	test( 'user with no sites goes to Sites Dashboard', async () => {
 		const state = { currentUser: { id: 1 }, sites: { items: {} }, ui: {} };
 
@@ -170,6 +177,80 @@ describe( 'getLoggedInLandingPage', () => {
 		await expect( getLoggedInLandingPage( createStore( state ) ) ).resolves.toBe(
 			'https://test.wordpress.com/wp-admin/'
 		);
+	} );
+
+	describe( 'with an Atomic primary site using the Classic interface', () => {
+		const site = {
+			ID: 1,
+			URL: 'https://example.com',
+			slug: 'example.com',
+			jetpack: true,
+			capabilities: { edit_posts: true, manage_options: true },
+			options: {
+				is_wpcom_atomic: true,
+				is_automated_transfer: true,
+				wpcom_admin_interface: 'wp-admin',
+				admin_url: 'https://example.com/wp-admin/',
+			},
+		};
+		const unreachableSite = {
+			...site,
+			__inaccessible_jetpack_error: new Error( 'The Jetpack site is inaccessible' ),
+		};
+
+		// Runs the resolver's thunks, with `requestSite` resolving to the given site.
+		function createStoreWithRequest( requestedSite, { isCached } ) {
+			const state = {
+				currentUser: {
+					id: 1,
+					capabilities: { 1: site.capabilities },
+					user: { primary_blog: 1 },
+				},
+				preferences: { remoteValues: {} },
+				ui: {},
+				sites: { items: isCached ? { 1: site } : {} },
+			};
+			requestSite.mockReturnValue( async () => {
+				state.sites = { items: { 1: site } };
+				return requestedSite;
+			} );
+			const store = {
+				getState: () => state,
+				dispatch: ( action ) => action( store.dispatch, store.getState ),
+			};
+			return store;
+		}
+
+		test.each( [
+			[ 'fetched now', false ],
+			[ 'already in state', true ],
+		] )( 'goes to the Dashboard when a site %s is unreachable', async ( _, isCached ) => {
+			const store = createStoreWithRequest( unreachableSite, { isCached } );
+
+			await expect( getLoggedInLandingPage( store ) ).resolves.toBe(
+				dashboardLink( '/sites/example.com' )
+			);
+			expect( requestSite ).toHaveBeenCalledTimes( 1 );
+		} );
+
+		test( 'goes to WP Admin when the site responds', async () => {
+			const store = createStoreWithRequest( site, { isCached: true } );
+
+			await expect( getLoggedInLandingPage( store ) ).resolves.toBe(
+				'https://example.com/wp-admin/'
+			);
+		} );
+
+		test( 'goes to WP Admin when the user cannot manage the unreachable site', async () => {
+			const store = createStoreWithRequest(
+				{ ...unreachableSite, capabilities: { edit_posts: true } },
+				{ isCached: true }
+			);
+
+			await expect( getLoggedInLandingPage( store ) ).resolves.toBe(
+				'https://example.com/wp-admin/'
+			);
+		} );
 	} );
 } );
 
