@@ -7,16 +7,17 @@ import { Card, CardBody } from '../../../../components/card';
 import { Text } from '../../../../components/text';
 import PressableAddonDetails from '../../../pressable/components/pressable-addon-details';
 import { isPressableAddon, isWooCommerceProduct } from '../../utils/product-categories';
-import { getWooPaymentsCardCopy } from '../../utils/product-copy';
+import { getRevenueShareCardCopy } from '../../utils/product-copy';
 import { getProductDescription } from '../../utils/product-descriptions';
 import { getProductBenefits, getProductRecommendedFor } from '../../utils/product-info';
 import { getProductPriceInfo, getTermAvailabilityNote } from '../../utils/product-pricing';
-import { WOOPAYMENTS_PRODUCT_SLUG } from '../../utils/product-slugs';
+import { STRIPE_PRODUCT_SLUG, WOOPAYMENTS_PRODUCT_SLUG } from '../../utils/product-slugs';
 import { getProductTitle } from '../../utils/product-title';
 import { getVendorInfo } from '../../utils/vendor-info';
 import { getWooProductUrl } from '../../utils/woo-product-url';
 import ProductPrice from '../product-price';
 import ProductTile from '../product-tile';
+import StripeDetails from '../stripe-details';
 import WooPaymentsDetails from '../woopayments-details';
 import type { TermPricing } from '../../../term-pricing/hooks/use-term-pricing';
 import type { AgencyProduct } from '@automattic/api-core';
@@ -44,9 +45,11 @@ export default function ProductDetailsModal( {
 	onClose,
 	onOpenCart,
 }: ProductDetailsModalProps ) {
-	const isWooPayments = product.slug === WOOPAYMENTS_PRODUCT_SLUG;
+	const revenueShareCopy = getRevenueShareCardCopy( product.slug );
 	const vendor = getVendorInfo( product.slug );
-	const { description, features } = getProductDescription( product.slug );
+	const productDescription = getProductDescription( product.slug );
+	const { features } = productDescription;
+	const description = revenueShareCopy?.description ?? productDescription.description;
 	const benefits = getProductBenefits( product );
 	const recommendedFor = getProductRecommendedFor( product );
 	const wooUrl = isWooCommerceProduct( product ) ? getWooProductUrl( product.slug ) : null;
@@ -98,13 +101,12 @@ export default function ProductDetailsModal( {
 								) }
 							</Stack>
 						</Stack>
-						{ ( isWooPayments || description ) && (
-							<Text>{ isWooPayments ? getWooPaymentsCardCopy().description : description }</Text>
-						) }
+						{ description && <Text>{ description }</Text> }
 					</Stack>
 
 					{ isPressableAddon( product ) && <PressableAddonDetails product={ product } /> }
-					{ isWooPayments && <WooPaymentsDetails /> }
+					{ product.slug === WOOPAYMENTS_PRODUCT_SLUG && <WooPaymentsDetails /> }
+					{ product.slug === STRIPE_PRODUCT_SLUG && <StripeDetails /> }
 
 					{ recommendedFor.length > 0 && (
 						<Card>
@@ -150,12 +152,16 @@ export default function ProductDetailsModal( {
 						</Stack>
 					) }
 
-					{ isWooPayments && (
+					{ revenueShareCopy && (
 						<Text tone="muted">
 							{ createInterpolateElement(
-								__(
-									'Only sites that have the <a>Automattic for Agencies</a> plugin installed and connected are eligible for revenue share with WooPayments.'
-								),
+								product.slug === STRIPE_PRODUCT_SLUG
+									? __(
+											'Only sites that have the <a>Automattic for Agencies</a> plugin installed and connected are eligible for revenue share with Stripe.'
+										)
+									: __(
+											'Only sites that have the <a>Automattic for Agencies</a> plugin installed and connected are eligible for revenue share with WooPayments.'
+										),
 								{
 									a: (
 										<Link openInNewTab href={ CLIENT_PLUGIN_HELP_URL }>

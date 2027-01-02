@@ -25,7 +25,7 @@ export interface OnboardingTourLinks {
 	purchases: string;
 	referrals: string;
 	migrations: string;
-	woopayments: string;
+	paymentGateways: string;
 	partnerDirectory: string;
 	tiers: string;
 	team: string;
@@ -157,24 +157,24 @@ export function getOnboardingTourSections( links: OnboardingTourLinks ): Onboard
 		},
 		{
 			id: 'woopayments',
-			title: __( 'WooPayments' ),
+			title: __( 'Payment gateways' ),
 			heading: __( 'Learn. Pitch. Earn.' ),
 			descriptions: [
 				__(
-					'If you build sites using WooCommerce, you’re leaving money on the table by not using WooPayments, Woo’s fully-integrated payments solution.'
+					'If you build WooCommerce stores, you can earn from the payments they take. Use WooPayments, Woo’s fully integrated solution, or the official Stripe extension for clients who are on Stripe.'
 				),
 				createInterpolateElement(
 					__(
-						'Earn recurring revenue share on client store sales when they use WooPayments. <a>Rates vary based on whether the store is new or pre-existing — see details</a>.'
+						'Earn recurring revenue share on client store sales with either one. <a>WooPayments rates vary based on whether the store is new or pre-existing — see details</a>.'
 					),
 					{ a: <Link openInNewTab href={ WOOPAYMENTS_RATES_URL } children={ null } /> }
 				),
 				__(
-					'We’ve made it easy for you to learn about WooPayments, copy and paste a pitch to send to your clients, and track your earnings from your referrals all in one place.'
+					'We’ve made it easy for you to compare the two, copy and paste a pitch to send to your clients, and track your earnings from both in one place.'
 				),
 			],
 			drawing: woopaymentsDrawing,
-			explore: { label: __( 'Check out WooPayments' ), href: links.woopayments },
+			explore: { label: __( 'Check out payment gateways' ), href: links.paymentGateways },
 		},
 		{
 			id: 'partner-directory',

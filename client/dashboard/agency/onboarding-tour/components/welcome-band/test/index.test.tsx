@@ -39,7 +39,7 @@ function Band( { approvalStatus, tierId, createdAt }: AgencyProps ) {
 		<WelcomeBand
 			isPending={ approvalStatus === 'pending' }
 			referralsHref="/referrals"
-			wooPaymentsHref="/woopayments"
+			paymentGatewaysHref="/payment-gateways"
 			onScheduleCall={ vi.fn() }
 			onTakeTour={ vi.fn() }
 			recordTracksEvent={ vi.fn() }
@@ -72,7 +72,7 @@ describe( '<WelcomeBand>', () => {
 
 		expect( await screen.findByRole( 'heading', { name: 'Your account is ready' } ) ).toBeVisible();
 		expect( screen.getByRole( 'link', { name: 'Explore referrals' } ) ).toBeVisible();
-		expect( screen.getByRole( 'link', { name: 'Set up WooPayments' } ) ).toBeVisible();
+		expect( screen.getByRole( 'link', { name: 'Set up a gateway' } ) ).toBeVisible();
 
 		await userEvent.click( screen.getByRole( 'button', { name: 'Close' } ) );
 
@@ -92,7 +92,7 @@ describe( '<WelcomeBand>', () => {
 		).not.toBeInTheDocument();
 	} );
 
-	test( 'locks the referrals and WooPayments steps while the account is under review', async () => {
+	test( 'locks the referrals and payment gateways steps while the account is under review', async () => {
 		mockPreferences();
 		renderBand( { approvalStatus: 'pending' } );
 
@@ -103,7 +103,7 @@ describe( '<WelcomeBand>', () => {
 		expect( lockedLabels ).toHaveLength( 2 );
 		lockedLabels.forEach( ( label ) => expect( label ).toBeVisible() );
 		expect( screen.queryByRole( 'link', { name: 'Explore referrals' } ) ).not.toBeInTheDocument();
-		expect( screen.queryByRole( 'link', { name: 'Set up WooPayments' } ) ).not.toBeInTheDocument();
+		expect( screen.queryByRole( 'link', { name: 'Set up a gateway' } ) ).not.toBeInTheDocument();
 	} );
 
 	test.each( [

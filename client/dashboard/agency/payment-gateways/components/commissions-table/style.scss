@@ -1,0 +1,9 @@
+.payment-gateways-commissions-table td {
+	vertical-align: middle;
+}
+
+// Centers the icon on its badge, without making the row taller than the others.
+.payment-gateways-commissions-table__info {
+	display: flex;
+	margin-block: -4px;
+}

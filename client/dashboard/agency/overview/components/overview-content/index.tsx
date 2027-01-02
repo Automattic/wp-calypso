@@ -9,6 +9,7 @@ import { SingleEventCard } from '../event-card';
 import GrowthCard from '../growth-card';
 import HelpfulLinksCard from '../helpful-links-card';
 import MatchingProfileCard from '../matching-profile-card';
+import PaymentGatewaysRevenueCard from '../payment-gateways-revenue-card';
 import ReferralEarningsCard from '../referral-earnings-card';
 import TierOverviewCard from '../tier-overview-card';
 import WooPaymentsRevenueCard from '../woopayments-revenue-card';
@@ -29,6 +30,8 @@ export interface AgencyOverviewLinks {
 	sites: string;
 	referrals: string;
 	woopayments: string;
+	/** The page for WooPayments and Stripe together, in apps that have one. */
+	paymentGateways?: string;
 	marketplace: string;
 	partnerDirectory: string;
 	leadMatching: string;
@@ -165,14 +168,25 @@ export default function AgencyOverviewContent( {
 					shouldUseRouterLink={ shouldUseRouterLink }
 					recordTracksEvent={ recordTracksEvent }
 				/>
-				<WooPaymentsRevenueCard
-					agencyId={ agencyId }
-					locked={ isLocked }
-					lockedNote={ lockedNote }
-					woopaymentsHref={ links.woopayments }
-					shouldUseRouterLink={ shouldUseRouterLink }
-					recordTracksEvent={ recordTracksEvent }
-				/>
+				{ links.paymentGateways ? (
+					<PaymentGatewaysRevenueCard
+						agencyId={ agencyId }
+						locked={ isLocked }
+						lockedNote={ lockedNote }
+						href={ links.paymentGateways }
+						shouldUseRouterLink={ shouldUseRouterLink }
+						recordTracksEvent={ recordTracksEvent }
+					/>
+				) : (
+					<WooPaymentsRevenueCard
+						agencyId={ agencyId }
+						locked={ isLocked }
+						lockedNote={ lockedNote }
+						woopaymentsHref={ links.woopayments }
+						shouldUseRouterLink={ shouldUseRouterLink }
+						recordTracksEvent={ recordTracksEvent }
+					/>
+				) }
 			</Stack>
 			<Stack direction="column" gap={ gap } justify="flex-start">
 				<NewsCard

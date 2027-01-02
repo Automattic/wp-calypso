@@ -32,6 +32,8 @@ import {
 	partnerDirectoryLeadMatchingIndexRoute,
 } from './partner-directory/lead-matching/route';
 import { partnerDirectoryRoute, partnerDirectoryIndexRoute } from './partner-directory/route';
+import { paymentGatewaysRoute } from './payment-gateways/route';
+import { paymentGatewaysSetupRoute } from './payment-gateways/setup/gateway/site/route';
 import { payoutSettingsRoute } from './payout-settings/route';
 import { productsRoute } from './products/route';
 import { prospectReportsRoute, prospectReportsIndexRoute } from './prospect-reports/route';
@@ -121,8 +123,10 @@ import { agencySiteSettingsWordPressRoute } from './sites/site/settings/wordpres
 import { agencySiteSettingsWpcomLoginRoute } from './sites/site/settings/wpcom-login/route';
 import { teamInviteAcceptRoute } from './team/invite/accept/route';
 import { tiersRoute } from './tiers/route';
-import { wooPaymentsRoute } from './woopayments/route';
-import { wooPaymentsSetupRoute } from './woopayments/setup/site/route';
+import {
+	wooPaymentsLegacyRedirectRoute,
+	wooPaymentsSetupLegacyRedirectRoute,
+} from './woopayments/route';
 
 export const createAgencyRoutes = () => [
 	teamInviteAcceptRoute,
@@ -255,8 +259,10 @@ export const createAgencyRoutes = () => [
 			referralOrdersRoute,
 			referralPurchasesRoute,
 		] ),
-		wooPaymentsRoute,
-		wooPaymentsSetupRoute,
+		paymentGatewaysRoute,
+		paymentGatewaysSetupRoute,
+		wooPaymentsLegacyRedirectRoute,
+		wooPaymentsSetupLegacyRedirectRoute,
 		payoutSettingsRoute,
 
 		// Agency

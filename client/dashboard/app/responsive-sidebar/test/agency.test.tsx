@@ -126,7 +126,7 @@ describe( '<AgencySidebar>', () => {
 			'Partner Directories': '/partner-directory',
 			'Agency tier': '/tiers',
 			Referrals: '/referrals',
-			WooPayments: '/woopayments',
+			'Payment gateways': '/payment-gateways',
 			'Payout settings': '/payout-settings',
 			Team: '/agency/team',
 			'AI and MCP': '/agency/ai',
@@ -177,7 +177,7 @@ describe( '<AgencySidebar>', () => {
 		expect( screen.getByRole( 'button', { name: 'Earn' } ) ).toBeVisible();
 		expect( screen.getByRole( 'link', { name: 'Payout settings' } ) ).toBeVisible();
 		expect( screen.queryByRole( 'link', { name: 'Referrals' } ) ).not.toBeInTheDocument();
-		expect( screen.queryByRole( 'link', { name: 'WooPayments' } ) ).not.toBeInTheDocument();
+		expect( screen.queryByRole( 'link', { name: 'Payment gateways' } ) ).not.toBeInTheDocument();
 	} );
 
 	test( 'hides Payout settings until the agency is approved', async () => {

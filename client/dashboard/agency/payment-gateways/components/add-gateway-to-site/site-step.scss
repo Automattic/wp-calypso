@@ -1,0 +1,17 @@
+// Stores that have the other gateway are grayed out but can still be picked, since an agency may
+// be switching them over.
+.payment-gateway-site-step tr:has( [data-has-other-gateway='true'] ) {
+	background-color: var( --wpds-color-background-surface-neutral-weak );
+}
+
+.payment-gateway-site-step
+	tr:has( [data-has-other-gateway='true'] ):not( :has( input:checked, input:focus-visible ) )
+	td
+	> * {
+	opacity: 0.6;
+}
+
+// The radio has no visible legend, so its gap would push it below the logo beside it.
+.payment-gateway-site-step .components-radio-control > legend {
+	margin-block: 0;
+}

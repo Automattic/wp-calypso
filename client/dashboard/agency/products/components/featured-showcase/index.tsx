@@ -5,6 +5,7 @@ import { check, plugins } from '@wordpress/icons';
 import { Stack } from '@wordpress/ui';
 import { Text } from '../../../../components/text';
 import Showcase from '../../../components/showcase';
+import stripeLogo from '../../../images/stripe.svg';
 import woopaymentsLogo from '../../../images/woopayments.svg';
 import {
 	getCategoryShortLabels,
@@ -12,11 +13,15 @@ import {
 	getProductType,
 	getTypeLabels,
 } from '../../utils/product-categories';
-import { getCartActionLabel, getWooPaymentsCardCopy } from '../../utils/product-copy';
+import { getCartActionLabel, getRevenueShareCardCopy } from '../../utils/product-copy';
 import { getProductDescription } from '../../utils/product-descriptions';
 import { getProductMaker } from '../../utils/product-maker';
 import { getProductPriceInfo } from '../../utils/product-pricing';
-import { BACKUP_STORAGE_FAMILY_SLUG, WOOPAYMENTS_PRODUCT_SLUG } from '../../utils/product-slugs';
+import {
+	BACKUP_STORAGE_FAMILY_SLUG,
+	STRIPE_PRODUCT_SLUG,
+	WOOPAYMENTS_PRODUCT_SLUG,
+} from '../../utils/product-slugs';
 import { getProductShortTitle } from '../../utils/product-title';
 import { CATEGORY_ICONS } from '../category-tiles';
 import ProductTile from '../product-tile';
@@ -37,6 +42,12 @@ const CATEGORY_DRAWINGS: Partial< Record< ProductCategory, string > > = {
 // Products whose own drawing says more than their job's.
 const PRODUCT_DRAWINGS: Record< string, string > = {
 	'woocommerce-gift-cards': 'gift-cards-woo',
+};
+
+// Products that show their logo above the title.
+const PRODUCT_LOCKUPS: Record< string, { src: string; alt: string; height: number } > = {
+	[ WOOPAYMENTS_PRODUCT_SLUG ]: { src: woopaymentsLogo, alt: 'WooPayments', height: 26 },
+	[ STRIPE_PRODUCT_SLUG ]: { src: stripeLogo, alt: 'Stripe', height: 40 },
 };
 
 function getProductDrawing( product: AgencyProduct ): string | undefined {
@@ -82,11 +93,10 @@ export default function FeaturedShowcase( {
 	onViewDetails,
 	onOpenCart,
 }: FeaturedShowcaseProps ) {
-	const wooPaymentsCopy = getWooPaymentsCardCopy();
 	const items: ShowcaseItem[] = products.map( ( product ) => {
 		const drawing = getProductDrawing( product );
 		const category = getProductCategories( product )[ 0 ];
-		const isWooPayments = product.slug === WOOPAYMENTS_PRODUCT_SLUG;
+		const revenueShareCopy = getRevenueShareCardCopy( product.slug );
 		const inCart = isInCart( product );
 		return {
 			id: product.slug,
@@ -96,11 +106,14 @@ export default function FeaturedShowcase( {
 				? getCategoryShortLabels()[ category ]
 				: getTypeLabels()[ getProductType( product ) ],
 			glyph: category ? CATEGORY_ICONS[ category ] : plugins,
-			title: isWooPayments ? wooPaymentsCopy.title : getProductShortTitle( product ),
-			lockup: isWooPayments ? { src: woopaymentsLogo, alt: 'WooPayments' } : undefined,
-			description: isWooPayments
-				? wooPaymentsCopy.description
-				: ( getProductDescription( product.slug ).description ?? undefined ),
+			title: revenueShareCopy?.title ?? getProductShortTitle( product ),
+			lockup: PRODUCT_LOCKUPS[ product.slug ],
+			// The revenue share needs a few words of explanation.
+			isWide: !! revenueShareCopy,
+			description:
+				revenueShareCopy?.description ??
+				getProductDescription( product.slug ).description ??
+				undefined,
 			meta: getPriceLine( product, term ),
 			art: drawing ? (
 				<img className="dashboard-showcase__image" src={ drawing } alt="" />

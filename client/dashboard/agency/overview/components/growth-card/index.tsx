@@ -19,7 +19,13 @@ import type { AgencyCapability } from '@automattic/api-core';
 
 type GrowthCardLinks = Pick<
 	AgencyOverviewLinks,
-	'tiers' | 'sites' | 'referrals' | 'woopayments' | 'marketplace' | 'partnerDirectory'
+	| 'tiers'
+	| 'sites'
+	| 'referrals'
+	| 'woopayments'
+	| 'paymentGateways'
+	| 'marketplace'
+	| 'partnerDirectory'
 >;
 
 interface GrowthItem {
@@ -103,12 +109,12 @@ function getGrowTowardItems( links: GrowthCardLinks ): GrowthItem[] {
 		{
 			id: 'set-up-woopayments',
 			icon: currencyDollar,
-			title: __( 'Set up WooPayments' ),
+			title: links.paymentGateways ? __( 'Set up a payment gateway' ) : __( 'Set up WooPayments' ),
 			description: __(
 				'Earn commission of up to 5 basis points on payment volume across your client sites.'
 			),
 			actionLabel: __( 'Set up' ),
-			href: links.woopayments,
+			href: links.paymentGateways ?? links.woopayments,
 			requiredCapability: 'a4a_read_referrals',
 		},
 	];
@@ -210,10 +216,12 @@ function getPremierContent(
 			{
 				id: 'set-up-woopayments',
 				icon: payment,
-				title: __( 'Set up WooPayments on more stores' ),
+				title: links.paymentGateways
+					? __( 'Set up WooPayments or Stripe on more stores' )
+					: __( 'Set up WooPayments on more stores' ),
 				description: __( '$1 IAR per $100 in sales' ),
 				actionLabel: __( 'Set up' ),
-				href: links.woopayments,
+				href: links.paymentGateways ?? links.woopayments,
 				requiredCapability: 'a4a_read_referrals',
 			},
 			{

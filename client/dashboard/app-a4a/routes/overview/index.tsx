@@ -118,7 +118,7 @@ export default function OverviewScreen() {
 				<WelcomeBand
 					isPending={ isPending }
 					referralsHref="/referrals"
-					wooPaymentsHref="/woopayments"
+					paymentGatewaysHref="/payment-gateways"
 					onScheduleCall={ scheduleCall }
 					isSchedulingCall={ isSchedulingCall }
 					onTakeTour={ openTour }
@@ -148,7 +148,8 @@ export default function OverviewScreen() {
 					tiers: '/tiers',
 					sites: '/sites',
 					referrals: '/referrals',
-					woopayments: '/woopayments',
+					woopayments: '/payment-gateways',
+					paymentGateways: '/payment-gateways',
 					marketplace: '/marketplace',
 					partnerDirectory: PARTNER_DIRECTORY_ROUTE,
 					leadMatching: PARTNER_DIRECTORY_LEAD_MATCHING_PREFERENCES_ROUTE,

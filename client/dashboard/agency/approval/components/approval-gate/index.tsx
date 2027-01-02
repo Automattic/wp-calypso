@@ -18,7 +18,8 @@ import referralImage from './gate-referral.jpg';
 import './style.scss';
 
 /** The actions an agency can only take once it is approved. */
-export type ApprovalGateKind = 'purchase' | 'referral' | 'dev-site' | 'team' | 'woopayments';
+export type ApprovalGateKind =
+	'purchase' | 'referral' | 'dev-site' | 'team' | 'woopayments' | 'payment-gateways';
 
 const IMAGES: Partial< Record< ApprovalGateKind, string > > = {
 	purchase: purchaseImage,
@@ -36,6 +37,8 @@ function getTitle( kind: ApprovalGateKind ) {
 			return __( 'Team invites unlock once you’re approved' );
 		case 'woopayments':
 			return __( 'WooPayments unlocks once you’re approved' );
+		case 'payment-gateways':
+			return __( 'Payment gateways unlock once you’re approved' );
 		default:
 			return __( 'Purchases unlock once you’re approved' );
 	}
@@ -57,6 +60,10 @@ function getBenefit( kind: ApprovalGateKind ) {
 			return __(
 				'Then you can add WooPayments to your clients’ stores and earn a revenue share on their payments.'
 			);
+		case 'payment-gateways':
+			return __(
+				'Then you can add WooPayments or Stripe to your clients’ stores and earn a revenue share on their payments.'
+			);
 		default:
 			return __( 'Then you can check out and buy products and hosting for your clients’ sites.' );
 	}
@@ -71,6 +78,10 @@ function getRejectedDescription( kind: ApprovalGateKind ) {
 		case 'woopayments':
 			return __(
 				'WooPayments revenue share is open to approved agencies only. If you think this was done in error, contact support to discuss it.'
+			);
+		case 'payment-gateways':
+			return __(
+				'Payment gateway revenue share is open to approved agencies only. If you think this was done in error, contact support to discuss it.'
 			);
 		default:
 			return __(

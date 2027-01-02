@@ -8,8 +8,10 @@ $gap: 32px;
 $words-min: 240px;
 $object: 320px;
 $lead-object: 340px;
+$wide-object: 240px;
 $side-by-side: $pad-x * 2 + $words-min + $gap + $object;
 $lead-side-by-side: $pad-x * 2 + $words-min + $gap + $lead-object;
+$wide-side-by-side: $pad-x * 2 + $words-min + $gap + $wide-object;
 
 .dashboard-showcase {
 	@include edge-fade;
@@ -45,6 +47,11 @@ $lead-side-by-side: $pad-x * 2 + $words-min + $gap + $lead-object;
 	&:nth-child( 4n ) {
 		inline-size: min( 720px, 85vw );
 	}
+
+	// Between a standard tile and a lead.
+	&.is-wide:not( :first-child ) {
+		inline-size: min( 592px, 85vw );
+	}
 }
 
 // The Card paints its surface and words from these two design-system variables,
@@ -79,6 +86,10 @@ $lead-side-by-side: $pad-x * 2 + $words-min + $gap + $lead-object;
 		--showcase-glyph-bg: var( --dashboard-accent-on );
 		--showcase-glyph-fg: var( --dashboard-accent );
 		--showcase-object: #{$lead-object};
+	}
+
+	&.is-wide {
+		--showcase-object: #{$wide-object};
 	}
 
 	// Jetpack's bright green is too loud for a whole field, so a Jetpack lead
@@ -136,11 +147,12 @@ $lead-side-by-side: $pad-x * 2 + $words-min + $gap + $lead-object;
 .dashboard-showcase__lockup {
 	display: block;
 	box-sizing: content-box;
-	block-size: 16px;
-	margin-block: -2px 2px;
+	max-inline-size: 100%;
+	margin-block-end: 4px;
 
 	.is-lead & {
-		padding: 6px 8px;
+		max-inline-size: calc( 100% - 24px );
+		padding: 8px 12px;
 		border-radius: 4px;
 		background: #{$white};
 	}
@@ -163,7 +175,7 @@ $lead-side-by-side: $pad-x * 2 + $words-min + $gap + $lead-object;
 }
 
 .dashboard-showcase__description {
-	.is-lead & {
+	:is( .is-lead, .is-wide ) & {
 		-webkit-line-clamp: 4;
 	}
 }
@@ -216,31 +228,47 @@ $lead-side-by-side: $pad-x * 2 + $words-min + $gap + $lead-object;
 		drop-shadow( 0 2px 3px rgba( 0, 0, 0, 0.08 ) );
 }
 
+// The words above the art, which runs off the bottom of the tile.
+@mixin stacked {
+	.dashboard-showcase__body {
+		grid-template-columns: minmax( 0, 1fr );
+		grid-template-rows: auto auto minmax( 160px, 1fr );
+		grid-template-areas:
+			'text'
+			'action'
+			'art';
+		padding-block-end: 0;
+	}
+
+	.dashboard-showcase__description {
+		display: none;
+	}
+
+	.dashboard-showcase__art {
+		contain: size;
+		align-self: stretch;
+		justify-self: stretch;
+		margin-block-start: 24px;
+	}
+
+	.dashboard-showcase__object {
+		margin-inline: auto;
+	}
+}
+
 @container ( max-width: #{$side-by-side - 1px} ) {
-	.dashboard-showcase__tile:not( .is-lead ) {
+	.dashboard-showcase__tile:not( .is-lead, .is-wide ) {
+		@include stacked;
+	}
+}
+
+@container ( max-width: #{$wide-side-by-side - 1px} ) {
+	.dashboard-showcase__tile.is-wide {
+		@include stacked;
+
+		// On the body, since a container can't match its own query.
 		.dashboard-showcase__body {
-			grid-template-columns: minmax( 0, 1fr );
-			grid-template-rows: auto auto minmax( 160px, 1fr );
-			grid-template-areas:
-				'text'
-				'action'
-				'art';
-			padding-block-end: 0;
-		}
-
-		.dashboard-showcase__description {
-			display: none;
-		}
-
-		.dashboard-showcase__art {
-			contain: size;
-			align-self: stretch;
-			justify-self: stretch;
-			margin-block-start: 24px;
-		}
-
-		.dashboard-showcase__object {
-			margin-inline: auto;
+			--showcase-object: #{$object};
 		}
 	}
 }

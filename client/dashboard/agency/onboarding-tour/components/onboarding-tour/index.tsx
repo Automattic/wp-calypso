@@ -42,7 +42,7 @@ const LINKS: OnboardingTourLinks = {
 	purchases: MARKETPLACE_PURCHASES_ROUTE,
 	referrals: '/referrals',
 	migrations: '/migrations',
-	woopayments: '/woopayments',
+	paymentGateways: '/payment-gateways',
 	partnerDirectory: PARTNER_DIRECTORY_ROUTE,
 	tiers: '/tiers',
 	team: TEAM_ROUTE,
