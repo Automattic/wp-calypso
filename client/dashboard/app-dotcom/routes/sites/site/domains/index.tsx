@@ -195,7 +195,7 @@ export default function SiteDomainsScreen( {
 				</>
 			}
 		>
-			<DataViewsCard className={ DOMAINS_TABLE_CLASS_NAME }>
+			<DataViewsCard className={ DOMAINS_TABLE_CLASS_NAME } hasVisibleActions>
 				<DataViews< DomainSummary >
 					data={ filteredData || [] }
 					fields={ fields }

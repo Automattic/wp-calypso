@@ -16,7 +16,7 @@ import { useViewportMatch } from '@wordpress/compose';
 import { DataViews } from '@wordpress/dataviews';
 import { __ } from '@wordpress/i18n';
 import { desktop, globe, mobile, tablet } from '@wordpress/icons';
-import { Stack } from '@wordpress/ui';
+import { Badge, Stack } from '@wordpress/ui';
 import { useEffect, useState } from 'react';
 import UnknownError from '../../../../../app/500';
 import { redirectAfterSessionEnd } from '../../../../../app/auth';
@@ -28,6 +28,7 @@ import { DataViewsCard } from '../../../../../components/dataviews-card';
 import Notice, { RouterNoticeActionLink } from '../../../../../components/notice';
 import { PageHeader } from '../../../../../components/page-header';
 import PageLayout from '../../../../../components/page-layout';
+import { Text } from '../../../../../components/text';
 import { reauthRequiredLink, wpcomLink } from '../../../../../utils/link';
 import { securitySessionsRoute } from './route';
 
@@ -60,10 +61,31 @@ const fields = [
 			</Stack>
 		),
 	},
-	{ id: 'browser', label: __( 'Browser' ) },
-	{ id: 'device', label: __( 'Devices' ) },
-	{ id: 'location', label: __( 'Locations' ) },
-	{ id: 'login', label: __( 'Signed in' ) },
+	{
+		id: 'device',
+		label: __( 'Device' ),
+		render: ( { item }: { item: { device: string; isCurrent: boolean | null } } ) => (
+			<Stack align="center" gap="sm" wrap="wrap">
+				<span>{ item.device }</span>
+				{ item.isCurrent && <Badge intent="informational">{ __( 'Current session' ) }</Badge> }
+			</Stack>
+		),
+	},
+	{
+		id: 'browser',
+		// The default renderer has a shorter line height, which misaligns it with the location.
+		render: ( { item }: { item: { browser: string | null } } ) => <span>{ item.browser }</span>,
+	},
+	{
+		id: 'login',
+		label: __( 'Signed in' ),
+		render: ( { item }: { item: { login: string; location: string } } ) => (
+			<Stack direction="column">
+				<span>{ item.login }</span>
+				<span style={ { whiteSpace: 'normal' } }>{ item.location }</span>
+			</Stack>
+		),
+	},
 ].map( ( field ) => ( { ...field, enableSorting: false, enableHiding: false } ) );
 
 function getLogoutMessage( isCurrent: boolean | null ) {
@@ -89,7 +111,7 @@ function sessionAccessError( error: unknown ) {
 }
 
 function ActiveSessions() {
-	const isNarrow = useViewportMatch( 'xlarge', '<' );
+	const isNarrow = useViewportMatch( 'large', '<' );
 	const { page } = securitySessionsRoute.useLoaderDeps();
 	const navigate = securitySessionsRoute.useNavigate();
 	const { data, error } = useSuspenseQuery( webSessionsQuery( page ) );
@@ -144,9 +166,7 @@ function ActiveSessions() {
 				sessionId: session_id,
 				isCurrent: is_current,
 				device: platform || browser || __( 'Unknown device' ),
-				browser: [ platform && browser, is_current && __( 'Current session' ) ]
-					.filter( Boolean )
-					.join( ' · ' ),
+				browser: platform && browser,
 				location:
 					[ region, country ].filter( Boolean ).join( ', ' ) || __( 'Location unavailable' ),
 				login: login_at
@@ -210,7 +230,7 @@ function ActiveSessions() {
 
 	return (
 		<>
-			<DataViewsCard>
+			<DataViewsCard hasVisibleActions>
 				<DataViews
 					data={ sessions }
 					fields={ fields }
@@ -231,7 +251,7 @@ function ActiveSessions() {
 						showDescription: true,
 						mediaField: 'icon',
 						showMedia: true,
-						fields: [ 'location', 'login' ],
+						fields: [ 'login' ],
 						...( isNarrow
 							? { type: 'list' as const }
 							: {
@@ -239,7 +259,7 @@ function ActiveSessions() {
 									layout: {
 										enableMoving: false,
 										aspectRatio: '1/1',
-										styles: { location: { width: '28%' }, login: { width: '25%' } },
+										styles: { login: { width: '40%' } },
 									},
 								} ),
 					} }
@@ -269,12 +289,16 @@ function ActiveSessions() {
 						isDestructive: true,
 					} }
 				>
-					{ [ selected.device, selected.browser, selected.location, selected.login ]
-						.filter( Boolean )
-						.join( ' · ' ) }
-					<br />
-					<br />
-					<span>{ getLogoutMessage( selected.isCurrent ) }</span>
+					<Stack direction="column" gap="lg" render={ <span /> }>
+						<Stack direction="column" gap="xs" render={ <span /> }>
+							<Text variant="heading-md">
+								{ [ selected.device, selected.browser ].filter( Boolean ).join( ' · ' ) }
+							</Text>
+							<Text tone="muted">{ selected.login }</Text>
+							<Text tone="muted">{ selected.location }</Text>
+						</Stack>
+						<span>{ getLogoutMessage( selected.isCurrent ) }</span>
+					</Stack>
 				</ConfirmModal>
 			) }
 		</>
@@ -303,7 +327,7 @@ export default function SecuritySessionsScreen() {
 function SessionsPage( { twoStepEnabled }: { twoStepEnabled: boolean } ) {
 	return (
 		<PageLayout
-			size={ twoStepEnabled ? 'large' : 'small' }
+			size="small"
 			header={
 				<PageHeader
 					prefix={ <Breadcrumbs length={ 2 } /> }
