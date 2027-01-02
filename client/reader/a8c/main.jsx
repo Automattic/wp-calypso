@@ -1,4 +1,4 @@
-import { Button } from '@automattic/components';
+import { Button } from '@wordpress/components';
 import { fixMe, useTranslate } from 'i18n-calypso';
 import { useDispatch } from 'react-redux';
 import SectionHeader from 'calypso/components/section-header';
@@ -32,7 +32,12 @@ export default function A8CFollowing( props ) {
 			<SectionHeader label={ translate( 'Followed A8C Sites' ) }>
 				<ViewMenu />
 				{ isSeenPostsEnabled && (
-					<Button compact onClick={ handleMarkAllAsSeen } disabled={ ! feedsInfo.unseenCount }>
+					<Button
+						variant="secondary"
+						size="compact"
+						onClick={ handleMarkAllAsSeen }
+						disabled={ ! feedsInfo.unseenCount }
+					>
 						{ fixMe( {
 							text: 'Mark all as read',
 							newCopy: translate( 'Mark all as read' ),
