@@ -28,6 +28,7 @@ $gray-700: #646970;
 		a,
 		button {
 			&:hover {
+				background-color: color-mix(in srgb, var(--color-surface) 98%, var(--wp-components-color-accent, var(--wp-admin-theme-color, $help-center-blue)));
 				color: var(--wp-components-color-accent, var(--wp-admin-theme-color, $help-center-blue));
 				cursor: pointer;
 
@@ -50,6 +51,7 @@ $gray-700: #646970;
 			width: 100%;
 			min-width: 0;
 			box-sizing: border-box;
+			transition: background-color 0.3s ease;
 			// Its "(opens in a new tab)" text is positioned absolutely. Without this, the text escaped the
 			// collapsed Sources list and left empty space below it in the chat.
 			position: relative;
