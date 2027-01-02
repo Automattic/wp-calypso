@@ -117,7 +117,7 @@
 		"typescript": "npm:@typescript/typescript6@^6.0.2",
 		"vite": "^8.4.6",
 		"vitest": "^5.1.2",
-		"webpack": "^5.114.3"
+		"webpack": "^5.114.5"
 	},
 	"scripts": {
 		"clean": "tsc --build ./tsconfig.json ./tsconfig-cjs.json --clean && rm -rf dist",
