@@ -1,11 +1,15 @@
+import { BigSkyLogo } from '@automattic/components';
 import { zendeskMessageConverter } from '@automattic/zendesk-client';
 import clsx from 'clsx';
 import { useOdieAssistantContext } from '../../context';
 import { hasSubmittedCSATRating, isCSATMessage, isZendeskSurveyMessage } from '../../utils';
+import { getForumDraft } from '../../utils/get-forum-draft';
 import { FeedbackForm } from './feedback-form';
+import { ForumDraft } from './forum-draft';
 import { IntroductionMessage } from './introduction-message/introduction-message';
 import MarkdownOrChildren from './mardown-or-children';
 import { UserMessage } from './user-message';
+import { getMessageUniqueIdentifier } from './utils/get-message-unique-identifier';
 import { ZendeskSurveyRating } from './zendesk-survey-rating';
 import type { Message } from '../../types';
 import type { ZendeskMessage } from '@automattic/zendesk-client';
@@ -33,7 +37,9 @@ export const MessageContent = ( {
 			'odie-chatbox-message-conversation-feedback': isFeedbackMessage || isSurveyMessage,
 		}
 	);
-	const { chat } = useOdieAssistantContext();
+	const { chat, currentUser } = useOdieAssistantContext();
+	// Posting to the forums needs an account.
+	const forumDraft = currentUser?.ID ? getForumDraft( message ) : undefined;
 
 	const displayCSAT = ! hasSubmittedCSATRating( chat );
 
@@ -65,6 +71,7 @@ export const MessageContent = ( {
 	return (
 		<div className={ messageClasses }>
 			{ header && <div className="message-header business">{ header }</div> }
+			{ forumDraft && <BigSkyLogo.CentralLogo heartless size={ 32 } fill="#3858E9" /> }
 			{ message.type === 'error' && <MarkdownOrChildren messageContent={ message.content } /> }
 			{ ( [ 'message', 'image', 'image-placeholder', 'file', 'file-placeholder', 'text' ].includes(
 				message.type
@@ -74,6 +81,9 @@ export const MessageContent = ( {
 					message={ markdownMessageContent }
 					isMessageWithEscalationOption={ isMessageWithEscalationOption }
 				/>
+			) }
+			{ forumDraft && (
+				<ForumDraft draft={ forumDraft } messageId={ getMessageUniqueIdentifier( message ) } />
 			) }
 			{ message.type === 'introduction' && (
 				<IntroductionMessage

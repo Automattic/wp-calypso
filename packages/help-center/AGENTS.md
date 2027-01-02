@@ -124,6 +124,7 @@ Data-fetching hooks use a dual-endpoint pattern controlled by `canAccessWpcomApi
 | Endpoint                                            | Method | Hook                            | Description                                    |
 | --------------------------------------------------- | ------ | ------------------------------- | ---------------------------------------------- |
 | `/wpcom/v2/help/ticket/new`                         | POST   | `use-submit-support-ticket`     | Submit a support ticket                        |
+| `/wpcom/v2/help/forum/new`                          | POST   | `use-submit-forum-topic` (Odie) | Post a question to the public forums           |
 | `/wpcom/v2/support-activity`                        | GET    | `use-support-activity`          | Fetch active support tickets (New, Open, Hold) |
 | `/wpcom/v2/help/support-status`                     | GET    | `use-support-status`            | Support eligibility, availability, tier        |
 | `/rest/v1.2/me/sites/?include_domain_only=true`     | GET    | `use-user-sites`                | List user sites                                |
@@ -142,6 +143,7 @@ When `canAccessWpcomApis()` is `false` (Atomic sites), these hooks fall back to 
 | Fallback path                           | Corresponding WPcom endpoint                        |
 | --------------------------------------- | --------------------------------------------------- |
 | `/help-center/ticket/new`               | `/wpcom/v2/help/ticket/new`                         |
+| `/help-center/forum/new`                | `/wpcom/v2/help/forum/new`                          |
 | `/help-center/support-activity`         | `/wpcom/v2/support-activity`                        |
 | `/help-center/support-status`           | `/wpcom/v2/help/support-status`                     |
 | `/help-center/jetpack-search/ai/search` | `/wpcom/v2/sites/{siteId}/jetpack-search/ai/search` |
