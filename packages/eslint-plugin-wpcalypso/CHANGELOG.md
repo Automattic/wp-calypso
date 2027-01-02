@@ -1,5 +1,6 @@
 #### Unreleased
 
+- `i18n-no-variables` checks every option of a `translate()` call. It stopped after the first option, so a variable in a later one, such as `context` after `comment`, wasn't reported.
 - Breaking: Minimum Node version is now 22.22.2 in 22.x, or 24.15.0 (formerly 14.21.3), as `eslint-plugin-jsdoc` 65 requires.
 - Breaking: Updated peer dependency `eslint-plugin-jsdoc` to 65.3.4 and `eslint-plugin-react-hooks` to 7.1.1. `jsdoc/check-param-names` now also checks the properties of object-typed parameters.
 - Turned off the rules `eslint-plugin-jsdoc` added to its recommended config after v50: `escape-inline-tags`, `reject-any-type`, `reject-function-type`, `require-throws-type`, `require-yields-type` and `ts-no-empty-object-type`.
