@@ -25,15 +25,18 @@ export const DomainUpsellIllustraction = ( {
 		preserveAspectRatio="xMinYMin slice"
 	>
 		{ title && <title>{ title }</title> }
+		{ /* The ground continues above the viewBox, for callers that set overflow: visible to fill a taller area. */ }
 		<G clipPath="url(#clip0_8083_30798)">
 			<Rect
+				y="-192"
 				width="318"
-				height="192"
+				height="384"
 				style={ { fill: 'var(--wpds-color-background-surface-neutral-strong)' } }
 			/>
 			<Rect
+				y="-192"
 				width="318"
-				height="192"
+				height="384"
 				fill="url(#pattern0_8083_30798)"
 				style={ { fillOpacity: 0.12 } }
 			/>
@@ -106,7 +109,7 @@ export const DomainUpsellIllustraction = ( {
 				<Stop offset="1" stopColor="#3858E9" />
 			</linearGradient>
 			<clipPath id="clip0_8083_30798">
-				<Rect width="318" height="192" fill="white" />
+				<Rect y="-192" width="318" height="384" fill="white" />
 			</clipPath>
 		</defs>
 	</SVG>
