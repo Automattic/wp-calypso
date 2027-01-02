@@ -35,8 +35,21 @@ export default function StatsEmailTopRow( { siteId, postId, statType, className,
 	const emailIsSending = post?.date ? now.diff( moment( post?.date ), 'minutes' ) < 5 : false;
 
 	const boxes = useMemo( () => {
+		const trackingDisabled = Boolean( counts?.tracking_disabled );
 		switch ( statType ) {
-			case 'opens':
+			case 'opens': {
+				let openRateValue = null;
+				if ( trackingDisabled ) {
+					openRateValue = translate( 'Tracking off' );
+				} else if (
+					isRateKnown( {
+						uniques: toCount( counts?.unique_opens ),
+						totals: toCount( counts?.total_opens ),
+						sends: toCount( counts?.total_sends ),
+					} )
+				) {
+					openRateValue = `${ Math.round( ( counts.opens_rate ?? 0 ) * 100 ) }%`;
+				}
 				return (
 					<>
 						<TopCard
@@ -48,39 +61,49 @@ export default function StatsEmailTopRow( { siteId, postId, statType, className,
 						/>
 						<TopCard
 							heading={ translate( 'Total opens' ) }
-							value={ counts?.total_opens ?? 0 }
+							value={ trackingDisabled ? null : ( counts?.total_opens ?? 0 ) }
 							isLoading={ isRequesting && ! counts?.hasOwnProperty( 'total_opens' ) }
 							icon={ <Icon icon={ seen } /> }
 						/>
 						{ /* Three states: uniques known (> 0) show; a true zero (no opens at
 						     all) shows 0; opens recorded but none attributable means the
-						     unique count is unknown, so the card hides. */ }
-						{ isRequesting || counts?.unique_opens > 0 || counts?.total_opens === 0 ? (
+						     unique count is unknown, so the card hides. When tracking is off,
+						     the card stays in place with a dash to match Total opens. */ }
+						{ isRequesting ||
+						trackingDisabled ||
+						counts?.unique_opens > 0 ||
+						counts?.total_opens === 0 ? (
 							<TopCard
 								heading={ translate( 'Unique opens' ) }
-								value={ counts?.unique_opens ?? 0 }
+								value={ trackingDisabled ? null : ( counts?.unique_opens ?? 0 ) }
 								isLoading={ isRequesting && ! counts?.hasOwnProperty( 'unique_opens' ) }
 								icon={ <Icon icon={ seen } /> }
 							/>
 						) : null }
 						<TopCard
 							heading={ translate( 'Open rate' ) }
-							value={
-								isRateKnown( {
-									uniques: toCount( counts?.unique_opens ),
-									totals: toCount( counts?.total_opens ),
-									sends: toCount( counts?.total_sends ),
-								} )
-									? `${ Math.round( ( counts.opens_rate ?? 0 ) * 100 ) }%`
-									: null
-							}
+							value={ openRateValue }
 							isLoading={ isRequesting && ! counts?.hasOwnProperty( 'opens_rate' ) }
 							icon={ <Gridicon icon="trending" /> }
-							emailIsSending={ emailIsSending }
+							emailIsSending={ ! trackingDisabled && emailIsSending }
+							isTrackingDisabled={ trackingDisabled }
 						/>
 					</>
 				);
-			case 'clicks':
+			}
+			case 'clicks': {
+				let clickRateValue = null;
+				if ( trackingDisabled ) {
+					clickRateValue = translate( 'Tracking off' );
+				} else if (
+					isRateKnown( {
+						uniques: toCount( counts?.unique_clicks ),
+						totals: toCount( counts?.total_clicks ),
+						sends: toCount( counts?.total_sends ),
+					} )
+				) {
+					clickRateValue = `${ Math.round( ( counts.clicks_rate ?? 0 ) * 100 ) }%`;
+				}
 				return (
 					<>
 						<TopCard
@@ -92,35 +115,32 @@ export default function StatsEmailTopRow( { siteId, postId, statType, className,
 						/>
 						<TopCard
 							heading={ translate( 'Total clicks' ) }
-							value={ counts?.total_clicks ?? 0 }
+							value={ trackingDisabled ? null : ( counts?.total_clicks ?? 0 ) }
 							isLoading={ isRequesting && ! counts?.hasOwnProperty( 'total_clicks' ) }
 							icon={ <Icon icon={ link } /> }
 						/>
-						{ /* Same three states as Unique opens: known, true zero, or unknown. */ }
-						{ isRequesting || counts?.unique_clicks > 0 || counts?.total_clicks === 0 ? (
+						{ /* Same states as Unique opens: known, true zero, tracking off, or unknown. */ }
+						{ isRequesting ||
+						trackingDisabled ||
+						counts?.unique_clicks > 0 ||
+						counts?.total_clicks === 0 ? (
 							<TopCard
 								heading={ translate( 'Unique clicks' ) }
-								value={ counts?.unique_clicks ?? 0 }
+								value={ trackingDisabled ? null : ( counts?.unique_clicks ?? 0 ) }
 								isLoading={ isRequesting && ! counts?.hasOwnProperty( 'unique_clicks' ) }
 								icon={ <Icon icon={ link } /> }
 							/>
 						) : null }
 						<TopCard
 							heading={ translate( 'Click rate' ) }
-							value={
-								isRateKnown( {
-									uniques: toCount( counts?.unique_clicks ),
-									totals: toCount( counts?.total_clicks ),
-									sends: toCount( counts?.total_sends ),
-								} )
-									? `${ Math.round( ( counts.clicks_rate ?? 0 ) * 100 ) }%`
-									: null
-							}
+							value={ clickRateValue }
 							isLoading={ isRequesting && ! counts?.hasOwnProperty( 'clicks_rate' ) }
 							icon={ <Gridicon icon="trending" /> }
+							isTrackingDisabled={ trackingDisabled }
 						/>
 					</>
 				);
+			}
 			default:
 				return null;
 		}

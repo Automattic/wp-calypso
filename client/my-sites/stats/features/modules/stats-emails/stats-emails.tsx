@@ -96,31 +96,36 @@ const StatsEmails: React.FC< StatsDefaultModuleProps > = ( {
 							</>
 						),
 						body: ( item: EmailStatsItem ) => {
+							const trackingDisabled = Boolean( item.tracking_disabled );
 							const opens = toCount( item.opens );
-							const rateKnown = isRateKnown( {
-								uniques: toCount( item.unique_opens ),
-								totals: opens,
-								sends: toCount( item.total_sends ),
-							} );
+							const rateKnown =
+								! trackingDisabled &&
+								isRateKnown( {
+									uniques: toCount( item.unique_opens ),
+									totals: opens,
+									sends: toCount( item.total_sends ),
+								} );
+							let openRateValue = '—';
+							if ( trackingDisabled ) {
+								openRateValue = translate( 'Tracking off' );
+							} else if ( rateKnown ) {
+								openRateValue = `${ formatNumber( item.opens_rate ?? 0, {
+									numberFormatOptions: {
+										maximumFractionDigits: 2,
+									},
+								} ) }%`;
+							}
 							return (
 								<>
-									<span>{ formatNumber( opens ) }</span>
+									<span>{ trackingDisabled ? '—' : formatNumber( opens ) }</span>
 									<span>
 										<TooltipWrapper
-											value={
-												rateKnown
-													? `${ formatNumber( item.opens_rate ?? 0, {
-															numberFormatOptions: {
-																maximumFractionDigits: 2,
-															},
-														} ) }%`
-													: '—'
-											}
+											value={ openRateValue }
 											item={ item }
 											TooltipContent={ OpensTooltipContent }
 										/>
 									</span>
-									<span>{ formatNumber( toCount( item.clicks ) ) }</span>
+									<span>{ trackingDisabled ? '—' : formatNumber( toCount( item.clicks ) ) }</span>
 								</>
 							);
 						},
@@ -136,22 +141,27 @@ const StatsEmails: React.FC< StatsDefaultModuleProps > = ( {
 						if ( ! item ) {
 							return value;
 						}
-						const rateKnown = isRateKnown( {
-							uniques: toCount( item.unique_clicks ),
-							totals: toCount( item.clicks ),
-							sends: toCount( item.total_sends ),
-						} );
+						const trackingDisabled = Boolean( item.tracking_disabled );
+						const rateKnown =
+							! trackingDisabled &&
+							isRateKnown( {
+								uniques: toCount( item.unique_clicks ),
+								totals: toCount( item.clicks ),
+								sends: toCount( item.total_sends ),
+							} );
+						let clickRateValue = '—';
+						if ( trackingDisabled ) {
+							clickRateValue = translate( 'Tracking off' );
+						} else if ( rateKnown ) {
+							clickRateValue = `${ formatNumber( item.clicks_rate ?? 0, {
+								numberFormatOptions: {
+									maximumFractionDigits: 2,
+								},
+							} ) }%`;
+						}
 						return (
 							<TooltipWrapper
-								value={
-									rateKnown
-										? `${ formatNumber( item.clicks_rate ?? 0, {
-												numberFormatOptions: {
-													maximumFractionDigits: 2,
-												},
-											} ) }%`
-										: '—'
-								}
+								value={ clickRateValue }
 								item={ item }
 								TooltipContent={ ClicksTooltipContent }
 							/>

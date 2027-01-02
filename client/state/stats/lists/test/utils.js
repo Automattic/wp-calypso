@@ -2766,6 +2766,7 @@ describe( 'utils', () => {
 						unique_opens: '0',
 						unique_clicks: '0',
 						total_sends: 100,
+						tracking_disabled: false,
 					},
 				] );
 			} );

@@ -61,7 +61,7 @@ function emailStatsForPeriodTransform( stats, period ) {
  * @param {Object} stats The incoming stats
  * @returns {Object}
  */
-function emailStatsAlltimeTransform( stats ) {
+export function emailStatsAlltimeTransform( stats ) {
 	// rate does not have its own subkey, so just adding all possible keys, the null-ones will be removed
 	return {
 		countries: parseEmailCountriesData( stats.countries?.data, stats[ 'countries-info' ] ),
@@ -76,6 +76,7 @@ function emailStatsAlltimeTransform( stats ) {
 			total_clicks: stats.total_clicks,
 			unique_clicks: stats.unique_clicks,
 			clicks_rate: stats.clicks_rate,
+			tracking_disabled: Boolean( stats.tracking_disabled ),
 		},
 	};
 }

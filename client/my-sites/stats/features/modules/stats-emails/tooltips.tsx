@@ -12,6 +12,7 @@ export interface EmailStatsItem {
 	clicks: number;
 	clicks_rate: number;
 	total_sends: number;
+	tracking_disabled?: boolean;
 }
 
 interface TooltipWrapperProps {
@@ -49,8 +50,11 @@ export const OpensTooltipContent: React.FC< { item: EmailStatsItem } > = ( { ite
 	const translate = useTranslate();
 	const sends = toCount( item.total_sends );
 	const opens = toCount( item.opens );
+	const trackingDisabled = Boolean( item.tracking_disabled );
 	// Same rule as the cell, so the tooltip never shows a rate the cell marked unknown.
-	const rateKnown = isRateKnown( { uniques: toCount( item.unique_opens ), totals: opens, sends } );
+	const rateKnown =
+		! trackingDisabled &&
+		isRateKnown( { uniques: toCount( item.unique_opens ), totals: opens, sends } );
 
 	return (
 		<div className="stats-email__tooltip">
@@ -59,6 +63,11 @@ export const OpensTooltipContent: React.FC< { item: EmailStatsItem } > = ( { ite
 					args: { sendsCountFormatted: formatNumber( item.total_sends ) },
 				} ) }
 			</div>
+			{ trackingDisabled && (
+				<div className="stats-email__tooltip-note">
+					{ translate( 'Tracking was turned off for this email.' ) }
+				</div>
+			) }
 			{ /* The unavailable states explain themselves in the note below, so the
 			     unique line only renders when the rate is a known value. */ }
 			{ rateKnown && (
@@ -73,12 +82,12 @@ export const OpensTooltipContent: React.FC< { item: EmailStatsItem } > = ( { ite
 					} ) }
 				</div>
 			) }
-			{ sends === 0 && (
+			{ ! trackingDisabled && sends === 0 && (
 				<div className="stats-email__tooltip-note">
 					{ translate( 'No delivery data for this email.' ) }
 				</div>
 			) }
-			{ sends > 0 && ! rateKnown && (
+			{ ! trackingDisabled && sends > 0 && ! rateKnown && (
 				<div className="stats-email__tooltip-note">
 					{ translate( "Opens weren't linked to recipients." ) }
 				</div>
@@ -91,11 +100,14 @@ export const ClicksTooltipContent: React.FC< { item: EmailStatsItem } > = ( { it
 	const translate = useTranslate();
 	const sends = toCount( item.total_sends );
 	const clicks = toCount( item.clicks );
-	const rateKnown = isRateKnown( {
-		uniques: toCount( item.unique_clicks ),
-		totals: clicks,
-		sends,
-	} );
+	const trackingDisabled = Boolean( item.tracking_disabled );
+	const rateKnown =
+		! trackingDisabled &&
+		isRateKnown( {
+			uniques: toCount( item.unique_clicks ),
+			totals: clicks,
+			sends,
+		} );
 
 	return (
 		<div className="stats-email__tooltip">
@@ -104,6 +116,11 @@ export const ClicksTooltipContent: React.FC< { item: EmailStatsItem } > = ( { it
 					args: { sendsCountFormatted: formatNumber( item.total_sends ) },
 				} ) }
 			</div>
+			{ trackingDisabled && (
+				<div className="stats-email__tooltip-note">
+					{ translate( 'Tracking was turned off for this email.' ) }
+				</div>
+			) }
 			{ /* Same rule as the opens tooltip: numbers only, the note covers the rest. */ }
 			{ rateKnown && (
 				<div>
@@ -117,12 +134,12 @@ export const ClicksTooltipContent: React.FC< { item: EmailStatsItem } > = ( { it
 					} ) }
 				</div>
 			) }
-			{ sends === 0 && (
+			{ ! trackingDisabled && sends === 0 && (
 				<div className="stats-email__tooltip-note">
 					{ translate( 'No delivery data for this email.' ) }
 				</div>
 			) }
-			{ sends > 0 && ! rateKnown && (
+			{ ! trackingDisabled && sends > 0 && ! rateKnown && (
 				<div className="stats-email__tooltip-note">
 					{ translate( "Clicks weren't linked to recipients." ) }
 				</div>

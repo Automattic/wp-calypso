@@ -1,6 +1,7 @@
 import { Card } from '@automattic/components';
 import { formatNumberCompact } from '@automattic/number-formatters';
 import { Spinner } from '@wordpress/components';
+import clsx from 'clsx';
 import { useTranslate } from 'i18n-calypso';
 
 /* This is a very stripped down version of HighlightCard
@@ -32,13 +33,25 @@ const TopCardValue = ( { value, isLoading } ) => {
 	);
 };
 
-const TopCard = ( { heading, icon, value, isLoading, emailIsSending = false } ) => {
+const TopCard = ( {
+	heading,
+	icon,
+	value,
+	isLoading,
+	emailIsSending = false,
+	isTrackingDisabled = false,
+} ) => {
 	const translate = useTranslate();
 	return (
 		<Card className="highlight-card">
 			<div className="highlight-card-icon">{ icon }</div>
 			<div className="highlight-card-heading">{ heading }</div>
-			<div className={ `highlight-card-count ${ emailIsSending ? 'is-sending-email' : '' }` }>
+			<div
+				className={ clsx( 'highlight-card-count', {
+					'is-sending-email': emailIsSending,
+					'is-tracking-disabled': isTrackingDisabled,
+				} ) }
+			>
 				<TopCardValue
 					value={ emailIsSending ? translate( 'Still sending emails.' ) : value }
 					isLoading={ isLoading }

@@ -25,6 +25,20 @@ import '../summary/style.scss';
 import '../stats-module/summary-nav.scss';
 import '../features/modules/stats-emails/style.scss';
 
+export function modifyEmailSummaryCsvRow( row, data ) {
+	if ( ! Array.isArray( row ) || row.length === 0 ) {
+		return row;
+	}
+
+	const [ label, ...rest ] = row;
+	if ( data?.tracking_disabled ) {
+		const [ , ...trailing ] = rest;
+		return [ label, '', '', ...trailing ];
+	}
+
+	return [ label, data.opens_rate, ...rest ];
+}
+
 // Inner component that records the current screen before the wrapper reads breadcrumb trail.
 // useLayoutEffect fires before the parent wrapper's useEffect in useStatsBreadcrumbTrail,
 // ensuring the navigation history is updated before the breadcrumb trail is read.
@@ -83,14 +97,7 @@ const StatsEmailSummaryInner = ( { period, query, context, breadcrumbTrail } ) =
 			period={ period }
 			includeDates={ false }
 			headers={ [ 'title', 'opens_rate', 'unique_clicks', 'link' ] }
-			rowModifierFn={ ( row, data ) => {
-				if ( ! Array.isArray( row ) || row.length === 0 ) {
-					return row;
-				}
-
-				const [ label, ...rest ] = row;
-				return [ label, data.opens_rate, ...rest ];
-			} }
+			rowModifierFn={ modifyEmailSummaryCsvRow }
 		/>
 	);
 
@@ -126,31 +133,36 @@ const StatsEmailSummaryInner = ( { period, query, context, breadcrumbTrail } ) =
 								</>
 							),
 							body: ( item ) => {
+								const trackingDisabled = Boolean( item.tracking_disabled );
 								const opens = toCount( item.opens );
-								const rateKnown = isRateKnown( {
-									uniques: toCount( item.unique_opens ),
-									totals: opens,
-									sends: toCount( item.total_sends ),
-								} );
+								const rateKnown =
+									! trackingDisabled &&
+									isRateKnown( {
+										uniques: toCount( item.unique_opens ),
+										totals: opens,
+										sends: toCount( item.total_sends ),
+									} );
+								let openRateValue = '—';
+								if ( trackingDisabled ) {
+									openRateValue = translate( 'Tracking off' );
+								} else if ( rateKnown ) {
+									openRateValue = `${ formatNumber( item.opens_rate ?? 0, {
+										numberFormatOptions: {
+											maximumFractionDigits: 2,
+										},
+									} ) }%`;
+								}
 								return (
 									<>
-										<span>{ formatNumber( opens ) }</span>
+										<span>{ trackingDisabled ? '—' : formatNumber( opens ) }</span>
 										<span>
 											<TooltipWrapper
-												value={
-													rateKnown
-														? `${ formatNumber( item.opens_rate ?? 0, {
-																numberFormatOptions: {
-																	maximumFractionDigits: 2,
-																},
-															} ) }%`
-														: '—'
-												}
+												value={ openRateValue }
 												item={ item }
 												TooltipContent={ OpensTooltipContent }
 											/>
 										</span>
-										<span>{ formatNumber( toCount( item.clicks ) ) }</span>
+										<span>{ trackingDisabled ? '—' : formatNumber( toCount( item.clicks ) ) }</span>
 									</>
 								);
 							},
@@ -165,6 +177,15 @@ const StatsEmailSummaryInner = ( { period, query, context, breadcrumbTrail } ) =
 						metricLabel={ translate( 'Click rate' ) }
 						valueField="clicks_rate"
 						formatValue={ ( value, item ) => {
+							if ( item?.tracking_disabled ) {
+								return (
+									<TooltipWrapper
+										value={ translate( 'Tracking off' ) }
+										item={ item }
+										TooltipContent={ ClicksTooltipContent }
+									/>
+								);
+							}
 							if ( item?.clicks !== undefined ) {
 								const rateKnown = isRateKnown( {
 									uniques: toCount( item.unique_clicks ),
