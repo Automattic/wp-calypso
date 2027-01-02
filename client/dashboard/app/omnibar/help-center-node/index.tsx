@@ -53,12 +53,16 @@ export function useHelpCenterNodeBuilder( { sectionName }: { sectionName?: strin
 	const nodeBuilder = useCallback(
 		( adminBarNode: AdminBarNode ): Partial< OmnibarNode > => {
 			const { text, tooltip } = parseAdminBarNodeTitle( adminBarNode );
-			const menuTitle = adminBarNode.meta?.menu_title || undefined;
 
 			return {
-				label: menuTitle ?? tooltip ?? text,
-				title: menuTitle,
-				tooltip: menuTitle ?? tooltip,
+				label: tooltip ?? text,
+				// Leaving `title` unset would show raw icon markup as text beside the Help
+				// Center icon: `buildOmnibarNodesFromAdminBarNodes()` in `@automattic/omnibar`
+				// fills `title` from `adminBarNode.title`, which for this node is the
+				// icon's HTML rather than readable text. Clearing it keeps the button
+				// icon-only, with `label` and `tooltip` still naming it "Help".
+				title: undefined,
+				tooltip,
 				href: undefined,
 				icon: <HelpCenterIcon sectionName={ sectionName } hasUnread={ hasUnread } />,
 				onClick: () => setShowHelpCenter( ! isHelpCenterShown ),
