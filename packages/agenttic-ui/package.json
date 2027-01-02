@@ -90,7 +90,7 @@
 		"@radix-ui/react-tooltip": "1.2.9",
 		"@wordpress/i18n": "catalog:",
 		"clsx": "^2.1.1",
-		"motion": "^12.23.12",
+		"motion": "^12.43.0",
 		"react-markdown": "^10.1.0",
 		"remark-gfm": "^4.0.1",
 		"unified": "^11.0.5",
