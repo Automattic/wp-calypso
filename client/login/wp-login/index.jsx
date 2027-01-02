@@ -35,7 +35,6 @@ import {
 	isVIPOAuth2Client,
 } from 'calypso/lib/oauth2-clients';
 import { detectPartnerConfig, getPartnerFormattedWindowTitle } from 'calypso/lib/partner-branding';
-import isPassportRedirect from 'calypso/lib/passport/is-passport-redirect';
 import { login, lostPassword } from 'calypso/lib/paths';
 import { isStudioCheckoutRedirect } from 'calypso/lib/studio/checkout-urls';
 import { getHeaderText } from 'calypso/login/wp-login/hooks/get-header-text';
@@ -129,7 +128,6 @@ export class Login extends Component {
 			'isWCCOM',
 			'isBlazePro',
 			'isFromAkismet',
-			'isFromPassport',
 			'isFromStudioCheckout',
 			'isFromAutomatticForAgenciesPlugin',
 			'isUnifiedConnectionFlow',
@@ -565,7 +563,6 @@ function getInitialHeadingState( props, translate ) {
 		isWCCOM,
 		isBlazePro,
 		isFromAkismet,
-		isFromPassport,
 		isFromStudioCheckout,
 		isFromAutomatticForAgenciesPlugin,
 		isUnifiedConnectionFlow,
@@ -602,7 +599,6 @@ function getInitialHeadingState( props, translate ) {
 		isWCCOM,
 		isBlazePro,
 		isFromAkismet,
-		isFromPassport,
 		isFromStudioCheckout,
 		isFromAutomatticForAgenciesPlugin,
 		isUnifiedConnectionFlow,
@@ -745,7 +741,6 @@ export default connect(
 			isFromAkismet: isAkismetRedirect(
 				new URLSearchParams( getRedirectToOriginal( state )?.split( '?' )[ 1 ] ).get( 'back' )
 			),
-			isFromPassport: isPassportRedirect( getRedirectToOriginal( state ) ),
 			isFromStudioCheckout: isStudioCheckoutRedirect( getRedirectToOriginal( state ) ),
 			isWooJPC: isWooJPCFlow( state ),
 			isWCCOM: getIsWCCOM( state ),

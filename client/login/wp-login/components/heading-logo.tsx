@@ -4,7 +4,6 @@ import WooLogo from 'calypso/assets/images/icons/Woo_logo_color.svg';
 import akismetLogo from 'calypso/assets/images/icons/akismet-logo.svg';
 import crowdsignalLogo from 'calypso/assets/images/icons/crowdsignal.svg';
 import gravatarLogo from 'calypso/assets/images/icons/gravatar.svg';
-import passportLogo from 'calypso/assets/images/icons/passport-icon-rounded.svg';
 import studioAppLogo from 'calypso/assets/images/icons/studio-app-logo.svg';
 import wpJobManagerLogo from 'calypso/assets/images/icons/wp-job-manager.webp';
 import JetpackLogo from 'calypso/components/jetpack-logo';
@@ -32,7 +31,6 @@ import { getCurrentOAuth2Client } from 'calypso/state/oauth2-clients/ui/selector
 import getCurrentRoute from 'calypso/state/selectors/get-current-route';
 import getIsAkismet from 'calypso/state/selectors/get-is-akismet';
 import getIsJetpackApp from 'calypso/state/selectors/get-is-jetpack-app';
-import getIsPassport from 'calypso/state/selectors/get-is-passport';
 import getIsWoo from 'calypso/state/selectors/get-is-woo';
 
 // The WordPress and Jetpack mobile apps are branded with their store icons, hosted
@@ -70,7 +68,6 @@ export const useHeadingLogo = ( {
 	const oauth2Client = useSelector( getCurrentOAuth2Client );
 	const isWoo = useSelector( getIsWoo );
 	const isAkismet = useSelector( getIsAkismet );
-	const isPassport = useSelector( getIsPassport );
 	const isStudioCheckout = useSelector( ( state ) =>
 		isStudioCheckoutRedirect( getRedirectToOriginal( state ) )
 	);
@@ -95,8 +92,6 @@ export const useHeadingLogo = ( {
 		logo = <img src={ crowdsignalLogo } alt="Crowdsignal Logo" />;
 	} else if ( isAkismet ) {
 		logo = <img src={ akismetLogo } alt="Akismet Logo" />;
-	} else if ( isPassport ) {
-		logo = <img src={ passportLogo } alt="Passport Logo" />;
 	} else if ( isWPJobManagerOAuth2Client( oauth2Client ) ) {
 		logo = <img src={ wpJobManagerLogo } alt="WP Job Manager Logo" />;
 	} else if ( isBlazeProOAuth2Client( oauth2Client ) ) {
