@@ -40,12 +40,12 @@ GEM
     colored2 (3.1.2)
     commander (4.6.0)
       highline (~> 2.0.0)
-    csv (3.3.7)
+    csv (3.3.9)
     declarative (0.0.20)
     diffy (3.4.4)
     digest-crc (0.7.0)
       rake (>= 12.0.0, < 14.0.0)
-    domain_name (0.7.20261117)
+    domain_name (0.7.20261223)
     dotenv (2.8.1)
     erb (6.1.0)
     erubi (1.13.1)
@@ -66,7 +66,7 @@ GEM
     faraday-retry (2.4.0)
       faraday (~> 2.0)
     fastimage (2.4.3)
-    fastlane (2.243.0)
+    fastlane (2.243.1)
       CFPropertyList (>= 2.3, < 5.0.0)
       abbrev (~> 0.1)
       addressable (>= 2.9.0, < 3.0.0)
@@ -234,7 +234,7 @@ GEM
     os (1.1.4)
     ostruct (0.6.3)
     parallel (1.28.0)
-    plist (3.7.2)
+    plist (3.7.3)
     pp (0.6.4)
       prettyprint
     prettyprint (0.2.1)
@@ -268,7 +268,7 @@ GEM
       trailblazer-option (>= 0.1.1, < 0.2.0)
       uber (< 0.2.0)
     retriable (4.2.0)
-    rexml (3.4.8)
+    rexml (3.4.9)
     rouge (3.28.0)
     rubyzip (3.7.1)
     sawyer (0.9.3)
@@ -318,7 +318,7 @@ PLATFORMS
   ruby
 
 DEPENDENCIES
-  fastlane (~> 2.243)
+  fastlane (~> 2.243, >= 2.243.1)
   fastlane-plugin-wpmreleasetoolkit (~> 14.11, >= 14.11.3)
 
 BUNDLED WITH
