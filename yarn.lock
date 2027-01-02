@@ -108,7 +108,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@ariakit/react@npm:^0.4.44, @ariakit/react@npm:^0.4.45":
+"@ariakit/react@npm:^0.4.44, @ariakit/react@npm:^0.4.46":
   version: 0.4.46
   resolution: "@ariakit/react@npm:0.4.46"
   dependencies:
@@ -1074,7 +1074,7 @@ __metadata:
   version: 0.0.0-use.local
   resolution: "@automattic/components@workspace:packages/components"
   dependencies:
-    "@ariakit/react": "npm:^0.4.45"
+    "@ariakit/react": "npm:^0.4.46"
     "@ariakit/test": "npm:0.8.5"
     "@automattic/api-core": "workspace:^"
     "@automattic/calypso-build": "workspace:^"

@@ -49,7 +49,7 @@
 	],
 	"types": "dist/types",
 	"dependencies": {
-		"@ariakit/react": "^0.4.45",
+		"@ariakit/react": "^0.4.46",
 		"@automattic/api-core": "workspace:^",
 		"@automattic/calypso-color-schemes": "workspace:^",
 		"@automattic/calypso-url": "workspace:^",
