@@ -212,7 +212,7 @@
 		"photon": "workspace:^",
 		"react": "19.3.1",
 		"react-dom": "19.3.1",
-		"react-hook-form": "^7.52.2",
+		"react-hook-form": "^7.94.0",
 		"redux": "^5.0.1",
 		"swiper": "^14.5.0",
 		"wpcom": "workspace:^"
