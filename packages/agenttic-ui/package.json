@@ -84,7 +84,7 @@
 		"vitest": "^5.1.2"
 	},
 	"dependencies": {
-		"@automattic/charts": "^4.15.2",
+		"@automattic/charts": "^4.20.1",
 		"@radix-ui/react-popover": "^1.1.15",
 		"@radix-ui/react-slot": "^1.2.3",
 		"@radix-ui/react-tooltip": "1.2.9",

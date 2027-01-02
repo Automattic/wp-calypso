@@ -153,7 +153,7 @@
 		"@automattic/calypso-doctor": "workspace:^",
 		"@automattic/calypso-products": "workspace:^",
 		"@automattic/calypso-router": "workspace:^",
-		"@automattic/charts": "^4.15.2",
+		"@automattic/charts": "^4.20.1",
 		"@automattic/color-studio": "^4.1.0",
 		"@automattic/components": "workspace:^",
 		"@automattic/data-stores": "workspace:^",
