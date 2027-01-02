@@ -42,7 +42,7 @@
 	"dependencies": {
 		"commander": "^5.1.0",
 		"gettext-parser": "^4.2.0",
-		"glob": "^15.0.0",
+		"glob": "^15.0.20",
 		"oxc-parser": "^0.165.1"
 	},
 	"devDependencies": {

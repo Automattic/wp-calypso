@@ -2911,7 +2911,7 @@ __metadata:
     "@automattic/calypso-typescript-config": "workspace:^"
     commander: "npm:^5.1.0"
     gettext-parser: "npm:^4.2.0"
-    glob: "npm:^15.0.0"
+    glob: "npm:^15.0.20"
     i18n-calypso: "workspace:^"
     oxc-parser: "npm:^0.165.1"
     react: "npm:^18.3.1"
@@ -4914,10 +4914,10 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@isaacs/nonrecursive-glob-match@npm:^1.1.14":
-  version: 1.1.14
-  resolution: "@isaacs/nonrecursive-glob-match@npm:1.1.14"
-  checksum: 10c0/34808cc6563d1768c67ee57347c6dc49cbc62c27d7e436282c33b825ea25e13cccf31eb40b655cae99ed821da43d3d9d05bbb4b247ddeae4ecfb10df73d33aa9
+"@isaacs/nonrecursive-glob-match@npm:^1.1.14, @isaacs/nonrecursive-glob-match@npm:^1.1.15":
+  version: 1.1.15
+  resolution: "@isaacs/nonrecursive-glob-match@npm:1.1.15"
+  checksum: 10c0/b6f8d858ac06ab85504438b9e89f0c88491487719a2a83e0157bff9dc539a6958fa1b4e63c7c9b385263a7d839bb416bfed6f7154df632aaecdce64f8ae9d7c8
   languageName: node
   linkType: hard
 
@@ -16196,13 +16196,13 @@ __metadata:
   languageName: node
   linkType: hard
 
-"glob@npm:^15.0.0":
-  version: 15.0.20
-  resolution: "glob@npm:15.0.20"
+"glob@npm:^15.0.20":
+  version: 15.0.21
+  resolution: "glob@npm:15.0.21"
   dependencies:
-    minimatch: "npm:^11.0.31"
+    minimatch: "npm:^11.0.33"
     path-scurry: "npm:^4.1.8"
-  checksum: 10c0/4991d7f2508db48658e54fe4786d2e500c1106698fc421856660e2fa71157f8548d7b1166d1c50324e657b9c88773960bd4c19290e1b47d3f8ba64fba0c8c97c
+  checksum: 10c0/61a3a1f95b7dc8cdcbca667feb445e415e94dddb141f1b3d5f4fb1d876ada2b5273ea6295c88f39bd675e6345fbaa41321e7f607060fac14ee19705630f83ee3
   languageName: node
   linkType: hard
 
@@ -19313,13 +19313,23 @@ __metadata:
   languageName: node
   linkType: hard
 
-"minimatch@npm:11.0.31, minimatch@npm:^11.0.1, minimatch@npm:^11.0.31, minimatch@npm:^11.0.5":
+"minimatch@npm:11.0.31":
   version: 11.0.31
   resolution: "minimatch@npm:11.0.31"
   dependencies:
     "@isaacs/nonrecursive-glob-match": "npm:^1.1.14"
     brace-expansion: "npm:^5.1.6"
   checksum: 10c0/9117250396cee1f71bb6e191f76193fe0ed802e955913ca6dfe0f4dc7b0858a340f729abb34ca235043edb805e59126a120830d60d3cbbd5a9dfa7ed34dc4a34
+  languageName: node
+  linkType: hard
+
+"minimatch@npm:^11.0.1, minimatch@npm:^11.0.33, minimatch@npm:^11.0.5":
+  version: 11.0.33
+  resolution: "minimatch@npm:11.0.33"
+  dependencies:
+    "@isaacs/nonrecursive-glob-match": "npm:^1.1.15"
+    brace-expansion: "npm:^5.1.6"
+  checksum: 10c0/ae1b4ae52bffefdcf7e991e20e9b72c902c076cecf749ddffd7e266b708404a172fe4a7b51d20fa16110b4518fa585daa12392b6d03acad2ea3c226d77f0cb77
   languageName: node
   linkType: hard
 
