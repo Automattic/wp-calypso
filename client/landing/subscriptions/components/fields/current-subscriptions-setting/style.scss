@@ -1,0 +1,11 @@
+@import '@automattic/typography/styles/variables';
+@import '../components';
+
+.current-subscriptions-setting {
+	@extend %form-fieldset;
+	margin-left: 2px;
+
+	&__turned-off {
+		margin: 16px 0 8px;
+	}
+}

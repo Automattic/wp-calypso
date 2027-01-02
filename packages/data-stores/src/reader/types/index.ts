@@ -14,7 +14,23 @@ export type SubscriptionManagerUserSettings = Partial< {
 	delivery_hour: DeliveryWindowHourType;
 	blocked: boolean;
 	email: string;
+	/**
+	 * Whether the reader turned off emails for the subscriptions they had. Null when they can't do that here.
+	 */
+	current_subscriptions_off: boolean | null;
 } >;
+
+export type SubscriptionManagerUserSettingsUpdate = Omit<
+	SubscriptionManagerUserSettings,
+	'current_subscriptions_off'
+> &
+	Partial< {
+		switch_current_subscriptions: 'on' | 'off';
+		/**
+		 * Unlike `blocked`, this lasts until the reader turns it off. Subscribing to a site doesn't end it.
+		 */
+		block_all_emails: boolean;
+	} >;
 
 export type SubscriptionManagerSubscriptionsCount = {
 	blogs: number | null;
