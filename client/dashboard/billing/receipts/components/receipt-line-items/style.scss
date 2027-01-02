@@ -1,3 +1,23 @@
 .receipt-table {
 	width: 100%;
 }
+
+.receipt-line-item-cell {
+	overflow-wrap: anywhere;
+}
+
+.receipt-gift-print-only {
+	display: none;
+}
+
+// Receipts get passed on to employers and accountants, so the printed one leaves
+// out who the gift was for.
+@media print {
+	.receipt-gift-screen-only {
+		display: none;
+	}
+
+	.receipt-gift-print-only {
+		display: inline;
+	}
+}

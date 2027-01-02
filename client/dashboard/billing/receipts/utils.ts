@@ -3,6 +3,7 @@ import { formatCurrency, formatNumber } from '@automattic/number-formatters';
 import { __, _n, sprintf } from '@wordpress/i18n';
 import { isAkismetPro500Plan } from '../../utils/akismet';
 import {
+	formatGiftTitle,
 	isDIFMProduct,
 	isGoogleWorkspace,
 	isTitanMail,
@@ -70,12 +71,31 @@ interface SummarizedReceiptItems {
 	label: string;
 }
 
-export function summarizeReceiptItems( originalItems: ReceiptItem[] ): SummarizedReceiptItems {
-	const groupedItems = groupDomainProducts( originalItems );
+/**
+ * Whether the item is a plan the user bought as a gift. A refund has no gift
+ * checkout type, and some older claimed gifts have no gift details.
+ */
+export function isGiftReceiptItem( receipt: Receipt, item: ReceiptItem ): boolean {
+	return Boolean( item.gift ) || receipt.checkout_type === 'wpcom_gift';
+}
+
+const REFUND_TYPES: ReceiptItem[ 'type' ][] = [ 'refund', 'refund_cancelled', 'refund_failed' ];
+
+export function shouldShowGiftStatus( item: ReceiptItem ): boolean {
+	return Boolean( item.gift ) && ! REFUND_TYPES.includes( item.type );
+}
+
+export function summarizeReceiptItems( receipt: Receipt ): SummarizedReceiptItems {
+	const groupedItems = groupDomainProducts( receipt.items );
 
 	let label = '';
-	if ( groupedItems.length > 0 ) {
-		label = groupedItems.length > 1 ? __( 'Multiple items' ) : groupedItems[ 0 ].variation;
+	if ( groupedItems.length > 1 ) {
+		label = __( 'Multiple items' );
+	} else if ( groupedItems.length === 1 ) {
+		const [ item ] = groupedItems;
+		label = isGiftReceiptItem( receipt, item )
+			? formatGiftTitle( item.variation, item.gift?.recipient_name )
+			: item.variation;
 	}
 
 	return { groupedItems, label };

@@ -21,13 +21,17 @@ export function GiftPurchaseTitle( { purchase }: { purchase: Purchase } ) {
 	return getGiftTitleForDisplay( purchase, gift?.recipient_name );
 }
 
-export function GiftPurchaseRecipient( { purchase }: { purchase: Purchase } ) {
-	const { data: gift } = useQuery( wpcomGiftQuery( purchase.blog_id ) );
+export function formatGiftSentTo( recipientEmail: string ) {
 	// translators: %s is the email address the gift was sent to
-	return gift?.recipient_email ? sprintf( __( 'Sent to %s' ), gift.recipient_email ) : null;
+	return sprintf( __( 'Sent to %s' ), recipientEmail );
 }
 
-function renderStatusBadge( isClaimed?: boolean ) {
+export function GiftPurchaseRecipient( { purchase }: { purchase: Purchase } ) {
+	const { data: gift } = useQuery( wpcomGiftQuery( purchase.blog_id ) );
+	return gift?.recipient_email ? formatGiftSentTo( gift.recipient_email ) : null;
+}
+
+export function GiftStatusBadge( { isClaimed }: { isClaimed?: boolean } ) {
 	if ( isClaimed === undefined ) {
 		return null;
 	}
@@ -40,7 +44,7 @@ function renderStatusBadge( isClaimed?: boolean ) {
 
 export function GiftPurchaseStatusBadge( { purchase }: { purchase: Purchase } ) {
 	const { data: gift } = useQuery( wpcomGiftQuery( purchase.blog_id ) );
-	return renderStatusBadge( gift?.is_claimed );
+	return <GiftStatusBadge isClaimed={ gift?.is_claimed } />;
 }
 
 export function ReceivedGiftBadge( { purchase }: { purchase: Purchase } ) {
@@ -90,7 +94,7 @@ export default function GiftPurchaseSettings( { purchase }: { purchase: Purchase
 					title={
 						<Stack gap="sm" align="center" justify="flex-start" wrap="wrap" render={ <span /> }>
 							<span>{ getGiftTitleForDisplay( purchase, gift?.recipient_name ) }</span>
-							{ renderStatusBadge( gift?.is_claimed ) }
+							<GiftStatusBadge isClaimed={ gift?.is_claimed } />
 						</Stack>
 					}
 				/>

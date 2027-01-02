@@ -74,6 +74,22 @@ export interface ReceiptItemCostOverride {
 	coupon_code: string | null;
 }
 
+export interface ReceiptItemGift {
+	/**
+	 * Can be an empty string.
+	 */
+	recipient_name: string;
+	/**
+	 * Can be an empty string.
+	 */
+	recipient_email: string;
+	is_claimed: boolean;
+	/**
+	 * Same format as `Receipt.date`, or null until the gift is claimed.
+	 */
+	claimed_at: string | null;
+}
+
 export interface ReceiptItem {
 	id: number;
 	type:
@@ -94,7 +110,10 @@ export interface ReceiptItem {
 		| 'receive gift renewal';
 	type_localized: string;
 	domain: string | null;
-	site_id: number;
+	/**
+	 * An empty string for a gift the user bought that has since been claimed.
+	 */
+	site_id: number | '';
 	subtotal_integer: number;
 	tax_integer: number;
 	amount_integer: number;
@@ -161,6 +180,12 @@ export interface ReceiptItem {
 	 * false; the single-receipt endpoint also checks the transfer's options.
 	 */
 	is_hundred_year_domain: boolean;
+	/**
+	 * Details of a plan the user bought as a gift. Null for anything else, but
+	 * also for some older claimed gifts, whose receipt still has the
+	 * `wpcom_gift` checkout type.
+	 */
+	gift?: ReceiptItemGift | null;
 }
 
 export interface Receipt {

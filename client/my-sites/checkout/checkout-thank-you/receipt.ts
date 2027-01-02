@@ -50,7 +50,7 @@ export function createReceiptObject( receipt: Receipt ): ReceiptData {
 			productName: item.variation || item.product,
 			newQuantity: item.new_quantity ?? undefined,
 			saasRedirectUrl: item.saas_redirect_url ?? '',
-			blogId: item.site_id,
+			blogId: item.site_id || 0,
 			priceInteger: item.subtotal_integer,
 		} ) ),
 	};

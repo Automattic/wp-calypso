@@ -63,11 +63,11 @@ const receipt = {
 const LOCALE = 'en-gb';
 const testUser = { ID: 1, username: 'testuser', language: LOCALE } as User;
 
-function renderServiceCell( visibleFields: string[] ) {
-	const fields = getFields( [ receipt ], [], visibleFields, LOCALE );
+function renderServiceCell( visibleFields: string[], item = receipt ) {
+	const fields = getFields( [ item ], [], visibleFields, LOCALE );
 	const serviceField = fields.find( ( field ) => field.id === 'service' )!;
 	const ServiceCell = serviceField.render as ComponentType< { item: Receipt } >;
-	return render( <ServiceCell item={ receipt } />, { user: testUser } );
+	return render( <ServiceCell item={ item } />, { user: testUser } );
 }
 
 describe( '<BillingHistory>', () => {
@@ -97,6 +97,15 @@ describe( '<BillingHistory>', () => {
 		expect( screen.queryByText( 'Type' ) ).not.toBeInTheDocument();
 		expect( screen.queryByText( 'Amount' ) ).not.toBeInTheDocument();
 		expect( screen.queryByText( 'Date' ) ).not.toBeInTheDocument();
+	} );
+
+	test( 'shows a gift without details as a gift', async () => {
+		renderServiceCell( [ 'service' ], {
+			...receipt,
+			checkout_type: 'wpcom_gift',
+			items: [ { ...receipt.items[ 0 ], type: 'new purchase', site_id: '', gift: null } ],
+		} );
+		expect( await screen.findByText( 'Gift: WordPress.com Personal' ) ).toBeVisible();
 	} );
 
 	describe( 'site filtering', () => {
