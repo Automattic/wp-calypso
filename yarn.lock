@@ -870,7 +870,7 @@ __metadata:
   resolution: "@automattic/calypso-paypal@workspace:packages/calypso-paypal"
   dependencies:
     "@automattic/calypso-typescript-config": "workspace:^"
-    "@paypal/react-paypal-js": "npm:^8.7.0"
+    "@paypal/react-paypal-js": "npm:^8.9.2"
     "@typescript/native": "npm:typescript@^7.1.2"
     "@wordpress/i18n": "catalog:"
     "@wordpress/react-i18n": "catalog:"
@@ -6011,25 +6011,25 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@paypal/paypal-js@npm:^8.1.2":
-  version: 8.1.2
-  resolution: "@paypal/paypal-js@npm:8.1.2"
+"@paypal/paypal-js@npm:^9.0.0":
+  version: 9.8.0
+  resolution: "@paypal/paypal-js@npm:9.8.0"
   dependencies:
     promise-polyfill: "npm:^8.3.0"
-  checksum: 10c0/85dc39a50a085011276193ec43a15bfbbbda7f563a34a3589a225ae17a148857820274cbfb070d0de98e81068d3eeb1a5cdfaf40a761d6c31a252a8145d30a42
+  checksum: 10c0/d80fff9605900dc21803cb79ebbd849bee3dc7b70faf390a9fa8fed62f355b47eaef099d85e832f84d63c25456dc97192451ff4fb273bc6171204ee3ca248069
   languageName: node
   linkType: hard
 
-"@paypal/react-paypal-js@npm:^8.7.0":
-  version: 8.7.0
-  resolution: "@paypal/react-paypal-js@npm:8.7.0"
+"@paypal/react-paypal-js@npm:^8.9.2":
+  version: 8.9.2
+  resolution: "@paypal/react-paypal-js@npm:8.9.2"
   dependencies:
-    "@paypal/paypal-js": "npm:^8.1.2"
+    "@paypal/paypal-js": "npm:^9.0.0"
     "@paypal/sdk-constants": "npm:^1.0.122"
   peerDependencies:
-    react: ^16.8.0 || ^17.0.0 || ^18.0.0
-    react-dom: ^16.8.0 || ^17.0.0 || ^18.0.0
-  checksum: 10c0/cab40d633e8e3bce41a2fdc9a654424f1c25720b9cf8d5e1f6614fa5befc6edae204c2b50914cc178cefa4d3a84b3f824804f31571cb4ca58a2c72fd88708ebe
+    react: ^16.8.0 || ^17 || ^18 || ^19
+    react-dom: ^16.8.0 || ^17 || ^18 || ^19
+  checksum: 10c0/7bfbfa062252968dc5cb35c8dc90f8934f8e5b696855d3f7374abe98db1e115d93e1a1fe34b3cbbe1daa9cbde2f79ee709efe522ad0a50c602805de7e5b35692
   languageName: node
   linkType: hard
 
@@ -12592,7 +12592,7 @@ __metadata:
     "@fingerprintjs/fingerprintjs": "npm:3.4.2"
     "@github/webauthn-json": "npm:^2.1.1"
     "@gravatar-com/quick-editor": "npm:^0.8.0"
-    "@paypal/react-paypal-js": "npm:^8.7.0"
+    "@paypal/react-paypal-js": "npm:^8.9.2"
     "@pmmmwh/react-refresh-webpack-plugin": "npm:0.5.15"
     "@storybook/react": "npm:^11.1.2"
     "@stripe/react-stripe-js": "npm:^6.6.0"

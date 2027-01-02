@@ -43,7 +43,7 @@
 	"bugs": "https://github.com/Automattic/wp-calypso/issues",
 	"homepage": "https://github.com/Automattic/wp-calypso/tree/HEAD/packages/calypso-paypal#readme",
 	"dependencies": {
-		"@paypal/react-paypal-js": "^8.7.0",
+		"@paypal/react-paypal-js": "^8.9.2",
 		"@wordpress/i18n": "catalog:",
 		"@wordpress/react-i18n": "catalog:"
 	},
