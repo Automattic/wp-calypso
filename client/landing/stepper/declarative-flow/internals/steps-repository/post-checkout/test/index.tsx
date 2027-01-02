@@ -14,8 +14,6 @@ const mockGetSite = vi.fn();
 const mockSetPendingAction = vi.fn();
 const mockSetIntentOnSite = vi.fn();
 const mockSetGoalsOnSite = vi.fn();
-const mockSaveSiteSettings = vi.fn();
-const mockWaitForLatestSiteData = vi.fn( async () => {} );
 const mockOnboardState = { intent: '', goals: [] as string[] };
 const mockSiteTransferStatus = { isTransferring: false };
 
@@ -60,7 +58,6 @@ vi.mock( '@wordpress/data', async () =>
 			setPendingAction: mockSetPendingAction,
 			setIntentOnSite: mockSetIntentOnSite,
 			setGoalsOnSite: mockSetGoalsOnSite,
-			saveSiteSettings: mockSaveSiteSettings,
 		} ),
 	} )
 );
@@ -90,7 +87,7 @@ vi.mock( 'calypso/landing/stepper/hooks/use-wait-for-atomic', () => ( {
 	useWaitForAtomic: () => ( {
 		waitForTransfer: async () => {},
 		waitForFeature: async () => {},
-		waitForLatestSiteData: () => mockWaitForLatestSiteData(),
+		waitForLatestSiteData: async () => {},
 	} ),
 } ) );
 
@@ -116,10 +113,10 @@ describe( 'PostCheckoutOnboarding', () => {
 		mockSiteTransferStatus.isTransferring = false;
 	} );
 
-	const renderWithFreshSite = ( site: unknown, flow = 'onboarding', enableAiLaunchpad = false ) => {
+	const renderWithFreshSite = ( site: unknown, flow = 'onboarding' ) => {
 		mockGetSite.mockResolvedValue( site );
 		const props = mockStepProps( { flow, stepName: 'post-checkout-onboarding' } );
-		renderStep( <PostCheckoutOnboarding { ...props } enableAiLaunchpad={ enableAiLaunchpad } />, {
+		renderStep( <PostCheckoutOnboarding { ...props } />, {
 			queryClient: new QueryClient( { defaultOptions: { queries: { retry: false } } } ),
 		} );
 		return props;
@@ -208,11 +205,6 @@ describe( 'PostCheckoutOnboarding', () => {
 	it.each( [
 		[ 'a Business site', siteWithPlan( 'business-bundle', [ FEATURE_BIG_SKY ] ), 'onboarding' ],
 		[ 'a Commerce site that skips the chooser', siteWithPlan( 'ecommerce-bundle' ), 'onboarding' ],
-		[
-			'a Commerce site in a flow without the chooser',
-			siteWithPlan( 'ecommerce-bundle', [ FEATURE_BIG_SKY ] ),
-			'onboarding-unified',
-		],
 	] )( 'does not wait for WooCommerce on %s', async ( _label, site, flow ) => {
 		const props = renderWithFreshSite( site, flow );
 
@@ -220,30 +212,6 @@ describe( 'PostCheckoutOnboarding', () => {
 		await mockSetPendingAction.mock.calls[ 0 ][ 0 ]();
 
 		expect( waitForPluginsActive ).not.toHaveBeenCalled();
-	} );
-
-	it( 'turns on the AI Launchpad when the flow asks for it', async () => {
-		const props = renderWithFreshSite(
-			siteWithPlan( 'business-bundle' ),
-			'onboarding-unified',
-			true
-		);
-		await waitFor( () => expect( props.navigation.submit ).toHaveBeenCalled() );
-
-		await mockSetPendingAction.mock.calls[ 0 ][ 0 ]();
-
-		expect( mockSaveSiteSettings ).toHaveBeenCalledWith( 123, {
-			wpcom_ai_launchpad_enabled: true,
-		} );
-	} );
-
-	it( 'leaves the AI Launchpad alone when the flow does not ask for it', async () => {
-		const props = renderWithFreshSite( siteWithPlan( 'business-bundle' ) );
-		await waitFor( () => expect( props.navigation.submit ).toHaveBeenCalled() );
-
-		await mockSetPendingAction.mock.calls[ 0 ][ 0 ]();
-
-		expect( mockSaveSiteSettings ).not.toHaveBeenCalled();
 	} );
 
 	describe( 'while the site is moving to Atomic', () => {
@@ -271,24 +239,6 @@ describe( 'PostCheckoutOnboarding', () => {
 
 			expect( mockSetIntentOnSite ).toHaveBeenCalledWith( 'example.wordpress.com', 'build' );
 			expect( mockSetGoalsOnSite ).toHaveBeenCalledWith( 'example.wordpress.com', [ 'write' ] );
-		} );
-
-		it( 'turns on the AI Launchpad once the transfer is done', async () => {
-			const props = renderWithFreshSite(
-				siteWithPlan( 'ecommerce-bundle' ),
-				'onboarding-unified',
-				true
-			);
-			await waitFor( () => expect( props.navigation.submit ).toHaveBeenCalled() );
-
-			await mockSetPendingAction.mock.calls[ 0 ][ 0 ]();
-
-			expect( mockSaveSiteSettings ).toHaveBeenCalledWith( 123, {
-				wpcom_ai_launchpad_enabled: true,
-			} );
-			expect( mockWaitForLatestSiteData.mock.invocationCallOrder[ 0 ] ).toBeLessThan(
-				mockSaveSiteSettings.mock.invocationCallOrder[ 0 ]
-			);
 		} );
 	} );
 } );

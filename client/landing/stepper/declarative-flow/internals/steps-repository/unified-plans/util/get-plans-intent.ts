@@ -5,7 +5,6 @@ import {
 	NEW_HOSTED_SITE_FLOW,
 	NEWSLETTER_FLOW,
 	ONBOARDING_FLOW,
-	ONBOARDING_UNIFIED_FLOW,
 	PLAN_UPGRADE_FLOW,
 	SITE_MIGRATION_FLOW,
 } from '@automattic/onboarding';
@@ -39,8 +38,6 @@ export function getPlansIntent( flowName: string | null ): PlansIntent | null {
 			return 'plans-ai-assembler-paid-only';
 		case ONBOARDING_FLOW:
 			return getOnboardingPlansIntent( search );
-		case ONBOARDING_UNIFIED_FLOW:
-			return 'plans-affiliate';
 		case PLAN_UPGRADE_FLOW:
 			return search.get( 'allow_downgrade' ) === 'true'
 				? 'plans-upgrade-or-downgrade'
