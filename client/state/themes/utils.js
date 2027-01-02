@@ -18,7 +18,11 @@ const DELISTED_TAXONOMY_TERM_SLUGS = [ 'auto-loading-homepage' ];
 
 // Used for client-side delisting of wp.org themes. Note that these themes are fethced
 // directly from wp.org, which is why they cannot be removed in the endpoint payload.
-const DELISTED_WPORG_THEMES = [ 'shopline', 'store-shopline' ];
+// Delisted themes are left out of browse and search results only: sites that already have one
+// installed still see it, and its details page still loads from a direct link.
+// - storefront: a classic theme we no longer recommend to new stores. It's also hidden from
+//   browse and search on the WooCommerce.com Marketplace.
+const DELISTED_WPORG_THEMES = [ 'shopline', 'store-shopline', 'storefront' ];
 
 /**
  * Utility

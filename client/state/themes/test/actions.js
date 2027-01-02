@@ -187,6 +187,26 @@ describe( 'actions', () => {
 				} );
 			} );
 		} );
+
+		describe( 'with WP.org themes', () => {
+			test( 'should leave delisted themes out of the results', () => {
+				const themes = [
+					{ id: 'storefront', name: 'Storefront' },
+					{ id: 'twentytwentyfive', name: 'Twenty Twenty-Five' },
+					{ id: 'shopline', name: 'Shopline' },
+				];
+				const query = { search: 'store' };
+
+				receiveThemes( themes, 'wporg', query, 3 )( spy, getState );
+				expect( spy ).toHaveBeenCalledWith( {
+					type: THEMES_REQUEST_SUCCESS,
+					siteId: 'wporg',
+					query,
+					found: 1,
+					themes: [ { id: 'twentytwentyfive', name: 'Twenty Twenty-Five' } ],
+				} );
+			} );
+		} );
 	} );
 
 	describe( '#requestThemes()', () => {
