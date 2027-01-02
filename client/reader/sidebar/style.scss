@@ -79,34 +79,8 @@
 }
 
 body.is-section-reader {
-	.is-global-sidebar-visible {
-		--content-padding-top: 32px;
-	}
-
 	.app-title__heading {
 		padding-inline: 12px 0;
-	}
-
-	&.rtl .layout__content {
-		padding: calc( var( --masterbar-height ) + var( --content-padding-top ) )
-			calc( var( --sidebar-width-max ) ) var( --content-padding-bottom ) 16px;
-	}
-
-	.layout__content {
-		// Add border around everything
-		overflow: hidden;
-		min-height: 100vh;
-		padding-top: calc( var( --masterbar-height ) + var( --content-padding-top ) );
-		padding-bottom: var( --content-padding-bottom );
-
-		@media only screen and ( min-width: 782px ) {
-			padding: calc( var( --masterbar-height ) + var( --content-padding-top ) ) 16px
-				var( --content-padding-bottom ) calc( var( --sidebar-width-max ) ) !important;
-		}
-
-		.layout_primary > div {
-			padding-bottom: 0;
-		}
 	}
 
 	.layout__secondary .global-sidebar {
@@ -169,11 +143,13 @@ body.is-section-reader {
 			display: inline-flex;
 		}
 
-		.is-global-sidebar-visible .layout__content {
+		// Only while the person toggles the sidebar, so spacing that changes as the Reader
+		// loads doesn't animate.
+		&.is-reader-sidebar-toggling .is-global-sidebar-visible .layout__content {
 			transition: padding 0.15s ease-in-out;
 		}
 
-		.is-global-sidebar-visible .back-button {
+		&.is-reader-sidebar-toggling .is-global-sidebar-visible .back-button {
 			transition: left 0.15s ease-in-out;
 		}
 
@@ -188,24 +164,6 @@ body.is-section-reader {
 
 	&.is-reader-sidebar-collapsed:not( .is-mobile-app-view ) {
 		@media only screen and ( min-width: 782px ) {
-			.is-global-sidebar-visible {
-				--sidebar-width-max: 56px;
-				--sidebar-width-min: 56px;
-
-				.layout__secondary {
-					// Keep the sidebar at full width while sliding off-screen so items do not wrap mid-transition.
-					width: 295px;
-					transform: translateX( -100% );
-					opacity: 0;
-					visibility: hidden;
-					pointer-events: none;
-					transition:
-						transform 0.15s ease-in-out,
-						opacity 0.15s ease-out,
-						visibility 0s linear 0.15s;
-				}
-			}
-
 			.reader-sidebar-collapse-toggle__expand.components-button {
 				display: inline-flex;
 				position: fixed;
@@ -217,8 +175,8 @@ body.is-section-reader {
 	}
 
 	@media ( prefers-reduced-motion: reduce ) {
-		.is-global-sidebar-visible .layout__content,
-		.is-global-sidebar-visible .back-button,
+		&.is-reader-sidebar-toggling .is-global-sidebar-visible .layout__content,
+		&.is-reader-sidebar-toggling .is-global-sidebar-visible .back-button,
 		.is-global-sidebar-visible .layout__secondary,
 		&.is-reader-sidebar-collapsed:not( .is-mobile-app-view )
 			.is-global-sidebar-visible

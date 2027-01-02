@@ -9,13 +9,14 @@ import wpcom from 'calypso/lib/wp';
 import FeedError from 'calypso/reader/feed-error';
 import StreamComponent from 'calypso/reader/following/main';
 import { isAutomatticTeamMember } from 'calypso/reader/lib/teams';
+import { applySavedCollapsedState } from 'calypso/reader/sidebar/collapsed-preference';
 import {
 	HIDDEN_SECTIONS_PREFERENCE,
 	normalizeHiddenSections,
 } from 'calypso/reader/sidebar/hidden-sections';
 import { recordTrack } from 'calypso/reader/stats';
 import { getCurrentTabFromURL } from 'calypso/reader/utils';
-import { isUserLoggedIn } from 'calypso/state/current-user/selectors';
+import { getCurrentUserId, isUserLoggedIn } from 'calypso/state/current-user/selectors';
 import { getLastPath } from 'calypso/state/reader-ui/selectors';
 import getCurrentRoute from 'calypso/state/selectors/get-current-route';
 import { getSection } from 'calypso/state/ui/selectors';
@@ -29,6 +30,7 @@ import {
 } from './controller-helper';
 
 import './color-scheme/dark-mode.scss';
+import './layout.scss';
 
 const loadSidebar = () =>
 	import( /* webpackChunkName: "async-load-calypso-reader-sidebar" */ 'calypso/reader/sidebar' );
@@ -75,6 +77,7 @@ function renderFeedError( context, next ) {
 export function sidebar( context, next ) {
 	const state = context.store.getState();
 	if ( isUserLoggedIn( state ) ) {
+		applySavedCollapsedState( getCurrentUserId( state ) );
 		context.secondary = (
 			<AsyncLoad require={ loadSidebar } path={ context.path } placeholder={ null } />
 		);

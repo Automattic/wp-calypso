@@ -2,7 +2,7 @@
  * @vitest-environment jsdom
  */
 
-import { screen } from '@testing-library/react';
+import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { vi } from 'vitest';
 import { renderWithProvider } from 'calypso/test-helpers/testing-library';
@@ -50,6 +50,24 @@ describe( 'ReaderSidebarCollapseToggle', () => {
 		expect( collapseButton ).toHaveAttribute( 'aria-controls', 'secondary' );
 		expect( screen.queryByRole( 'button', { name: 'Expand sidebar' } ) ).not.toBeInTheDocument();
 		expect( document.body ).not.toHaveClass( 'is-reader-sidebar-collapsed' );
+	} );
+
+	// The class turns on the layout transitions, so spacing that changes while the Reader loads
+	// (including a collapsed state restored from storage) snaps instead of animating.
+	it( 'turns on the layout transitions only while the person toggles the sidebar', async () => {
+		window.localStorage.setItem( 'calypso_reader_sidebar_collapsed_v1:42', 'true' );
+		const user = userEvent.setup();
+		renderWithProvider( <ReaderSidebarCollapseToggle />, {
+			initialState: stateForUser( 42 ),
+		} );
+
+		expect( document.body ).toHaveClass( 'is-reader-sidebar-collapsed' );
+		expect( document.body ).not.toHaveClass( 'is-reader-sidebar-toggling' );
+
+		await user.click( screen.getByRole( 'button', { name: 'Expand sidebar' } ) );
+
+		expect( document.body ).toHaveClass( 'is-reader-sidebar-toggling' );
+		await waitFor( () => expect( document.body ).not.toHaveClass( 'is-reader-sidebar-toggling' ) );
 	} );
 
 	it( 'collapses the sidebar, places the expand button before #primary, moves focus, persists state, and tracks the toggle', async () => {
