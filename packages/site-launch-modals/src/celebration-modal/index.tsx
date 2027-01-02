@@ -10,7 +10,6 @@ import { createInterpolateElement } from '@wordpress/element';
 import { __ } from '@wordpress/i18n';
 import { copy, globe } from '@wordpress/icons';
 import { useState } from 'react';
-import ConfettiAnimation from '../confetti';
 
 import './style.scss';
 
@@ -113,7 +112,6 @@ export default function CelebrationModal( {
 			size="medium"
 			onRequestClose={ onClose }
 		>
-			<ConfettiAnimation />
 			<VStack spacing={ 6 }>
 				<Text as="p">
 					{ __( 'Now you can head over to your site and share it with the world.' ) }

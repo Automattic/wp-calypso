@@ -297,7 +297,6 @@ const MarketplaceThankYou = ( {
 						headerButtons={ thankYouHeaderActionForPlugins || thankYouHeaderActionForThemes }
 						products={ products }
 						footerDetails={ footerDetails }
-						showSuccessAnimation={ hasThemes }
 					/>
 				</Main>
 			) }

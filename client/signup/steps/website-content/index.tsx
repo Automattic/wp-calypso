@@ -1,5 +1,5 @@
 import page from '@automattic/calypso-router';
-import { Button, ConfettiAnimation, Gridicon } from '@automattic/components';
+import { Button, Gridicon } from '@automattic/components';
 import styled from '@emotion/styled';
 import debugFactory from 'debug';
 import { useTranslate } from 'i18n-calypso';
@@ -202,11 +202,8 @@ function WebsiteContentStep( {
 	);
 	const generatedSections = generatedSectionsCallback();
 
-	const prefersReducedMotion = window.matchMedia( '(prefers-reduced-motion: reduce)' ).matches;
-
 	return (
 		<>
-			<ConfettiAnimation trigger={ ! prefersReducedMotion } />
 			<ConfirmDialog
 				isConfirmDialogOpen={ isConfirmDialogOpen }
 				setIsConfirmDialogOpen={ setIsConfirmDialogOpen }

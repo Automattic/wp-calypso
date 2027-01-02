@@ -1,12 +1,11 @@
-import { Card, ConfettiAnimation } from '@automattic/components';
+import { Card } from '@automattic/components';
 import { SiteDetails } from '@automattic/data-stores';
 import { ExternalLink, Notice } from '@wordpress/components';
-import { useReducedMotion } from '@wordpress/compose';
 import { __, sprintf } from '@wordpress/i18n';
 import { useI18n } from '@wordpress/react-i18n';
 import { Progress } from '@wordpress/ui';
 import { fixMe, translate } from 'i18n-calypso';
-import { Dispatch, SetStateAction, useCallback, useEffect, useId, useState } from 'react';
+import { useCallback, useEffect, useId, useState } from 'react';
 import pauseSubstackBillingImg from 'calypso/assets/images/importer/pause-substack-billing.webp';
 import { Steps, StepStatus } from 'calypso/data/paid-newsletter/use-paid-newsletter-query';
 import {
@@ -27,8 +26,6 @@ interface SummaryProps {
 	fromSite: string;
 	onResetImporter?: () => void;
 	onImportExpired: () => void;
-	showConfetti: boolean;
-	shouldShownConfetti: Dispatch< SetStateAction< boolean > >;
 }
 
 function getSummaryDescription( contentStepStatus: StepStatus, subscribersStepStatus: StepStatus ) {
@@ -55,12 +52,9 @@ export default function Summary( {
 	selectedSite,
 	resetImporter,
 	fromSite,
-	showConfetti,
 	onResetImporter = () => {},
-	shouldShownConfetti,
 }: SummaryProps ) {
 	const { __ } = useI18n();
-	const prefersReducedMotion = useReducedMotion();
 	const descriptionId = useId();
 	// The Newsletter page reads its route from `p`. Overview is the default once that tab
 	// exists, so both Settings and Subscribers have to be asked for explicitly.
@@ -81,12 +75,6 @@ export default function Summary( {
 		steps.subscribers.content?.meta?.paid_subscribed_count || '0'
 	);
 	const showPauseSubstackBillingWarning = paidSubscribersCount > 0;
-
-	useEffect( () => {
-		if ( showConfetti ) {
-			shouldShownConfetti( false );
-		}
-	}, [ showConfetti, shouldShownConfetti ] );
 
 	/**
 	 * We have a state to manage the Summary page after we reset the importer.
@@ -177,7 +165,6 @@ export default function Summary( {
 	if ( isImportCompleted ) {
 		return (
 			<Card>
-				{ showConfetti && <ConfettiAnimation trigger={ ! prefersReducedMotion } /> }
 				<h2>{ __( 'Success!' ) } 🎉</h2>
 				<p>
 					{ sprintf(

@@ -2,7 +2,7 @@ import page from '@automattic/calypso-router';
 import { __, sprintf } from '@wordpress/i18n';
 import { addQueryArgs } from '@wordpress/url';
 import clsx from 'clsx';
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect } from 'react';
 import { UrlData } from 'calypso/blocks/import/types';
 import FormattedHeader from 'calypso/components/formatted-header';
 import StepProgress from 'calypso/components/step-progress';
@@ -23,7 +23,7 @@ import Content from './content';
 import Subscribers from './subscribers';
 import Summary from './summary';
 import { EngineTypes } from './types';
-import { getStepsProgress, getImporterStatus } from './utils';
+import { getStepsProgress } from './utils';
 
 import './style.scss';
 
@@ -161,18 +161,6 @@ export default function NewsletterImporter( {
 		);
 	};
 
-	// Helps only show the confetti once even if you navigate between the different steps.
-	const shouldShowConfettiRef = useRef( false );
-	const [ showConfetti, setShowConfetti ] = useState( false );
-	const importerStatus = getImporterStatus( paidNewsletterData?.steps );
-
-	useEffect( () => {
-		if ( importerStatus === 'done' && ! shouldShowConfettiRef.current ) {
-			shouldShowConfettiRef.current = true;
-			setShowConfetti( true );
-		}
-	}, [ importerStatus, showConfetti ] );
-
 	const resetImporter = () => {
 		setSubmittedUrl( '' );
 		resetSetOriginSite();
@@ -253,8 +241,6 @@ export default function NewsletterImporter( {
 										page.redirect( `/import/newsletter/substack/${ selectedSite.slug }/content` );
 									} }
 									fromSite={ fromSite }
-									showConfetti={ showConfetti }
-									shouldShownConfetti={ setShowConfetti }
 								/>
 							) }
 						</>
