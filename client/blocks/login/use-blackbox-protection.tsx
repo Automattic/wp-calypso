@@ -9,13 +9,20 @@ import {
 import { getBlackboxSessionId } from 'calypso/blocks/login/utils/get-blackbox-session-id';
 import type { ReactElement } from 'react';
 
+export interface BlackboxSessionOptions {
+	/** Collect on this flow instead of the form's own. */
+	flow?: UseBlackboxProtectionOptions[ 'flow' ];
+	/** Retire the current session and wait for one that has never been verified. */
+	fresh?: boolean;
+}
+
 export interface BlackboxProtection {
 	/** Whether the submit button should be disabled. */
 	isSubmitBlocked: boolean;
 	/** Challenge container element to render in the form. */
 	challenge: ReactElement;
 	/** Resolves an ID, undefined without a session, or null when the form becomes inactive. */
-	getSessionId: () => Promise< string | undefined | null >;
+	getSessionId: ( options?: BlackboxSessionOptions ) => Promise< string | undefined | null >;
 	/** Reset for a fresh attempt; an expected ID restricts reset to this active form and session. */
 	reset: ( expectedSessionId?: string ) => void;
 }
@@ -90,10 +97,16 @@ export function useBlackboxProtection( {
 	}, [] );
 
 	const getSessionId = useCallback(
-		() =>
-			apiKey
-				? getBlackboxSessionId( apiKey, surfaceSignal.current, flow )
-				: Promise.resolve( undefined ),
+		( options?: BlackboxSessionOptions ) => {
+			if ( ! apiKey ) {
+				return Promise.resolve( undefined );
+			}
+			const collectFlow = options?.flow ?? flow;
+			if ( options?.fresh ) {
+				return getBlackboxSessionId( apiKey, surfaceSignal.current, collectFlow, { fresh: true } );
+			}
+			return getBlackboxSessionId( apiKey, surfaceSignal.current, collectFlow );
+		},
 		[ apiKey, flow ]
 	);
 

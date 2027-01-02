@@ -52,24 +52,31 @@ const LostPasswordForm = ( {
 		}
 	};
 
-	const getAuthAccountTypeRequest = async ( userNameOrEmail ) => {
-		const resp = await window.fetch(
-			`https://public-api.wordpress.com/rest/v1.1/users/${ userNameOrEmail }/auth-options`,
-			{
-				method: 'GET',
-			}
+	const getAuthAccountTypeRequest = async ( userNameOrEmail, blackboxSessionId ) => {
+		const url = new URL(
+			`https://public-api.wordpress.com/rest/v1.1/users/${ encodeURIComponent(
+				userNameOrEmail
+			) }/auth-options`
 		);
+		if ( blackboxSessionId ) {
+			url.searchParams.set( 'blackbox_session_id', blackboxSessionId );
+		}
+		const resp = await window.fetch( url.toString(), {
+			method: 'GET',
+		} );
 		if ( resp.status < 200 || resp.status >= 300 ) {
 			throw resp;
 		}
 		return await resp.json();
 	};
 
-	const lostPasswordRequest = async () => {
+	const lostPasswordRequest = async ( { freshSession = false } = {} ) => {
 		const formData = new FormData();
 		formData.set( 'user_login', userLogin );
 
-		const blackboxSessionId = await blackbox.getSessionId();
+		const blackboxSessionId = await blackbox.getSessionId(
+			freshSession ? { fresh: true } : undefined
+		);
 		if ( blackboxSessionId === null ) {
 			return null;
 		}
@@ -98,8 +105,22 @@ const LostPasswordForm = ( {
 			return;
 		}
 
+		let lookupSessionId;
 		if ( isWooJPC ) {
-			const accountType = await getAuthAccountTypeRequest( userLogin );
+			setBusy( true );
+			// The lookup is verified on the login flow and consumes its session, so it gets a
+			// login session of its own, and the reset request below collects a new one.
+			lookupSessionId = await blackbox.getSessionId( { flow: 'login', fresh: true } );
+			if ( lookupSessionId === null ) {
+				setBusy( false );
+				return;
+			}
+			let accountType;
+			try {
+				accountType = await getAuthAccountTypeRequest( userLogin, lookupSessionId );
+			} catch {
+				// Without the account type, fall back to the reset request, which reports its own errors.
+			}
 			if ( accountType?.passwordless === true ) {
 				await dispatch(
 					sendEmailLogin( userLogin, {
@@ -125,7 +146,7 @@ const LostPasswordForm = ( {
 
 		try {
 			setBusy( true );
-			const result = await lostPasswordRequest();
+			const result = await lostPasswordRequest( { freshSession: !! lookupSessionId } );
 			setBusy( false );
 			if ( result === null ) {
 				return;
