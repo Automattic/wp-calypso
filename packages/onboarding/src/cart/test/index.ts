@@ -589,6 +589,16 @@ describe( 'getNewSiteParams', () => {
 		} satisfies Parameters< typeof getNewSiteParams >[ 0 ];
 	}
 
+	test( 'sends the data center chosen for a copy', () => {
+		expect( getNewSiteParams( testParams( { dataCenter: 'ams' } ) ).options ).toHaveProperty(
+			'site_copy_geo_affinity',
+			'ams'
+		);
+		expect( getNewSiteParams( testParams() ).options ).not.toHaveProperty(
+			'site_copy_geo_affinity'
+		);
+	} );
+
 	test( 'siteVisibility set to publicly indexed', () => {
 		expect(
 			getNewSiteParams(

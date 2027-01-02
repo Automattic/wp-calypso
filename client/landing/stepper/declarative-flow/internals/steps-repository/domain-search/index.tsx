@@ -59,6 +59,7 @@ import { shouldUseStepContainerV2 } from '../../../helpers/should-use-step-conta
 import { OnboardingProgress } from '../components/onboarding-progress';
 import { useShowOnboardingProgress } from '../components/onboarding-progress/use-show-onboarding-progress';
 import HundredYearPlanStepWrapper from '../hundred-year-plan-step-wrapper';
+import CopySiteDataCenter from './copy-site-data-center';
 import { getSkipSuggestionCopy } from './get-skip-suggestion-copy';
 import { useNamePulseExperiment } from './name-pulse-experiment';
 import { useDomainSearchResultsExperiment } from './results-experiment';
@@ -890,7 +891,12 @@ const DomainSearchStep: StepType< {
 			formattedHeader={
 				<FormattedHeader headerText={ headerText } subHeaderText={ subHeaderText } />
 			}
-			stepContent={ domainSearchElement }
+			stepContent={
+				<>
+					{ isCopySiteFlow( flow ) && <CopySiteDataCenter /> }
+					{ domainSearchElement }
+				</>
+			}
 			recordTracksEvent={ recordTracksEvent }
 			{ ...getBackButton() }
 			customizedActionButtons={ getSkipButton() }
