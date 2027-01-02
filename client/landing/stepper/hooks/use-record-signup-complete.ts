@@ -2,6 +2,7 @@ import { isDomainTransfer, isDomainMapping } from '@automattic/calypso-products'
 import { useSelect } from '@wordpress/data';
 import { useCallback } from 'react';
 import { USER_STORE, ONBOARD_STORE } from 'calypso/landing/stepper/stores';
+import { getBlueprintFromQuery } from 'calypso/landing/stepper/utils/blueprint-archive-import';
 import { SIGNUP_DOMAIN_ORIGIN, recordSignupComplete } from 'calypso/lib/analytics/signup';
 import { getSignupIsNewUserAndClear } from 'calypso/signup/storageUtils';
 import { useSite } from './use-site';
@@ -19,6 +20,7 @@ export const useRecordSignupComplete = ( flow: string | null ) => {
 		signupDomainOrigin,
 		goals,
 		selectedDesign,
+		storedBlueprint,
 	} = useSelect( ( select ) => {
 		return {
 			userId: ( select( USER_STORE ) as UserSelect ).getCurrentUser()?.ID,
@@ -28,6 +30,7 @@ export const useRecordSignupComplete = ( flow: string | null ) => {
 			signupDomainOrigin: ( select( ONBOARD_STORE ) as OnboardSelect ).getSignupDomainOrigin(),
 			goals: ( select( ONBOARD_STORE ) as OnboardSelect ).getGoals(),
 			selectedDesign: ( select( ONBOARD_STORE ) as OnboardSelect ).getSelectedDesign(),
+			storedBlueprint: ( select( ONBOARD_STORE ) as OnboardSelect ).getBlueprint(),
 		};
 	}, [] );
 
@@ -51,6 +54,13 @@ export const useRecordSignupComplete = ( flow: string | null ) => {
 			// When there is no plan put in the cart, `planCartItem` is `null` instead of `undefined` like domainCartItem.
 			// It worths a investigation of whether the both should behave the same.
 			const planProductSlug = planCartItem?.product_slug ?? undefined;
+			// Which blueprint built the site, and whether a partner link handed over a booking URL.
+			// Read from the URL as well as the store: the store's blueprint is not persisted, so it can
+			// be gone by now (for example after a reload), while the URL still carries both.
+			const query = new URLSearchParams( window.location.search );
+			const blueprint = storedBlueprint ?? getBlueprintFromQuery( query ) ?? undefined;
+			const hasZoomBookingUrl = blueprint ? !! query.get( 'zoom_booking_url' ) : undefined;
+
 			// To have a paid domain item it has to either be a paid domain or a different domain product like mapping or transfer.
 			const hasPaidDomainItem =
 				( selectedDomain && ! selectedDomain.is_free ) || !! domainProductSlug;
@@ -74,6 +84,8 @@ export const useRecordSignupComplete = ( flow: string | null ) => {
 					signupDomainOrigin: signupDomainOrigin ?? SIGNUP_DOMAIN_ORIGIN.NOT_SET,
 					framework: 'stepper',
 					goals: stringifiedGoals,
+					blueprint,
+					hasZoomBookingUrl,
 				},
 				true
 			);
@@ -88,6 +100,7 @@ export const useRecordSignupComplete = ( flow: string | null ) => {
 			theme,
 			userId,
 			stringifiedGoals,
+			storedBlueprint,
 		]
 	);
 };
