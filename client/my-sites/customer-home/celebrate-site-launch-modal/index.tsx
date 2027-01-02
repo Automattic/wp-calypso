@@ -8,6 +8,9 @@ import { useDispatch } from 'calypso/state';
 import { setSiteLaunchCelebrationModalOpen } from 'calypso/state/sites/launch/actions';
 import { useReduxSiteWithQueryClientLaunchStatusSync } from './use-redux-site-with-query-client-launch-status-sync';
 
+// The modal is styled with design tokens. The Dashboard loads them globally, Calypso doesn't.
+import '@wordpress/theme/design-tokens.css';
+
 function CelebrateSiteLaunchModalContent( { siteId }: { siteId: number } ) {
 	const site = useReduxSiteWithQueryClientLaunchStatusSync( siteId );
 

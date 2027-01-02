@@ -94,14 +94,14 @@ describe( '<SiteLaunchCelebrationModal>', () => {
 	} );
 
 	describe( 'Modal Display', () => {
-		test( 'shows the copy-url and view-site actions when launched and celebrateLaunch is present', async () => {
+		test( 'shows the copy-link and view-site actions when launched and celebrateLaunch is present', async () => {
 			setupCelebrateLaunchUrl();
 			const mockSite = createMockSite();
 			render( <SiteLaunchCelebrationModal site={ mockSite } /> );
 
 			expect( await screen.findByRole( 'dialog' ) ).toBeVisible();
-			expect( screen.getByRole( 'button', { name: 'Copy URL' } ) ).toBeVisible();
-			expect( screen.getByRole( 'link', { name: 'View site' } ) ).toBeVisible();
+			expect( screen.getByRole( 'button', { name: 'Copy link' } ) ).toBeVisible();
+			expect( screen.getByRole( 'link', { name: /^View site/ } ) ).toBeVisible();
 		} );
 
 		test( 'does not render modal when celebrateLaunch param is missing', () => {
@@ -130,57 +130,57 @@ describe( '<SiteLaunchCelebrationModal>', () => {
 		} );
 	} );
 
-	describe( 'Domain Selection Logic', () => {
-		test( 'copies custom domain to clipboard when available', async () => {
+	describe( 'Site address', () => {
+		test( 'shows, copies, shares and opens the custom domain when it is the primary address', async () => {
 			setupCelebrateLaunchUrl();
 			const user = userEvent.setup();
-			const mockSite = createMockSite();
-			const customDomain = createMockDomain( 'example.com', true );
+			const mockSite = createMockSite( { slug: 'example.com', URL: 'https://example.com' } );
 
 			nock.cleanAll();
-			mockDomainsApi( [ customDomain ] );
+			mockDomainsApi( [ createMockDomain( 'example.com' ) ] );
 			render( <SiteLaunchCelebrationModal site={ mockSite } /> );
 
-			await screen.findByText( 'example.com' );
-			await user.click( screen.getByRole( 'button', { name: 'Copy URL' } ) );
+			expect( await screen.findByText( 'example.com' ) ).toBeVisible();
+			await user.click( screen.getByRole( 'button', { name: 'Copy link' } ) );
 
-			expect( await navigator.clipboard.readText() ).toBe( 'example.com' );
+			expect( await navigator.clipboard.readText() ).toBe( 'https://example.com' );
+			expect( screen.getByRole( 'link', { name: /^View site/ } ) ).toHaveAttribute(
+				'href',
+				'https://example.com'
+			);
 		} );
 
-		test( 'copies first domain when multiple domains exist', async () => {
+		test( 'uses the current address everywhere when the custom domain is not primary yet', async () => {
 			setupCelebrateLaunchUrl();
 			const user = userEvent.setup();
 			const mockSite = createMockSite();
-			const domain1 = createMockDomain( 'first.com', true );
-			const domain2 = createMockDomain( 'second.com', true );
 
 			nock.cleanAll();
-			mockDomainsApi( [ domain1, domain2 ] );
+			mockDomainsApi( [ createMockDomain( 'example.com' ) ] );
 			render( <SiteLaunchCelebrationModal site={ mockSite } /> );
 
-			await screen.findByText( 'first.com' );
-			await user.click( screen.getByRole( 'button', { name: 'Copy URL' } ) );
+			expect( await screen.findByText( 'test-site.wordpress.com' ) ).toBeVisible();
+			expect( screen.queryByText( 'example.com' ) ).not.toBeInTheDocument();
+			await user.click( screen.getByRole( 'button', { name: 'Copy link' } ) );
 
-			// Should copy first domain, not second
-			expect( await navigator.clipboard.readText() ).toBe( 'first.com' );
+			expect( await navigator.clipboard.readText() ).toBe( mockSite.URL );
+			expect( screen.getByRole( 'link', { name: /^View site/ } ) ).toHaveAttribute(
+				'href',
+				mockSite.URL
+			);
+			expect(
+				screen.getByRole( 'link', { name: 'Share on Facebook' } ).getAttribute( 'href' )
+			).toContain( encodeURIComponent( mockSite.URL ) );
 		} );
 
-		test( 'skips domains without active subscription', async () => {
+		test( 'ignores domains without a subscription when deciding on the domain link', async () => {
 			setupCelebrateLaunchUrl();
-			const user = userEvent.setup();
-			const mockSite = createMockSite();
-			const unsubscribedDomain = createMockDomain( 'unsubscribed.com', false );
-			const activeDomain = createMockDomain( 'active.com', true );
 
 			nock.cleanAll();
-			mockDomainsApi( [ unsubscribedDomain, activeDomain ] );
-			render( <SiteLaunchCelebrationModal site={ mockSite } /> );
+			mockDomainsApi( [ createMockDomain( 'unsubscribed.com', false ) ] );
+			render( <SiteLaunchCelebrationModal site={ createMockSite() } /> );
 
-			await screen.findByText( 'active.com' );
-			await user.click( screen.getByRole( 'button', { name: 'Copy URL' } ) );
-
-			// Should skip unsubscribed domain and use the active one
-			expect( await navigator.clipboard.readText() ).toBe( 'active.com' );
+			expect( await screen.findByRole( 'link', { name: 'Get your domain' } ) ).toBeVisible();
 		} );
 	} );
 
@@ -219,16 +219,16 @@ describe( '<SiteLaunchCelebrationModal>', () => {
 	} );
 
 	describe( 'Copy Button Behavior', () => {
-		test( 'copies the site slug to the clipboard when there is no custom domain', async () => {
+		test( 'copies the full site URL to the clipboard', async () => {
 			setupCelebrateLaunchUrl();
 			const user = userEvent.setup();
 			const mockSite = createMockSite();
 
 			render( <SiteLaunchCelebrationModal site={ mockSite } /> );
 
-			await user.click( await screen.findByRole( 'button', { name: 'Copy URL' } ) );
+			await user.click( await screen.findByRole( 'button', { name: 'Copy link' } ) );
 
-			expect( await navigator.clipboard.readText() ).toBe( mockSite.slug );
+			expect( await navigator.clipboard.readText() ).toBe( mockSite.URL );
 		} );
 	} );
 
@@ -241,21 +241,24 @@ describe( '<SiteLaunchCelebrationModal>', () => {
 			// Wait for modal to render
 			await screen.findByRole( 'dialog' );
 
-			const viewLink = screen.getByRole( 'link', { name: 'View site' } );
+			const viewLink = screen.getByRole( 'link', { name: /^View site/ } );
 			expect( viewLink ).toHaveAttribute( 'href', 'https://mysite.wordpress.com' );
 			expect( viewLink ).toHaveAttribute( 'target', '_blank' );
 		} );
+	} );
 
-		test( 'renders button instead of link when URL is missing', async () => {
+	describe( 'Share links', () => {
+		test( 'share the site URL in a new tab', async () => {
 			setupCelebrateLaunchUrl();
-			const mockSite = createMockSite( { URL: undefined } );
+			const mockSite = createMockSite( { URL: 'https://mysite.wordpress.com', name: 'My Site' } );
 			render( <SiteLaunchCelebrationModal site={ mockSite } /> );
 
-			// When href is undefined, WordPress Button renders as a button element, not a link
-			// Wait for the dialog to be sure the component rendered
-			await screen.findByRole( 'dialog' );
-			const viewButton = screen.getByRole( 'button', { name: 'View site' } );
-			expect( viewButton ).toBeVisible();
+			const shareOnX = await screen.findByRole( 'link', { name: 'Share on X' } );
+			expect( shareOnX ).toHaveAttribute(
+				'href',
+				'https://x.com/intent/post?url=https%3A%2F%2Fmysite.wordpress.com&text=My%20Site'
+			);
+			expect( shareOnX ).toHaveAttribute( 'target', '_blank' );
 		} );
 	} );
 
@@ -288,6 +291,8 @@ describe( '<SiteLaunchCelebrationModal>', () => {
 		test( 'does not show upsell when custom domain exists', async () => {
 			setupCelebrateLaunchUrl();
 			const mockSite = createMockSite( {
+				slug: 'example.com',
+				URL: 'https://example.com',
 				plan: {
 					product_id: 1,
 					product_slug: 'free_plan',
@@ -311,16 +316,14 @@ describe( '<SiteLaunchCelebrationModal>', () => {
 			expect( screen.queryByRole( 'link', { name: 'Get your domain' } ) ).not.toBeInTheDocument();
 		} );
 
-		test( 'offers the annual-billing upsell for a monthly paid plan without a custom domain', async () => {
+		test( 'offers a domain, but not a free one, for a monthly paid plan without a custom domain', async () => {
 			setupCelebrateLaunchUrl();
 			const mockSite = createMockSite( {
 				plan: { is_free: false, product_slug: 'business-monthly' },
 			} as Partial< Site > );
 			render( <SiteLaunchCelebrationModal site={ mockSite } /> );
 
-			await screen.findByRole( 'dialog' );
-			expect( await screen.findByText( /Interested in a custom domain/ ) ).toBeVisible();
-			expect( screen.getByRole( 'link', { name: 'Get your domain' } ) ).toBeVisible();
+			expect( await screen.findByRole( 'link', { name: 'Get your domain' } ) ).toBeVisible();
 		} );
 
 		test( 'offers the free-domain upsell for an annually billed paid plan without a custom domain', async () => {
@@ -331,7 +334,7 @@ describe( '<SiteLaunchCelebrationModal>', () => {
 			render( <SiteLaunchCelebrationModal site={ mockSite } /> );
 
 			await screen.findByRole( 'dialog' );
-			expect( await screen.findByRole( 'link', { name: 'Get your free domain' } ) ).toBeVisible();
+			expect( await screen.findByRole( 'link', { name: 'Get a free domain' } ) ).toBeVisible();
 		} );
 
 		test( 'tracks an event when the upsell is clicked', async () => {

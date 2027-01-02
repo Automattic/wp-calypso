@@ -1,0 +1,52 @@
+@import '@wordpress/base-styles/breakpoints';
+
+.site-launch-celebration-modal {
+	// Above the masterbar, also in Calypso's customer home, which shows this modal too.
+	--wp-ui-dialog-z-index: 100000;
+
+	// The dialog is at least 320px wide, which leaves no margins on the smallest phones.
+	min-inline-size: 0;
+}
+
+.site-launch-celebration-modal__address {
+	color: var( --wpds-color-foreground-content-neutral-weak );
+	overflow-wrap: anywhere;
+}
+
+// Long translations move the buttons to their own line.
+.site-launch-celebration-modal__footer {
+	flex-wrap: wrap;
+}
+
+.site-launch-celebration-modal__share {
+	// Lines the first logo up with the card: the button's own padding hangs outside.
+	margin-inline: calc( ( var( --wpds-dimension-size-xs ) - var( --wpds-dimension-size-md ) ) / 2 )
+		auto;
+}
+
+// Square, like an icon button.
+.site-launch-celebration-modal__share-link {
+	--wp-ui-button-aspect-ratio: 1;
+	--wp-ui-button-padding-inline: 0;
+	--wp-ui-button-min-width: unset;
+
+	svg {
+		fill: currentColor;
+	}
+}
+
+@media ( max-width: #{ $break-mobile } ) {
+	.site-launch-celebration-modal__footer {
+		flex-flow: column-reverse nowrap;
+		align-items: stretch;
+	}
+
+	.site-launch-celebration-modal__share {
+		justify-content: center;
+		margin-inline: 0;
+	}
+
+	.site-launch-celebration-modal__actions > * {
+		flex: 1;
+	}
+}
