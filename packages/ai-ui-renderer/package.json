@@ -60,7 +60,7 @@
 		"@a2ui/markdown-it": "0.2.7",
 		"@a2ui/react": "0.17.3",
 		"@a2ui/web_core": "0.19.1",
-		"@automattic/charts": "^4.15.2",
+		"@automattic/charts": "^4.20.1",
 		"@automattic/number-formatters": "^1.5.1",
 		"@wordpress/base-styles": "catalog:",
 		"@wordpress/element": "catalog:",
