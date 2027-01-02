@@ -18,7 +18,7 @@
 		"chokidar": "^6.0.1",
 		"npm-run-all2": "^9.1.0",
 		"tree-kill": "^1.2.2",
-		"webpack": "^5.114.3",
+		"webpack": "^5.114.5",
 		"yargs": "^17.7.3"
 	},
 	"devDependencies": {
