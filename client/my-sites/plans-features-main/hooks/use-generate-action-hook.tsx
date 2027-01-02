@@ -323,19 +323,31 @@ function getLaunchPageAction( {
 			} )
 		);
 	}
-	if ( isStuck && ! isLargeCurrency ) {
+	if ( isStuck ) {
 		/**
 		 * `isStuck` indicates the buttons are fixed/sticky in the grid, and we show the price alongside the plan name.
 		 */
 		return createLaunchPageAction(
-			translate( 'Select %(plan)s ⋅ %(priceString)s', {
-				args: {
-					plan: planTitle ?? '',
-					priceString: priceString ?? '',
-				},
-				comment:
-					'%(plan)s is the name of the plan and %(priceString)s is the full price including the currency. Eg: Select Premium ⋅ $10',
-			} )
+			isLargeCurrency
+				? translate( 'Select %(plan)s {{span}}%(priceString)s{{/span}}', {
+						args: {
+							plan: planTitle ?? '',
+							priceString: priceString ?? '',
+						},
+						comment:
+							'%(plan)s is the name of the plan and %(priceString)s is the full price including the currency. Eg: Select Premium $10',
+						components: {
+							span: <span className="plan-features-2023-grid__actions-signup-plan-text" />,
+						},
+					} )
+				: translate( 'Select %(plan)s ⋅ %(priceString)s', {
+						args: {
+							plan: planTitle ?? '',
+							priceString: priceString ?? '',
+						},
+						comment:
+							'%(plan)s is the name of the plan and %(priceString)s is the full price including the currency. Eg: Select Premium ⋅ $10',
+					} )
 		);
 	}
 
