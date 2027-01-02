@@ -973,7 +973,7 @@ __metadata:
   dependencies:
     "@automattic/api-core": "workspace:^"
     "@automattic/calypso-typescript-config": "workspace:^"
-    "@stripe/react-stripe-js": "npm:^6.6.0"
+    "@stripe/react-stripe-js": "npm:^6.12.0"
     "@stripe/stripe-js": "npm:^9.17.0"
     "@typescript/native": "npm:typescript@^7.1.2"
     debug: "npm:^4.4.3"
@@ -7403,16 +7403,16 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@stripe/react-stripe-js@npm:^6.6.0":
-  version: 6.6.0
-  resolution: "@stripe/react-stripe-js@npm:6.6.0"
+"@stripe/react-stripe-js@npm:^6.12.0":
+  version: 6.12.0
+  resolution: "@stripe/react-stripe-js@npm:6.12.0"
   dependencies:
     prop-types: "npm:^15.7.2"
   peerDependencies:
-    "@stripe/stripe-js": ">=9.5.0 <10.0.0"
+    "@stripe/stripe-js": ">=9.16.0 <10.0.0"
     react: ">=16.8.0 <20.0.0"
     react-dom: ">=16.8.0 <20.0.0"
-  checksum: 10c0/fb093073d19efb15c18cd4b4007b886bfff4bbee17b270fabb86c82e1dad0377ebb15d58bab37c41c3ea01599fc0a5117747611226ac232e1350ebbfeecb17a7
+  checksum: 10c0/6f9a73faed988d1b995a7374c640ae2bb3f8d9c51fb167bd8ebbe56c70c636fe495e871a22086cc791c07cbd72668ae930de1d84bf539386872e0994ef9bd1df
   languageName: node
   linkType: hard
 
@@ -12595,7 +12595,7 @@ __metadata:
     "@paypal/react-paypal-js": "npm:^8.7.0"
     "@pmmmwh/react-refresh-webpack-plugin": "npm:0.5.15"
     "@storybook/react": "npm:^11.1.2"
-    "@stripe/react-stripe-js": "npm:^6.6.0"
+    "@stripe/react-stripe-js": "npm:^6.12.0"
     "@stripe/stripe-js": "npm:^9.17.0"
     "@tanstack/query-sync-storage-persister": "npm:^5.83.0"
     "@tanstack/react-query": "npm:^5.83.0"
