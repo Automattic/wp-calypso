@@ -96,6 +96,22 @@ export const useWaitForAtomic = ( {
 		}
 	};
 
+	// The transfer request's own refusal does not say why, and nothing downstream reports it.
+	const requireEligiblePlan = async () => {
+		if ( await isPlanNotEligible() ) {
+			throw Object.assign(
+				new Error( __( 'Your current plan does not include hosting features.' ) ),
+				{ code: PLAN_NOT_ELIGIBLE_ERROR }
+			);
+		}
+	};
+
+	// Anyone can put the context in a link, so it asks for a transfer but never authorizes one:
+	// starting a new transfer for it needs the customer to confirm first. Our own entry points start
+	// the transfer from the customer's click and link here without the context, so they skip this.
+	const needsTransferConfirmation = async () =>
+		!! searchParams.get( 'initiate_transfer_context' ) && ! ( await hasTransferAlreadyInFlight() );
+
 	const waitForInitiateTransfer = async ( plugin?: string | null ) => {
 		const initiateTransferContext = searchParams.get( 'initiate_transfer_context' );
 		if ( ! initiateTransferContext && ! plugin ) {
@@ -109,13 +125,10 @@ export const useWaitForAtomic = ( {
 			return;
 		}
 
-		// The transfer request's own refusal does not say why, and nothing downstream reports it. A
-		// plugin transfer follows a purchase that may not have reached the site yet, so it is not checked.
-		if ( ! plugin && ( await isPlanNotEligible() ) ) {
-			throw Object.assign(
-				new Error( __( 'Your current plan does not include hosting features.' ) ),
-				{ code: PLAN_NOT_ELIGIBLE_ERROR }
-			);
+		// A plugin transfer follows a purchase that may not have reached the site yet, so it is not
+		// checked.
+		if ( ! plugin ) {
+			await requireEligiblePlan();
 		}
 
 		await reduxDispatch(
@@ -298,6 +311,8 @@ export const useWaitForAtomic = ( {
 	};
 
 	return {
+		needsTransferConfirmation,
+		requireEligiblePlan,
 		waitForInitiateTransfer,
 		waitForTransfer,
 		waitForFeature,

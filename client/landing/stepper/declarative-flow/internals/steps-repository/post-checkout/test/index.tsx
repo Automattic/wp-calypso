@@ -3,12 +3,14 @@
  */
 import { FEATURE_BIG_SKY } from '@automattic/calypso-products';
 import { QueryClient } from '@tanstack/react-query';
-import { waitFor } from '@testing-library/react';
+import { screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { type Mock, vi } from 'vitest';
 import { waitForPluginsActive } from 'calypso/landing/stepper/utils/wait-for-plugins-active';
 import { recordTracksEvent } from 'calypso/lib/analytics/tracks';
 import { mockStepProps, renderStep } from '../../test/helpers';
 import PostCheckoutOnboarding from '../post-checkout-onboarding';
+import { createTransferIntent } from '../transfer-intent';
 
 const mockGetSite = vi.fn();
 const mockSetPendingAction = vi.fn();
@@ -16,6 +18,7 @@ const mockSetIntentOnSite = vi.fn();
 const mockSetGoalsOnSite = vi.fn();
 const mockSaveSiteSettings = vi.fn();
 const mockWaitForLatestSiteData = vi.fn( async () => {} );
+const mockWaitForInitiateTransfer = vi.fn< ( plugin?: string | null ) => Promise< void > >();
 const mockOnboardState = { intent: '', goals: [] as string[] };
 const mockSiteTransferStatus = { isTransferring: false };
 
@@ -88,6 +91,7 @@ vi.mock( 'calypso/landing/stepper/hooks/use-site-transfer-status-query', () => (
 
 vi.mock( 'calypso/landing/stepper/hooks/use-wait-for-atomic', () => ( {
 	useWaitForAtomic: () => ( {
+		waitForInitiateTransfer: ( plugin?: string | null ) => mockWaitForInitiateTransfer( plugin ),
 		waitForTransfer: async () => {},
 		waitForFeature: async () => {},
 		waitForLatestSiteData: () => mockWaitForLatestSiteData(),
@@ -114,6 +118,7 @@ describe( 'PostCheckoutOnboarding', () => {
 		mockOnboardState.intent = '';
 		mockOnboardState.goals = [];
 		mockSiteTransferStatus.isTransferring = false;
+		window.sessionStorage.clear();
 	} );
 
 	const renderWithFreshSite = ( site: unknown, flow = 'onboarding', enableAiLaunchpad = false ) => {
@@ -289,6 +294,56 @@ describe( 'PostCheckoutOnboarding', () => {
 			expect( mockWaitForLatestSiteData.mock.invocationCallOrder[ 0 ] ).toBeLessThan(
 				mockSaveSiteSettings.mock.invocationCallOrder[ 0 ]
 			);
+		} );
+	} );
+
+	describe( 'when the URL asks for a WooCommerce transfer', () => {
+		const renderWooReturn = ( transferIntent?: string ) => {
+			mockGetSite.mockResolvedValue( siteWithPlan( 'business-bundle' ) );
+			const props = mockStepProps( { flow: 'onboarding', stepName: 'post-checkout-onboarding' } );
+			const query = new URLSearchParams( {
+				siteSlug: 'example.wordpress.com',
+				ref: 'woo-hosting-solutions-flow',
+				...( transferIntent ? { transfer_intent: transferIntent } : {} ),
+			} );
+			renderStep( <PostCheckoutOnboarding { ...props } />, {
+				queryClient: new QueryClient( { defaultOptions: { queries: { retry: false } } } ),
+				initialEntry: `/setup/onboarding/post-checkout-onboarding?${ query }`,
+			} );
+			return props;
+		};
+
+		it( 'asks the customer first when this tab did not come from our checkout', async () => {
+			const props = renderWooReturn();
+
+			expect( await screen.findByRole( 'button', { name: 'Continue' } ) ).toBeVisible();
+			expect( props.navigation.submit ).not.toHaveBeenCalled();
+			expect( mockSetPendingAction ).not.toHaveBeenCalled();
+
+			await userEvent.click( screen.getByRole( 'button', { name: 'Continue' } ) );
+
+			await waitFor( () => expect( props.navigation.submit ).toHaveBeenCalled() );
+			await mockSetPendingAction.mock.calls[ 0 ][ 0 ]();
+			expect( mockWaitForInitiateTransfer ).toHaveBeenCalledWith( 'woocommerce' );
+		} );
+
+		it( 'asks the customer first when the token is not the one this tab stored', async () => {
+			createTransferIntent();
+			const props = renderWooReturn( 'someone-elses-token' );
+
+			expect( await screen.findByRole( 'button', { name: 'Continue' } ) ).toBeVisible();
+			expect( props.navigation.submit ).not.toHaveBeenCalled();
+		} );
+
+		it( 'goes straight on, once, when this tab came from our checkout', async () => {
+			const props = renderWooReturn( createTransferIntent() );
+
+			await waitFor( () => expect( props.navigation.submit ).toHaveBeenCalled() );
+			expect( screen.queryByRole( 'button', { name: 'Continue' } ) ).not.toBeInTheDocument();
+
+			await mockSetPendingAction.mock.calls[ 0 ][ 0 ]();
+			expect( mockWaitForInitiateTransfer ).toHaveBeenCalledWith( 'woocommerce' );
+			expect( window.sessionStorage.length ).toBe( 0 );
 		} );
 	} );
 } );

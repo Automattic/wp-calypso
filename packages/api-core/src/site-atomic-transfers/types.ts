@@ -34,3 +34,14 @@ export interface AtomicTransfer {
 	is_stuck_reset: boolean;
 	in_lossless_revert: boolean;
 }
+
+export interface InitiateAtomicTransferParams {
+	/** Where the transfer was started from, e.g. `hosting`. */
+	context: string;
+	/** The data center to move the site to. Empty or missing picks the optimal one. */
+	geo_affinity?: string;
+}
+
+export interface InitiateAtomicTransferResponse {
+	transfer_id: number;
+}
