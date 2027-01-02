@@ -4795,56 +4795,46 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@ghostery/adblocker-content@npm:^2.20.3":
-  version: 2.20.3
-  resolution: "@ghostery/adblocker-content@npm:2.20.3"
+"@ghostery/adblocker-content@npm:^2.20.6, @ghostery/adblocker-content@npm:^2.20.7":
+  version: 2.20.7
+  resolution: "@ghostery/adblocker-content@npm:2.20.7"
   dependencies:
-    "@ghostery/adblocker-extended-selectors": "npm:^2.20.3"
-  checksum: 10c0/613e9f1cc69127409c9365bbc795cac7e4f7dbe3e081ec651116cc48744c18773fe5730fb3fdee8efd80c9c5a5fd3b7f76dd6128d56e93fc39963ea2e59f4c0e
+    "@ghostery/adblocker-extended-selectors": "npm:^2.20.7"
+  checksum: 10c0/cc2bf9e0bf06cc8e1fe1af428f6fdf5b9d5ee33111345446457ad3a41c92ad781446abde9e6d7893243e5d0b8139d458c2da7e404b7854995c8d88471c017d1a
   languageName: node
   linkType: hard
 
-"@ghostery/adblocker-extended-selectors@npm:^2.20.3":
-  version: 2.20.3
-  resolution: "@ghostery/adblocker-extended-selectors@npm:2.20.3"
-  checksum: 10c0/24d9fccc8ff63a53c2e1fdcacaaff72ce5db870258c0f663f9f8f39621d633f70f0870fe82c1c3ce6c87e825d1de6671027c1c99365796350373a9c2ab6fa128
+"@ghostery/adblocker-extended-selectors@npm:^2.20.7":
+  version: 2.20.7
+  resolution: "@ghostery/adblocker-extended-selectors@npm:2.20.7"
+  checksum: 10c0/6f3506a8fe15e0899a8f5593ebca38772ff9a624675de3f5e6799518e678298050dee299b178b3666070485810d40ed7720b09f04e019d4fcb6582d810be1af6
   languageName: node
   linkType: hard
 
-"@ghostery/adblocker-playwright@npm:2.20.3":
-  version: 2.20.3
-  resolution: "@ghostery/adblocker-playwright@npm:2.20.3"
+"@ghostery/adblocker-playwright@npm:2.20.6":
+  version: 2.20.6
+  resolution: "@ghostery/adblocker-playwright@npm:2.20.6"
   dependencies:
-    "@ghostery/adblocker": "npm:^2.20.3"
-    "@ghostery/adblocker-content": "npm:^2.20.3"
+    "@ghostery/adblocker": "npm:^2.20.6"
+    "@ghostery/adblocker-content": "npm:^2.20.6"
     tldts-experimental: "npm:^7.4.10"
   peerDependencies:
     playwright: ^1.x
-  checksum: 10c0/1e77bb190ca92a208d22a522c2efba42b2209b3642fce2250c19eb65128391d0994ce2067f1161eca9e584df587ed3d1227c9bbe1df3244d5797cd65dbcc15ee
+  checksum: 10c0/26d0d969ba821e7f106d8cdbab8c0aae8dcac3b97fed2715814a4e171b07304d8d7912a412842e939b84aba10467be8058bb0c4cd156fdcaafe256da34d68d8c
   languageName: node
   linkType: hard
 
-"@ghostery/adblocker@npm:^2.20.3":
-  version: 2.20.3
-  resolution: "@ghostery/adblocker@npm:2.20.3"
+"@ghostery/adblocker@npm:^2.20.6":
+  version: 2.20.7
+  resolution: "@ghostery/adblocker@npm:2.20.7"
   dependencies:
-    "@ghostery/adblocker-content": "npm:^2.20.3"
-    "@ghostery/adblocker-extended-selectors": "npm:^2.20.3"
-    "@ghostery/url-parser": "npm:^1.3.1"
+    "@ghostery/adblocker-content": "npm:^2.20.7"
+    "@ghostery/adblocker-extended-selectors": "npm:^2.20.7"
     "@remusao/guess-url-type": "npm:^2.1.0"
     "@remusao/small": "npm:^2.1.0"
     "@remusao/smaz": "npm:^2.2.0"
     tldts-experimental: "npm:^7.4.10"
-  checksum: 10c0/88cac9d58e9e927876ef8f83e8199db62a8892633f6acd8d7e12963a9a1a9d78b384ae87fb70297bf3d8295e32cfcb5e620afb3ea47e1f8b5ba84566ac22bc23
-  languageName: node
-  linkType: hard
-
-"@ghostery/url-parser@npm:^1.3.1":
-  version: 1.3.1
-  resolution: "@ghostery/url-parser@npm:1.3.1"
-  dependencies:
-    tldts-experimental: "npm:^7.0.8"
-  checksum: 10c0/d619560085a95f43f7d72c01ce785b4ac991f27b7b0c4a5dc118a42313d9fdbe06ddb8be408f1087a4ab9c855dac3de116ddc2dbd34c78aacc439dd233a590e2
+  checksum: 10c0/c63af9bd37f6eacf5e2383b68d1b5e24440d7deda8a1357a2882e60a4ede14f4305c606d10b453158a6f5bf042dceebc45be431b65682754c012d66d50dc6d7b
   languageName: node
   linkType: hard
 
@@ -24053,7 +24043,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"tldts-experimental@npm:^7.0.8, tldts-experimental@npm:^7.4.10":
+"tldts-experimental@npm:^7.4.10":
   version: 7.4.19
   resolution: "tldts-experimental@npm:7.4.19"
   dependencies:
@@ -25799,7 +25789,7 @@ __metadata:
     "@automattic/calypso-e2e": "workspace:^"
     "@automattic/calypso-eslint-config": "workspace:^"
     "@automattic/calypso-typescript-config": "workspace:^"
-    "@ghostery/adblocker-playwright": "npm:2.20.3"
+    "@ghostery/adblocker-playwright": "npm:2.20.6"
     "@playwright/browser-chromium": "npm:1.66.1"
     "@playwright/test": "npm:1.66.1"
     "@zip.js/zip.js": "npm:2.29.0"
