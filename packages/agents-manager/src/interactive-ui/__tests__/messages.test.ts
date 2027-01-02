@@ -93,9 +93,17 @@ describe( 'readInteractiveUiActionMessage', () => {
 		[ 'no `userMessage`', { name: 'greet' } ],
 		[ 'a blank `userMessage`', { name: 'greet', userMessage: '  ' } ],
 	] )( 'reads an action with %s as one without a note', ( _description, action ) => {
-		const message = createContextMessage( JSON.stringify( { version: 'v1.0', action } ) );
+		const message = createContextMessage( JSON.stringify( { version: '1.0', action } ) );
 
 		expect( readInteractiveUiActionMessage( message ) ).toEqual( {} );
+	} );
+
+	it( 'reads actions saved with the draft version tag', () => {
+		const message = createContextMessage(
+			JSON.stringify( { version: 'v1.0', action: { userMessage: 'Continue' } } )
+		);
+
+		expect( readInteractiveUiActionMessage( message ) ).toEqual( { userMessage: 'Continue' } );
 	} );
 
 	it( 'ignores other hidden context', () => {

@@ -238,7 +238,7 @@ describe( 'createAgentConfig', () => {
 		} );
 
 		expect( config.contextProvider?.getMessageMetadata?.() ).toHaveProperty(
-			[ 'a2uiRendererCapabilities', 'v1.0', 'supportedCatalogIds' ],
+			[ 'a2uiRendererCapabilities', '1.0', 'supportedCatalogIds' ],
 			expect.arrayContaining( [ 'urn:woo-ai:v1' ] )
 		);
 		expect( config.contextProvider?.getClientContext() ).not.toHaveProperty(
@@ -253,7 +253,7 @@ describe( 'createAgentConfig', () => {
 			agentId: DOLLY_AGENT_ID,
 		} );
 
-		const dataModel = { version: 'v1.0', surfaces: { form: { name: 'Ada' } } };
+		const dataModel = { version: '1.0', surfaces: { form: { name: 'Ada' } } };
 		const session = getInteractiveUiSession( undefined, 'scope', 'session-1' );
 		session.runtime = { getDataModel: () => dataModel } as unknown as InteractiveUiRuntime;
 

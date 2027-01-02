@@ -176,7 +176,7 @@ export function getInteractiveUiRendererCapabilities(
 	catalogs: Array< Pick< InteractiveUiCatalogDefinition, 'catalog' | 'agentComposable' > >
 ) {
 	return {
-		'v1.0': {
+		'1.0': {
 			supportedCatalogIds: [
 				BASIC_CATALOG_ID,
 				...catalogs.map( ( { catalog } ) => catalog.catalogId ),

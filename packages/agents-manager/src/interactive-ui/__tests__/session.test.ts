@@ -52,12 +52,12 @@ describe( 'showInteractiveUiSession', () => {
 	}
 
 	const dataModel: InteractiveUiDataModel = {
-		version: 'v1.0',
+		version: '1.0',
 		surfaces: { form: { name: 'Ada' } },
 	};
 
 	it( 'shows a session until its chat stops showing it, unless another replaced it', () => {
-		const replacedDataModel: InteractiveUiDataModel = { version: 'v1.0', surfaces: {} };
+		const replacedDataModel: InteractiveUiDataModel = { version: '1.0', surfaces: {} };
 
 		const hideReplaced = showInteractiveUiSession(
 			createSession( 'session-1', replacedDataModel )
@@ -98,7 +98,7 @@ describe( 'getShownInteractiveUiDataModel', () => {
 		session.usableSurfaceIds = [ 'form' ];
 
 		expect( getShownInteractiveUiDataModel() ).toEqual( {
-			version: 'v1.0',
+			version: '1.0',
 			surfaces: { form: { name: 'Ada' } },
 		} );
 	} );
