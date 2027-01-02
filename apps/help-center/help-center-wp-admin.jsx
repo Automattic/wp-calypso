@@ -37,17 +37,17 @@ function AdminHelpCenterContent() {
 	}, [ masterbarNotificationsButton?.classList, setShowHelpCenter ] );
 
 	useEffect( () => {
+		const onNotificationsClick = () => {
+			closeHelpCenterWhenNotificationsPanelIsOpened();
+		};
+
 		if ( masterbarNotificationsButton ) {
-			masterbarNotificationsButton.addEventListener( 'click', () => {
-				closeHelpCenterWhenNotificationsPanelIsOpened();
-			} );
+			masterbarNotificationsButton.addEventListener( 'click', onNotificationsClick );
 		}
 
 		return () => {
 			if ( masterbarNotificationsButton ) {
-				masterbarNotificationsButton.removeEventListener( 'click', () => {
-					closeHelpCenterWhenNotificationsPanelIsOpened();
-				} );
+				masterbarNotificationsButton.removeEventListener( 'click', onNotificationsClick );
 			}
 		};
 	}, [] );
