@@ -79,9 +79,24 @@ export function createFormatter(): CurrencyFormatter {
 		 * here:
 		 *
 		 * https://developer.mozilla.org/en-US/docs/Web/JavaScript/Reference/Global_Objects/Intl/Locale/numberingSystem#adding_a_numbering_system_via_the_locale_string
+		 *
+		 * Merge it through `Intl.Locale` rather than appending `-u-nu-latn`:
+		 * appending a second unicode extension to a locale that already has one
+		 * (e.g. `de-DE-u-ca-gregory`) makes an invalid tag and falls back to
+		 * English. Invalid locales keep the appended form so that
+		 * `getCachedFormatter` still handles the fallback.
 		 */
+		const locale = getLocaleToUse( options );
+		let localeWithLatinNumbers: string;
+		try {
+			localeWithLatinNumbers = new Intl.Locale( locale, {
+				numberingSystem: 'latn',
+			} ).toString();
+		} catch {
+			localeWithLatinNumbers = `${ locale }-u-nu-latn`;
+		}
 		return getCachedFormatter( {
-			locale: `${ getLocaleToUse( options ) }-u-nu-latn`,
+			locale: localeWithLatinNumbers,
 			options: numberFormatOptions,
 		} );
 	}
