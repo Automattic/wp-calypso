@@ -9622,7 +9622,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@vitest/eslint-plugin@npm:^1.6.27, @vitest/eslint-plugin@npm:^1.6.29":
+"@vitest/eslint-plugin@npm:^1.6.27, @vitest/eslint-plugin@npm:^1.6.30":
   version: 1.6.30
   resolution: "@vitest/eslint-plugin@npm:1.6.30"
   dependencies:
@@ -25699,7 +25699,7 @@ __metadata:
     "@vgs/collect-js": "npm:^0.8.0"
     "@vgs/collect-js-react": "npm:^2.1.1"
     "@vitejs/plugin-react": "npm:^6.4.0"
-    "@vitest/eslint-plugin": "npm:^1.6.29"
+    "@vitest/eslint-plugin": "npm:^1.6.30"
     "@wordpress/admin-ui": "catalog:"
     "@wordpress/base-styles": "catalog:"
     "@wordpress/block-editor": "catalog:"
