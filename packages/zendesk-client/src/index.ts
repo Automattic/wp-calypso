@@ -35,6 +35,10 @@ export {
 	getZendeskSurveyResponseId,
 	getSurveyResponseRatingMetadataKey,
 } from './util';
+export {
+	addUnreadReplyToDocumentTitle,
+	getDocumentTitleWithoutUnreadReplies,
+} from './unread-document-title';
 
 export {
 	ZENDESK_CUSTOM_FIELD_AI_CHAT_ID,

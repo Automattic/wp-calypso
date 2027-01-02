@@ -15,6 +15,11 @@ a[href^='https://smooch.io/live-web-chat'] {
 	display: none !important;
 }
 
+// Hide Smooch's own messenger, which it adds to the page: the Help Center shows the chat itself.
+body > #web-messenger-container {
+	display: none !important;
+}
+
 .help-center > div.help-center__container {
 	background-color: var(--color-surface);
 	z-index: $help-center-z-index;

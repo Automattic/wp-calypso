@@ -2,6 +2,7 @@ import { HelpCenterSelect } from '@automattic/data-stores';
 import { useGetUnreadConversations } from '@automattic/odie-client/src/data';
 import { isZendeskIntroMessage } from '@automattic/odie-client/src/utils/csat';
 import {
+	addUnreadReplyToDocumentTitle,
 	useLoadZendeskMessaging,
 	useAuthenticateZendeskMessaging,
 	fetchMessagingAuth,
@@ -53,7 +54,9 @@ const initSmooch = async (
 				return authData.jwt;
 			},
 		},
-		embedded: true,
+		// Embedded, Smooch marks every reply as read as it comes in, seen or not: its own
+		// conversation view, which we never show, counts as open and scrolled to the end.
+		embedded: false,
 		soundNotificationEnabled: false,
 		externalId,
 		jwt,
@@ -96,13 +99,13 @@ const HelpCenterSmooch: React.FC< {
 	const queryClient = useQueryClient();
 	const { currentUser, site } = useHelpCenterContext();
 	const recordTracksEvent = useHelpCenterTracksEvent();
-	const smoochRef = useRef< HTMLDivElement >( null );
 	const { data: canConnectToZendesk } = useCanConnectToZendeskMessaging(
 		!! currentUser?.ID,
 		site?.ID
 	);
 	const {
 		isHelpCenterShown,
+		isMinimized,
 		isChatLoaded,
 		areSoundNotificationsEnabled,
 		hasPremiumSupport,
@@ -111,6 +114,7 @@ const HelpCenterSmooch: React.FC< {
 		const helpCenterSelect: HelpCenterSelect = select( HELP_CENTER_STORE );
 		return {
 			isHelpCenterShown: helpCenterSelect.isHelpCenterShown(),
+			isMinimized: helpCenterSelect.getIsMinimized(),
 			isChatLoaded: helpCenterSelect.getIsChatLoaded(),
 			areSoundNotificationsEnabled: helpCenterSelect.getAreSoundNotificationsEnabled(),
 			hasPremiumSupport: helpCenterSelect.getHasPremiumSupport(),
@@ -157,21 +161,30 @@ const HelpCenterSmooch: React.FC< {
 				if ( areSoundNotificationsEnabled ) {
 					playNotificationSound();
 				}
+				// A page that is only the Help Center blinks its title instead of counting the replies in it.
 				if ( blinksTitle ) {
 					blinkTitleWhileAway(
 						/* translators: Title of the browser tab or window while a message from support waits to be seen. */
 						__( 'New message from support', __i18n_text_domain__ )
 					);
+				} else {
+					addUnreadReplyToDocumentTitle();
 				}
 			}
 
-			if ( isHelpCenterShown ) {
+			if ( isHelpCenterShown && ! isMinimized ) {
 				return;
 			}
 
 			Smooch.getConversationById( data?.conversation?.id ).then( () => getUnreadNotifications() );
 		},
-		[ isHelpCenterShown, areSoundNotificationsEnabled, blinksTitle, getUnreadNotifications ]
+		[
+			isHelpCenterShown,
+			isMinimized,
+			areSoundNotificationsEnabled,
+			blinksTitle,
+			getUnreadNotifications,
+		]
 	);
 
 	const disconnectedListener = useCallback( () => {
@@ -278,10 +291,6 @@ const HelpCenterSmooch: React.FC< {
 
 		initialize();
 
-		if ( smoochRef.current ) {
-			Smooch.render( smoochRef.current );
-		}
-
 		return () => {
 			isCancelled = true;
 			clearTimeout( retryTimeout );
@@ -343,7 +352,7 @@ const HelpCenterSmooch: React.FC< {
 		zendeskIntegrationKey,
 	] );
 
-	return <div ref={ smoochRef } style={ { display: 'none' } }></div>;
+	return null;
 };
 
 export default HelpCenterSmooch;
