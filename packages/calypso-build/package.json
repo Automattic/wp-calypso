@@ -38,7 +38,7 @@
 		"@automattic/webpack-rtl-plugin": "workspace:^",
 		"@babel/compat-data": "^8.1.7",
 		"@babel/core": "^8.1.9",
-		"@swc/core": "^1.11.24",
+		"@swc/core": "^1.16.32",
 		"@typescript/native": "npm:typescript@^7.1.2",
 		"@wordpress/browserslist-config": "catalog:",
 		"@wordpress/dependency-extraction-webpack-plugin": "catalog:",
