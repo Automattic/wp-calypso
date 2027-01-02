@@ -1,11 +1,10 @@
 # I18n Calypso
 
-This lib enables translations, exposing two public methods:
+This lib enables translations through its main public method:
 
 - [.translate()](#translate-method)
-- [.numberFormat()](#numberformat-method)
 
-It also provides a React higher-order component named [localize()](#localize) and a React hook name [useTranslate()](#react-hook). Wrapping your component in `localize()` will give it the aforementioned functions as props, and calling the `useTranslate()` hook will return the `translate()` function. This is the suggested way of using `i18n-calypso` methods with React components.
+It also provides a React higher-order component named [localize()](#localize) and a React hook name [useTranslate()](#react-hook). Wrapping your component in `localize()` will give it the `translate()` function as a prop, and calling the `useTranslate()` hook will return the `translate()` function. This is the suggested way of using `i18n-calypso` methods with React components.
 
 Finally, this lib exposes a utility method for your React application:
 
@@ -258,10 +257,10 @@ The mixin has been removed from this distribution. Please use version 1 of `i18n
 
 `localize` is a higher-order component which, when invoked as a function with a component,
 returns a new component class. The new component wraps the original component, passing all
-original props plus props to assist in localization (`translate` and `numberFormat`).
+original props plus props to assist in localization (`translate` and `locale`).
 The advantage of using a higher-order component instead of calling translate directly from
-the `i18n-calypso` module is that the latter does not properly account for change events
-which may be emitted by the state emitter object.
+the `i18n-calypso` module is that the latter does not re-render the component when the
+locale or the translations change.
 
 ### Usage
 
@@ -292,8 +291,8 @@ createRoot( document.body ).render( <Greeting className="greeting" /> );
 
 The `useTranslate` hook is a modern alternative to the `localize` higher-order component that
 exposes the `translate` method to React components as a return value of a React hook. The
-resulting component is also reactive, i.e., it gets rerendered when the `i18n` locale changes
-and the state emitter emits a `change` event.
+resulting component is also reactive, i.e., it gets rerendered when the `i18n` locale or the
+translations change.
 
 The `useTranslate` hook returns the `translate` function:
 
@@ -412,122 +411,4 @@ To extract `translate()`-d strings from your JavaScript code into a POT file, us
 
 ## Number Formatters (including currencies, percentages, etc.)
 
-### numberFormat Method (and variants)
-
-The numberFormat method is used for formatting numbers using the loaded locale settings (i.e., locale-specific thousands and decimal separators). You pass in the number (integer or float) and (optionally) the number of decimal places you want (or an options object), and a string is returned with the proper formatting for the currently-loaded locale. You can also override the locale settings for a particular number if necessary by expanding the second argument into an object with the attributes you want to override.
-
-#### Variants
-
-The following variants exist:
-
-- `numberFormatCompact` will format and localise a number using compact notation with 1 decimal point e.g. 1K, 1.5M, etc. It works identical to `numberFormat` (same number and order of arguments).
-
-#### Examples
-
-```js
-// These examples assume a 'de' (German) locale to demonstrate
-// locale-formatted numbers
-i18n.numberFormat( 2500.25 ); // '2.500'
-i18n.numberFormat( 2500.1, 2 ); // '2.500,10'
-i18n.numberFormat( 2500.33, { decimals: 3 } ); // '2.500,330'
-```
-
-### formatCurrency()
-
-#### Why does this API exist?
-
-Formatting currency amounts can be surprisingly complex. Most people assume that the currency itself is the main thing that defines how to write an amount of money but it is actually more affected by locale and a number of options.
-
-Technically this package just provides a wrapper for `Intl.NumberFormat`, but it handles a lot of things automatically to make things simple and provide consistency. Here's what the functions of this package provide:
-
-- A cached number formatter for performance, keyed by currency and locale as well as any other options which must be passed to the `Intl` formatter (whether to show non-zero decimals, and whether to display a `+` sign for positive amounts).
-- The locale is set from WordPress, if available, but also falls back to the browser's locale, and can be set explicitly if WordPress is not available (eg: for a logged-out pricing page).
-- This uses a forced latin character set to make sure we always display latin numbers for consistency.
-- We override currency codes with a hard-coded list. This is for consistency and so that some currencies seem less confusing when viewed in EN locales, since those are the default locales for many users (eg: always use `C$` for CAD instead of `CA$` or just `$` which are the CLDR standard depending on locale since `$` might imply CAD and it might imply USD).
-- We always show `US$` for USD when the user's geolocation is not inside the US. This is important because other currencies use `$` for their currency and are surprised sometimes if they are actually charged in USD (which is the default for many users). We can't safely display `US$` for everyone because we've found that US users are confused by that style and it decreases confidence in the product.
-- An option to format currency from the currency's smallest unit (eg: cents in USD, yen in JPY). This is important because doing price math with floating point numbers in code produces unexpected rounding errors, so most currency amounts should be provided and manipulated as integers.
-- An optional API to return the formatted pieces of a price separately, so the consumer can decide how best to render them (eg: this is used to wrap different HTML tags around prices and currency symbols). JS already includes this feature as `Intl.NumberFormat.formatToParts()` but our API must also include the other features listed here and extra information like the position of the currency symbol (before or after the number).
-
-#### Usage
-
-`formatCurrency( number: number, code: string, options: FormatCurrencyOptions = {} ): string`
-
-Formats money with a given currency code.
-
-The currency will define the properties to use for this formatting, but those properties can be overridden using the options. Be careful when doing this.
-
-For currencies that include decimals, this will always return the amount with decimals included, even if those decimals are zeros. To exclude the zeros, use the `stripZeros` option. For example, the function will normally format `10.00` in `USD` as `$10.00` but when this option is true, it will return `$10` instead.
-
-Since rounding errors are common in floating point math, sometimes a price is provided as an integer in the smallest unit of a currency (eg: cents in USD or yen in JPY). Set the `isSmallestUnit` to change the function to operate on integer numbers instead. If this option is not set or false, the function will format the amount `1025` in `USD` as `$1,025.00`, but when the option is true, it will return `$10.25` instead.
-
-### getCurrencyObject()
-
-`getCurrencyObject( number: number, code: string, options: FormatCurrencyOptions = {} ): CurrencyObject`
-
-Returns a formatted price object. See below for the details of that object's properties.
-
-The currency will define the properties to use for this formatting, but those properties can be overridden using the options. Be careful when doing this.
-
-For currencies that include decimals, this will always return the amount with decimals included, even if those decimals are zeros. To exclude the zeros, use the `stripZeros` option. For example, the function will normally format `10.00` in `USD` as `$10.00` but when this option is true, it will return `$10` instead. Alternatively, you can use the `hasNonZeroFraction` return value to decide if the decimal section should be displayed.
-
-Since rounding errors are common in floating point math, sometimes a price is provided as an integer in the smallest unit of a currency (eg: cents in USD or yen in JPY). Set the `isSmallestUnit` to change the function to operate on integer numbers instead. If this option is not set or false, the function will format the amount `1025` in `USD` as `$1,025.00`, but when the option is true, it will return `$10.25` instead.
-
-### FormatCurrencyOptions
-
-An object with the following properties:
-
-#### `precision?: number`
-
-The number of decimal places to display.
-
-Will be set automatically by the currency code.
-
-#### `locale?: string`
-
-The locale to use for the formatting. Defaults to using the browser's current locale unless `setDefaultLocale()` has been called.
-
-#### `stripZeros?: boolean`
-
-Forces any decimal zeros to be hidden if set.
-
-For example, the function will normally format `10.00` in `USD` as `$10.00` but when this option is true, it will return `$10` instead.
-
-For currencies without decimals (eg: JPY), this has no effect.
-
-#### `isSmallestUnit?: boolean`
-
-Changes function to treat number as an integer in the currency's smallest unit.
-
-Since rounding errors are common in floating point math, sometimes a price is provided as an integer in the smallest unit of a currency (eg: cents in USD or yen in JPY). If this option is false, the function will format the amount `1025` in `USD` as `$1,025.00`, but when the option is true, it will return `$10.25` instead.
-
-#### `signForPositive?: boolean`
-
-If the number is greater than 0, setting this to true will include its sign (eg: `+$35.00`). Has no effect on negative numbers or 0.
-
-### CurrencyObject
-
-An object with the following properties:
-
-#### `sign: '-' | '+' | ''`
-
-The negative sign for the price, if it is negative, or the positive sign if `signForPositive` is set.
-
-#### `symbol: string`
-
-The currency symbol (eg: `$` for USD).
-
-#### `integer: string`
-
-The integer part of a decimal currency. Note that this is not a number, but a locale-formatted string that includes any symbols used for separating the thousands groups (eg: commas, periods, or spaces).
-
-#### `fraction: string`
-
-The decimal part of a decimal currency. Note that this is not a number, but a locale-formatted string that includes the decimal separator that may be a comma or a period.
-
-#### `symbolPosition: 'before' | 'after'`
-
-The position of the currency symbol relative to the numeric price. If this is `'before'`, the symbol should be placed before the price like `US $ 10`; if this is `'after'`, the symbol should be placed after the price like `10 US $`.
-
-#### `hasNonZeroFraction: boolean`
-
-True if the price has a decimal part and that decimal's value is greater than zero. This can be useful to mimic the `stripZeros` option behavior (hiding decimal places if the decimal is zero) without having to specify that option.
+`i18n-calypso` no longer formats numbers or currencies: the `numberFormat()`, `formatCurrency()` and `getCurrencyObject()` methods have been removed. Use [`@automattic/number-formatters`](https://www.npmjs.com/package/@automattic/number-formatters) instead, which provides `formatNumber()`, `formatNumberCompact()`, `formatCurrency()` and `getCurrencyObject()`.
