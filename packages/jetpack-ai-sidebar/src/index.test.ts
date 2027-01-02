@@ -8,7 +8,7 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 
 import { recordTracksEvent } from '@automattic/calypso-analytics';
-import { act, fireEvent, render, renderHook } from '@testing-library/react';
+import { act, fireEvent, render, renderHook, screen } from '@testing-library/react';
 import React from 'react';
 import { type Mock, type MockedFunction, vi } from 'vitest';
 import AiEditorialReview from './components/ai-editorial-review';
@@ -1891,6 +1891,33 @@ describe( 'Proofread', () => {
 	} );
 } );
 
+describe( 'stale review warnings', () => {
+	afterEach( () => {
+		mockCurrentPostType = 'post';
+	} );
+
+	it.each( [
+		[ 'post', PostFeedback, 'Feedback context changed. Generate feedback again for this post.' ],
+		[ 'page', PostFeedback, 'Feedback context changed. Generate feedback again for this page.' ],
+		[
+			'post',
+			Proofread,
+			'Review context changed. Run the spelling and grammar check again for this post.',
+		],
+		[
+			'page',
+			Proofread,
+			'Review context changed. Run the spelling and grammar check again for this page.',
+		],
+	] )( 'names the edited %s', ( postType, Component, warning ) => {
+		mockCurrentPostType = postType;
+
+		render( React.createElement( Component, { summary: 'Summary.', postId: 999 } ) );
+
+		expect( screen.getByText( warning ) ).toBeInTheDocument();
+	} );
+} );
+
 describe( 'empty post gating', () => {
 	// The three reviews sit inside the Get feedback dropdown, so that chip gates
 	// as a whole rather than each review separately.
@@ -2167,6 +2194,50 @@ describe( 'getEmptyViewSuggestions', () => {
 
 		expect( excerptChip?.label ).toBe( 'Generate Excerpt' );
 		expect( excerptChip?.prompt ).toBe( 'Generate an excerpt for this post' );
+	} );
+
+	it.each( [
+		[
+			'post',
+			[
+				'Optimize the title of this post',
+				'Generate an excerpt for this post',
+				'Generate feedback for this saved post. Review the saved title and saved block content for content structure, reader clarity, completeness, media/caption/link issues, and obvious publishability concerns. Return practical feedback with one-click suggestions when safe.',
+				'Proofread this saved post for spelling, grammar, and punctuation. Review the saved title and saved block content, and return practical fixes with one-click suggestions when safe.',
+				'Run an AI Editorial Review for this post. Check the content, reviewer notes, and site guidelines, then surface conflicts, implications, guideline issues, and suggested edits.',
+				'Generate an SEO title (meta title) for this post',
+				'Generate an SEO meta description for this post',
+				'Generate descriptive alt text for the images in this post',
+			],
+		],
+		[
+			'page',
+			[
+				'Optimize the title of this page',
+				'Generate an excerpt for this page',
+				'Generate feedback for this saved page. Review the saved title and saved block content for content structure, reader clarity, completeness, media/caption/link issues, and obvious publishability concerns. Return practical feedback with one-click suggestions when safe.',
+				'Proofread this saved page for spelling, grammar, and punctuation. Review the saved title and saved block content, and return practical fixes with one-click suggestions when safe.',
+				'Run an AI Editorial Review for this page. Check the content, reviewer notes, and site guidelines, then surface conflicts, implications, guideline issues, and suggested edits.',
+				'Generate an SEO title (meta title) for this page',
+				'Generate an SEO meta description for this page',
+				'Generate descriptive alt text for the images on this page',
+			],
+		],
+	] )( 'names the edited %s in every prompt it submits', ( postType, prompts ) => {
+		installAiEditorialReviewData( {
+			optimizeTitleSuggestion: true,
+			excerptSuggestion: true,
+			proofreadContent: true,
+			seoSuggestions: true,
+		} );
+		installPostTypeMock( postType, 123, { supportsExcerpt: true } );
+
+		const submitted = getEmptyViewSuggestions().flatMap( ( { prompt, options = [] } ) => [
+			prompt,
+			...options.map( ( option ) => option.value ),
+		] );
+
+		expect( submitted.filter( Boolean ) ).toEqual( prompts );
 	} );
 
 	it( 'hides Generate Excerpt when the feature is disabled', () => {
@@ -3147,6 +3218,29 @@ describe( 'contextProvider', () => {
 		expect( contextProvider.getClientContext().currentPageContent ).toHaveLength( 1 );
 		expect( contextProvider.getClientContext().jetpackAi ).toBeUndefined();
 	} );
+
+	it.each( [ 'generate-feedback', 'proofread-content' ] )(
+		'suppresses full page content for the next %s request on a page',
+		( optionId ) => {
+			installAiEditorialReviewData( { proofreadContent: true } );
+			installContextProviderMock( 'page' );
+			const prompt = feedbackOptionPrompt( optionId );
+			expect( prompt ).toContain( 'this saved page' );
+
+			render( React.createElement( SuggestionsProbe, { onSuggestions: vi.fn() } ) );
+
+			act( () => {
+				window.dispatchEvent(
+					new CustomEvent( 'big-sky-inline-suggestion-click', {
+						detail: { value: prompt, suggestionId: 'get-feedback' },
+					} )
+				);
+			} );
+
+			expect( contextProvider.getClientContext().currentPageContent ).toEqual( [] );
+			expect( contextProvider.getClientContext().currentPageContent ).toHaveLength( 1 );
+		}
+	);
 
 	it( 'keeps the selected block context available after a block suggestion click', () => {
 		installAiEditorialReviewData();

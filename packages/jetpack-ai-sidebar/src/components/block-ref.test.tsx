@@ -23,6 +23,12 @@ vi.mock( '@wordpress/block-editor', async () => {
 	};
 } );
 
+let mockPostType = 'post';
+vi.mock( '@wordpress/data', () => ( {
+	useSelect: ( mapSelect: any ) =>
+		mapSelect( () => ( { getCurrentPostType: () => mockPostType } ) ),
+} ) );
+
 const mockGetBlockType = getBlockType as unknown as Mock;
 
 const blocks: BlockSnapshot[] = [
@@ -57,6 +63,7 @@ describe( 'BlockRef', () => {
 	beforeEach( () => {
 		mockGetBlockType.mockReset();
 		mockGetBlockType.mockReturnValue( undefined );
+		mockPostType = 'post';
 	} );
 
 	it( 'renders "Post-wide" for null index, non-clickable, with no block icon', () => {
@@ -64,6 +71,12 @@ describe( 'BlockRef', () => {
 		const el = screen.getByText( 'Post-wide' );
 		expect( el.tagName ).toBe( 'SPAN' );
 		expect( screen.queryByTestId( 'block-icon' ) ).not.toBeInTheDocument();
+	} );
+
+	it( 'renders "Page-wide" for null index on a page', () => {
+		mockPostType = 'page';
+		render( <BlockRef index={ null } blocks={ blocks } /> );
+		expect( screen.getByText( 'Page-wide' ) ).toBeInTheDocument();
 	} );
 
 	it( 'renders the block icon plus a content-only snippet (no type prefix)', () => {

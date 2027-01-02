@@ -18,6 +18,7 @@ import { __ } from '@wordpress/i18n';
  * Internal dependencies
  */
 import { revealSidebarField } from '../utils/reveal-sidebar-field';
+import { useIsEditingPage } from '../utils/review-post-context';
 import BaseSuggestionPicker from './base-suggestion-picker';
 import type { OnResponseAction } from '../utils/response-action';
 
@@ -48,6 +49,7 @@ export default function SeoDescriptionPicker( {
 	onResponseAction,
 }: SeoDescriptionPickerProps ) {
 	const { editPost } = useDispatch( 'core/editor' );
+	const isPage = useIsEditingPage();
 	const currentDescription = useSelect( ( select ) => {
 		const meta = (
 			select( 'core/editor' ) as {
@@ -78,7 +80,11 @@ export default function SeoDescriptionPicker( {
 
 	return (
 		<BaseSuggestionPicker
-			intro={ __( 'Choose an SEO description for your post:', 'jetpack' ) }
+			intro={
+				isPage
+					? __( 'Choose an SEO description for your page:', __i18n_text_domain__ )
+					: __( 'Choose an SEO description for your post:', 'jetpack' )
+			}
 			options={ options }
 			onApply={ handleApply }
 			onComplete={ onComplete }

@@ -71,6 +71,7 @@ vi.mock( '../utils/block-actions', async () => ( {
 const mockSelectBlock = vi.fn();
 let mockBlocks: any[] = [];
 let mockCurrentPostId: number | null | undefined = 1;
+let mockCurrentPostType = 'post';
 
 vi.mock( '@wordpress/data', () => ( {
 	useSelect: ( fn: any ) =>
@@ -81,7 +82,7 @@ vi.mock( '@wordpress/data', () => ( {
 			if ( store === 'core/editor' ) {
 				return {
 					getCurrentPostId: () => mockCurrentPostId,
-					getCurrentPostType: () => 'post',
+					getCurrentPostType: () => mockCurrentPostType,
 					getRenderingMode: () => 'post-only',
 				};
 			}
@@ -196,6 +197,7 @@ beforeEach( () => {
 	mockSelectBlock.mockReset();
 	mockBlocks = blocks;
 	mockCurrentPostId = 1;
+	mockCurrentPostType = 'post';
 	( window as any ).wp = {
 		data: {
 			select: ( store: string ) => {
@@ -1826,6 +1828,22 @@ describe( 'AiEditorialReview — cached-run hint', () => {
 
 		expect( screen.getByText( /Reusing review from .* ago/ ) ).toBeInTheDocument();
 	} );
+
+	it.each( [ 'post', 'page' ] )(
+		'names the edited %s in the note and its tooltip',
+		( postType ) => {
+			mockCurrentPostType = postType;
+			const cached_at = Math.floor( Date.now() / 1000 ) - 600;
+			render( <AiEditorialReview { ...basePayload( { cached_at } ) } /> );
+
+			const note = screen.getByText( /Reusing review from/ );
+			expect( note ).toHaveTextContent( `Edit the ${ postType } to re-run.` );
+			expect( note ).toHaveAttribute(
+				'title',
+				`The inputs (${ postType } content, notes, comments, guidelines) have not changed since the previous run, so the saved result is being reused to avoid a duplicate LLM call.`
+			);
+		}
+	);
 
 	it( 'omits the note when cached_at is not provided', () => {
 		render( <AiEditorialReview { ...basePayload() } /> );

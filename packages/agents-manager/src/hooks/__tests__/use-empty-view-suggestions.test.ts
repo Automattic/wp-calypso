@@ -364,6 +364,38 @@ describe( 'hideTopLevelDescriptions', () => {
 	} );
 } );
 
+describe( 'useEmptyViewSuggestions post type changes', () => {
+	it( 'refreshes the suggestions when only a dropdown option value changes', async () => {
+		mockContext = { sectionName: 'gutenberg', currentRoute: undefined };
+		mockCurrentPostType = 'post';
+		mockCoreStoreReady( true );
+		const getEmptyViewSuggestions = vi.fn( () => [
+			{
+				id: 'seo-enhancer',
+				label: 'SEO Enhancer',
+				prompt: '',
+				options: [
+					{ id: 'seo-title', label: 'Title', value: `For this ${ mockCurrentPostType }` },
+				],
+			},
+		] );
+		const loadedProviders = { getEmptyViewSuggestions } as unknown as LoadedProviders;
+
+		const { result, rerender } = renderHook( () => useEmptyViewSuggestions( { loadedProviders } ) );
+
+		await waitFor( () =>
+			expect( result.current?.[ 0 ]?.options?.[ 0 ]?.value ).toBe( 'For this post' )
+		);
+
+		mockCurrentPostType = 'page';
+		rerender();
+
+		await waitFor( () =>
+			expect( result.current?.[ 0 ]?.options?.[ 0 ]?.value ).toBe( 'For this page' )
+		);
+	} );
+} );
+
 describe( 'useEmptyViewSuggestions post content changes', () => {
 	beforeEach( () => {
 		vi.clearAllMocks();

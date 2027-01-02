@@ -8,6 +8,7 @@ import SeoTitlePicker from './seo-title-picker';
 const mockEditPost = vi.fn();
 const mockRevealSidebarField = vi.fn().mockResolvedValue( true );
 let mockCurrentMeta: Record< string, string > | undefined;
+let mockPostType = 'post';
 
 vi.mock( '../utils/reveal-sidebar-field', () => ( {
 	revealSidebarField: ( ...args: unknown[] ) => mockRevealSidebarField( ...args ),
@@ -24,6 +25,7 @@ vi.mock( '@wordpress/data', () => ( {
 		mapSelect( ( store: string ) => {
 			if ( store === 'core/editor' ) {
 				return {
+					getCurrentPostType: () => mockPostType,
 					getEditedPostAttribute: ( attr: string ) =>
 						attr === 'meta' ? mockCurrentMeta : undefined,
 				};
@@ -34,6 +36,7 @@ vi.mock( '@wordpress/data', () => ( {
 
 describe( 'SeoTitlePicker', () => {
 	beforeEach( () => {
+		mockPostType = 'post';
 		mockEditPost.mockClear();
 		mockRevealSidebarField.mockClear();
 		mockCurrentMeta = undefined;
@@ -50,6 +53,12 @@ describe( 'SeoTitlePicker', () => {
 		fireEvent.click( screen.getByText( titles[ 0 ].title ) );
 
 		expect( mockRevealSidebarField ).toHaveBeenCalledWith( 'seo' );
+	} );
+
+	it.each( [ 'post', 'page' ] )( 'names the edited %s in its intro', ( postType ) => {
+		mockPostType = postType;
+		render( <SeoTitlePicker titles={ titles } /> );
+		expect( screen.getByText( `Choose an SEO title for your ${ postType }:` ) ).toBeInTheDocument();
 	} );
 
 	it( 'renders every suggested SEO title', () => {

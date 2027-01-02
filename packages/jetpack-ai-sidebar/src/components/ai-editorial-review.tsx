@@ -30,7 +30,11 @@ import {
 	type BlockEditorStore,
 	type EditorStore,
 } from '../utils/blocks';
-import { useReviewPostContext, type EditorPostId } from '../utils/review-post-context';
+import {
+	useIsEditingPage,
+	useReviewPostContext,
+	type EditorPostId,
+} from '../utils/review-post-context';
 import useBulkApply, { type BulkApplyStep } from '../utils/use-bulk-apply';
 import { useCopyToClipboard } from '../utils/use-copy-to-clipboard';
 import useLatestResponseAction from '../utils/use-latest-response-action';
@@ -297,6 +301,7 @@ export default function AiEditorialReview( {
 	);
 	// Review actions are only safe when the result can be tied to the current editor entity.
 	const { isPostStale, isLatestPostContextStale } = useReviewPostContext( postId );
+	const isPage = useIsEditingPage();
 
 	const [ editStatuses, setEditStatuses ] = useState< Record< number, EditStatus > >( {} );
 	const [ conflictStatuses, setConflictStatuses ] = useState< Record< number, EditStatus > >( {} );
@@ -944,16 +949,35 @@ export default function AiEditorialReview( {
 						{ cached_at && (
 							<p
 								className="jetpack-ai-editorial-review__cached-hint"
-								title={ __(
-									'The inputs (post content, notes, comments, guidelines) have not changed since the previous run, so the saved result is being reused to avoid a duplicate LLM call.',
-									__i18n_text_domain__
-								) }
+								title={
+									isPage
+										? __(
+												'The inputs (page content, notes, comments, guidelines) have not changed since the previous run, so the saved result is being reused to avoid a duplicate LLM call.',
+												__i18n_text_domain__
+											)
+										: __(
+												'The inputs (post content, notes, comments, guidelines) have not changed since the previous run, so the saved result is being reused to avoid a duplicate LLM call.',
+												__i18n_text_domain__
+											)
+								}
 							>
-								{ sprintf(
-									/* translators: %s is a short relative-time phrase, e.g. "3 minutes ago" */
-									__( 'Reusing review from %s. Edit the post to re-run.', __i18n_text_domain__ ),
-									formatRelativeTime( cached_at )
-								) }
+								{ isPage
+									? sprintf(
+											/* translators: %s is a short relative-time phrase, e.g. "3 minutes ago" */
+											__(
+												'Reusing review from %s. Edit the page to re-run.',
+												__i18n_text_domain__
+											),
+											formatRelativeTime( cached_at )
+										)
+									: sprintf(
+											/* translators: %s is a short relative-time phrase, e.g. "3 minutes ago" */
+											__(
+												'Reusing review from %s. Edit the post to re-run.',
+												__i18n_text_domain__
+											),
+											formatRelativeTime( cached_at )
+										) }
 							</p>
 						) }
 					</PanelBody>

@@ -2,7 +2,8 @@
  * BlockRef — chip for a block referenced by 0-based index. Renders the block's
  * registered icon plus a short content snippet ("Revenue grew 23%…"); clicking
  * invokes `onFocus(index)` to anchor the editor to that block. A post-wide item
- * (null index) has no anchorable block, so it renders a plain "Post-wide" label.
+ * (null index) has no anchorable block, so it renders a plain "Post-wide" or
+ * "Page-wide" label.
  */
 
 /**
@@ -11,6 +12,10 @@
 import * as blockEditor from '@wordpress/block-editor';
 import { getBlockType } from '@wordpress/blocks';
 import { __ } from '@wordpress/i18n';
+/**
+ * Internal dependencies
+ */
+import { useIsEditingPage } from '../utils/review-post-context';
 import type { ComponentType } from 'react';
 
 // @wordpress/block-editor ships BlockIcon at runtime but omits it from its
@@ -144,10 +149,14 @@ function BlockChipContent( { block }: { block: BlockSnapshot } ) {
  * @returns React element.
  */
 export default function BlockRef( { index, blocks, onFocus, className = '' }: BlockRefProps ) {
+	const isPage = useIsEditingPage();
+
 	if ( index === null || index === undefined ) {
 		return (
 			<span className={ `jetpack-ai-block-ref is-post-wide ${ className }`.trim() }>
-				{ __( 'Post-wide', __i18n_text_domain__ ) }
+				{ isPage
+					? __( 'Page-wide', __i18n_text_domain__ )
+					: __( 'Post-wide', __i18n_text_domain__ ) }
 			</span>
 		);
 	}

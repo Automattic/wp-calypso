@@ -9,7 +9,10 @@ import { useCallback } from '@wordpress/element';
 
 export type EditorPostId = number | string;
 
-type WpCurrentPostStore = { getCurrentPostId?: () => EditorPostId | null };
+type WpCurrentPostStore = {
+	getCurrentPostId?: () => EditorPostId | null;
+	getCurrentPostType?: () => string | null;
+};
 type WpDataWindow = {
 	wp?: {
 		data?: {
@@ -45,6 +48,14 @@ export function getCurrentEditorPostIdFromStore(): EditorPostId | undefined {
 	} catch {
 		return undefined;
 	}
+}
+
+export function useIsEditingPage(): boolean {
+	const postType = useSelect(
+		( select ) => ( select( 'core/editor' ) as WpCurrentPostStore )?.getCurrentPostType?.(),
+		[]
+	);
+	return postType === 'page';
 }
 
 /**
