@@ -229,9 +229,33 @@ function CancelPurchaseInner() {
 	const userHasCompletedCancelSurveyForPurchase = Boolean( userPreferenceForSurveyComplete );
 
 	// Mutations (continued)
-	const extendWithFreeMonthMutation = useMutation(
-		withSnackbar( extendPurchaseWithFreeMonthMutation(), { error: { source: 'server' } } )
+	const autoRenewNotRestored = __(
+		'Your free month was added, but we couldn’t turn auto-renew back on. You can turn it on from your plan settings.'
 	);
+	const restoreAutoRenewMutation = useMutation(
+		withSnackbar( userPurchaseSetAutoRenewQuery(), {
+			success: ( { success } ) =>
+				success ? undefined : { status: 'error', message: autoRenewNotRestored },
+			error: autoRenewNotRestored,
+		} )
+	);
+	const extendMutation = withSnackbar( extendPurchaseWithFreeMonthMutation(), {
+		error: { source: 'server' },
+	} );
+	// Set on `useMutation()` so auto-renew still comes back on after the customer
+	// leaves the page.
+	const extendWithFreeMonthMutation = useMutation( {
+		...extendMutation,
+		onSuccess: async ( response, purchaseId, context ) => {
+			extendMutation.onSuccess?.( response, purchaseId, context );
+			if ( response.status === 'completed' && snapshotPurchase?.is_auto_renew_enabled ) {
+				// withSnackbar shows the error. The free month stays either way.
+				await restoreAutoRenewMutation
+					.mutateAsync( { purchaseId, autoRenew: true } )
+					.catch( () => undefined );
+			}
+		},
+	} );
 	const surveyCompletedMutator = useMutation(
 		userPreferenceMutation( getCancelPurchaseSurveyCompletedPreferenceKey( purchase.ID ) )
 	);
@@ -1444,6 +1468,7 @@ function CancelPurchaseInner() {
 			surveyStep={ state.surveyStep }
 			allSteps={ allSteps }
 			upsell={ state.upsell }
+			willReenableAutoRenew={ Boolean( snapshotPurchase?.is_auto_renew_enabled ) }
 			yearlyPlanSlug={ yearlyPlanSlug }
 		/>
 	);
