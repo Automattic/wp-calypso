@@ -90,7 +90,7 @@ class ManageConsent extends Component {
 	requestConsentManagementLink = () => {
 		this.setState( { submitting: true } );
 		wpcom.req
-			.get( `/domains/${ this.props.selectedDomainName }/request-gdpr-consent-management-link` )
+			.post( `/domains/${ this.props.selectedDomainName }/request-gdpr-consent-management-link` )
 			.then( () => {
 				this.setState( { error: null, success: true, submitting: false } );
 			} )

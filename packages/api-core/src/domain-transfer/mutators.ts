@@ -116,12 +116,8 @@ export async function startDomainInboundTransfer(
 		throw new Error( 'Missing siteId or domain' );
 	}
 
-	return wpcom.req.get(
-		{
-			path: `/domains/${ encodeURIComponent( domain ) }/inbound-transfer-start/${ siteId }`,
-		},
-		{
-			auth_code: authCode,
-		}
-	);
+	return wpcom.req.post( {
+		path: `/domains/${ encodeURIComponent( domain ) }/inbound-transfer-start/${ siteId }`,
+		body: { auth_code: authCode },
+	} );
 }
