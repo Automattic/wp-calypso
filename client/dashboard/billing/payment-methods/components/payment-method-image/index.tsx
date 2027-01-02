@@ -28,7 +28,7 @@ export function getPaymentMethodImageURL( paymentMethodType: string ): string {
 	if ( paymentMethodType.startsWith( 'paypal' ) ) {
 		return payPalImage;
 	}
-	switch ( paymentMethodType as PaymentMethodType ) {
+	switch ( paymentMethodType ) {
 		case 'amex':
 			return creditCardAmexImage;
 		case 'cb':

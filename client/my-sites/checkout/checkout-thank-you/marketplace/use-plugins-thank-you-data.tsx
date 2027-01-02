@@ -98,7 +98,7 @@ export default function usePluginsThankYouData(
 	const isJetpack = useSelector( ( state ) => isJetpackSite( state, siteId ) );
 	const isAtomic = useSelector( ( state ) => isSiteAutomatedTransfer( state, siteId ) );
 	const isJetpackSelfHosted = isJetpack && ! isAtomic;
-	const isWpcomAtomic = useSelector( ( state ) => isSiteWpcomAtomic( state, siteId as number ) );
+	const isWpcomAtomic = useSelector( ( state ) => isSiteWpcomAtomic( state, siteId ) );
 
 	// Consolidate the plugin information from the .org and .com sources in a single list
 	const pluginsInformationList = useMemo( () => {

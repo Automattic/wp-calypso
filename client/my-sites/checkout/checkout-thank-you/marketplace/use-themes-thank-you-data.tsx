@@ -42,11 +42,9 @@ export function useThemesThankYouData(
 ): ThankYouThemeData {
 	const translate = useTranslate();
 	const dispatch = useDispatch();
-	const siteId = useSelector( getSelectedSiteId ) as number;
+	const siteId = useSelector( getSelectedSiteId );
 	const siteSlug = useSelector( getSelectedSiteSlug );
-	const themeSlug = useSelector( ( state ) =>
-		getSiteOption( state, siteId, 'theme_slug' )
-	) as string;
+	const themeSlug = useSelector( ( state ) => getSiteOption( state, siteId, 'theme_slug' ) );
 
 	// texts
 	const title = translate( 'Congrats on your new theme!' );
@@ -77,17 +75,20 @@ export function useThemesThankYouData(
 	useQueryThemes( 'wpcom', themeSlugs );
 	useQueryThemes( 'wporg', themeSlugs );
 
-	const themesSection = themesList
-		.filter( ( theme ) => theme )
-		.map( ( theme: any ) => {
-			return (
-				<ThankYouThemeSection
-					key={ `theme_${ theme.id }` }
-					theme={ theme }
-					isOnboardingFlow={ isOnboardingFlow }
-				/>
-			);
-		} );
+	const themesSection = siteId
+		? themesList
+				.filter( ( theme ) => theme )
+				.map( ( theme: any ) => {
+					return (
+						<ThankYouThemeSection
+							key={ `theme_${ theme.id }` }
+							siteId={ siteId }
+							theme={ theme }
+							isOnboardingFlow={ isOnboardingFlow }
+						/>
+					);
+				} )
+		: [];
 
 	const thankyouSteps = useMemo(
 		() =>
@@ -115,7 +116,11 @@ export function useThemesThankYouData(
 	);
 
 	const themesSubscribed = useSelector( ( state ) =>
-		themeSlugs.filter( ( themeId ) => getIsMarketplaceThemeSubscribed( state, themeId, siteId ) )
+		siteId
+			? themeSlugs.filter( ( themeId ) =>
+					getIsMarketplaceThemeSubscribed( state, themeId, siteId )
+				)
+			: []
 	);
 
 	const hasExternallyManagedThemesSubscribed = themesSubscribed.length > 0;
@@ -164,7 +169,7 @@ export function useThemesThankYouData(
 
 	// Redirect to the Theme Details page after the atomic transfer.
 	useEffect( () => {
-		if ( firstTheme && isAtomicNeeded && isJetpack ) {
+		if ( siteId && firstTheme && isAtomicNeeded && isJetpack ) {
 			page(
 				addQueryArgs( `/theme/${ firstTheme.id }/${ siteSlug }`, {
 					activating: getThemeActivationToken( firstTheme.id, siteId ),

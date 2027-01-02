@@ -320,20 +320,20 @@ export function purchaseType( purchase: Purchase ): string | null {
 		return null;
 	}
 
-	if ( isGSuiteOrGoogleWorkspace( purchase ) ) {
+	if ( isGSuiteOrGoogleWorkspace( purchase ) && purchase.meta ) {
 		return i18n.translate( 'Mailboxes and Productivity Tools at %(domain)s', {
 			textOnly: true,
 			args: {
-				domain: purchase.meta as string,
+				domain: purchase.meta,
 			},
 		} );
 	}
 
-	if ( isTitanMail( purchase ) ) {
+	if ( isTitanMail( purchase ) && purchase.meta ) {
 		return i18n.translate( 'Mailboxes at %(domain)s', {
 			textOnly: true,
 			args: {
-				domain: purchase.meta as string,
+				domain: purchase.meta,
 			},
 		} );
 	}

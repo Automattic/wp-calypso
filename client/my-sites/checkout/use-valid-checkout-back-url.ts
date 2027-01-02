@@ -58,15 +58,14 @@ const useValidCheckoutBackUrl = (
 	}
 ): string | undefined => {
 	const queryArgs = useSelector( getInitialQueryArguments ) ?? {};
-	const backUrl = queryArgs[ queryArgName ] as string | undefined;
+	const backUrlArg = queryArgs[ queryArgName ];
+	const backUrl = typeof backUrlArg === 'string' ? backUrlArg : undefined;
 	// Domain signup's address names no products, so a link opened without its search needs a way there.
 	const isDomainSignup =
 		sitelessCheckoutType === 'domainonly' &&
 		queryArgs[ CHECKOUT_REDESIGN_QUERY_ARG ] === 'signup' &&
 		isVariantFlagOn( 'single_page_signup_domains' );
-	const selectedSiteId = useSelector(
-		( state ) => siteId ?? getSiteId( state, siteSlug as string | null )
-	);
+	const selectedSiteId = useSelector( ( state ) => siteId ?? getSiteId( state, siteSlug ?? null ) );
 	const { data: site } = useCheckoutSite( selectedSiteId );
 	const jetpackSite = isJetpackNotAtomicSite( site );
 

@@ -624,6 +624,13 @@ describe( 'getThankYouPageUrl', () => {
 		expect( url ).toBe( redirectTo + '&action=edit&plan_upgraded=1' );
 	} );
 
+	it( 'redirects to the default url if redirectTo is an admin_url post.php without a post', () => {
+		const adminUrl = 'https://my.site/wp-admin/';
+		const redirectTo = adminUrl + 'post.php?action=edit';
+		const url = getThankYouPageUrl( { ...defaultArgs, siteSlug: 'foo.bar', adminUrl, redirectTo } );
+		expect( url ).toBe( '/checkout/thank-you/foo.bar/:receiptId' );
+	} );
+
 	it( 'redirects to external redirectTo url if the hostame is cloud.jetpack.com', () => {
 		const adminUrl = 'https://my.site/wp-admin/';
 		const redirectTo = 'https://cloud.jetpack.com/backup/foo.bar';

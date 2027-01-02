@@ -18,7 +18,6 @@ import {
 	isActivatingTheme,
 	isInstallingTheme,
 } from 'calypso/state/themes/selectors';
-import { getSelectedSiteId } from 'calypso/state/ui/selectors';
 import useIsValidThankYouTheme from './use-is-valid-thank-you-theme';
 
 const ThemeSectionImageContainer = styled.div`
@@ -43,15 +42,16 @@ const ThemeSectionImage = styled.img`
 `;
 
 export const ThankYouThemeSection = ( {
+	siteId,
 	theme,
 	isOnboardingFlow,
 }: {
+	siteId: number;
 	theme: any;
 	isOnboardingFlow: boolean;
 } ) => {
 	const translate = useTranslate();
 	const dispatch = useDispatch();
-	const siteId = useSelector( getSelectedSiteId ) as number;
 	const isActive = useSelector( ( state ) => isThemeActive( state, theme.id, siteId ) );
 	const { data: activeThemeData, isLoading } = useActiveThemeQuery( siteId, true );
 	const isFSEActive = activeThemeData?.[ 0 ]?.is_block_theme ?? false;

@@ -84,9 +84,9 @@ const PlanOnlyThankYou = ( {
 
 	// At this point in the flow, having purchased a plan for a specific site,
 	// we can be confident that `siteId` is a number and not `null`
-	const siteAdminUrl = useSelector( ( state ) => getSiteWooCommerceUrl( state, siteId as number ) );
+	const siteAdminUrl = useSelector( ( state ) => getSiteWooCommerceUrl( state, siteId ) );
 	const emailAddress = useSelector( getCurrentUserEmail );
-	const siteUrl = useSelector( ( state ) => getSiteUrl( state, siteId as number ) );
+	const siteUrl = useSelector( ( state ) => getSiteUrl( state, siteId ) );
 
 	let title;
 	let subtitle;

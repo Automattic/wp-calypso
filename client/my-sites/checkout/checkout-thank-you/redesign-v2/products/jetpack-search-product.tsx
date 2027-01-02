@@ -24,9 +24,7 @@ export default function ThankYouJetpackSearchProduct( {
 		getJetpackSearchCustomizeUrl( state, siteId )
 	);
 	const jetpackSearchDashboardUrl = useSelector( ( state ) =>
-		// At this point in the flow, having purchased a product for a specific
-		// site, we can assume that `siteId` is a number and not `null`.
-		getJetpackSearchDashboardUrl( state, siteId as number )
+		getJetpackSearchDashboardUrl( state, siteId )
 	);
 
 	const productButtonLabel = selectedSite?.jetpack
@@ -48,7 +46,7 @@ export default function ThankYouJetpackSearchProduct( {
 		<ThankYouProduct
 			name={ purchase.productName }
 			actions={
-				<Button primary href={ productButtonHref as string } onClick={ recordThankYouClick }>
+				<Button primary href={ productButtonHref ?? undefined } onClick={ recordThankYouClick }>
 					{ productButtonLabel }
 				</Button>
 			}
