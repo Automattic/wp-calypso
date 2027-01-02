@@ -1227,6 +1227,15 @@ $x-menu-2026-admin-bar-mobile: 46px;
 	}
 }
 
+:is( .is-section-themes.has-no-sidebar, .is-section-theme ) .is-themes-dark-mode-monochrome {
+	@include ui-mixins.when-dark-theme {
+		.x-root .masterbar-menu .masterbar:has( .x-nav--2026-redesign ),
+		.x-root .masterbar-menu .masterbar .x-nav--2026-redesign {
+			height: $x-nav-2026-height;
+		}
+	}
+}
+
 // Active content block fades in; `position: relative` restores flow so the fixed wrapper auto-sizes to its height (what the FLIP eases between).
 .x-dropdown--2026.x-dropdown-content[aria-hidden='false'] {
 	position: relative;
