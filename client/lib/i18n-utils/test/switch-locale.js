@@ -2,7 +2,9 @@
  * @vitest-environment jsdom
  */
 
-import {
+import { __, defaultI18n } from '@wordpress/i18n';
+import i18n from 'i18n-calypso';
+import switchLocale, {
 	getLanguageFilePathUrl,
 	getLanguageFileUrl,
 	getLanguageManifestFileUrl,
@@ -145,5 +147,32 @@ describe( 'switchWebpackCSS()', () => {
 
 		expect( stylesheets ).toHaveLength( 1 );
 		expect( stylesheets[ 0 ].getAttribute( 'href' ) ).toBe( '/calypso/evergreen/entry-main.css' );
+	} );
+} );
+
+describe( 'switchLocale()', () => {
+	afterEach( () => {
+		window.history.replaceState( {}, '', '/' );
+		delete window.i18nLanguageManifest;
+		delete window.i18nTranslationChunks;
+		delete window.installedChunks;
+		i18n.setLocale( null );
+		defaultI18n.resetLocaleData();
+	} );
+
+	test( 'makes preloaded translations available to `@wordpress/i18n`', async () => {
+		window.history.replaceState( {}, '', '/?useTranslationChunks' );
+		window.installedChunks = [ 'site-starters' ];
+		window.i18nLanguageManifest = {
+			locale: { '': { localeSlug: 'fr' } },
+			translatedChunks: [ 'site-starters' ],
+		};
+		window.i18nTranslationChunks = {
+			'site-starters': { 'Starter projects': [ 'Projets de démarrage' ] },
+		};
+
+		await switchLocale( 'fr' );
+
+		expect( __( 'Starter projects' ) ).toBe( 'Projets de démarrage' );
 	} );
 } );

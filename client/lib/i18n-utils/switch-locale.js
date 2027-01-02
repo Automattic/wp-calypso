@@ -607,6 +607,9 @@ const _translationsBatch = [];
 const _addTranslationsBatch = throttle( function ( userTranslations ) {
 	window.performance?.mark?.( 'add_translations_start' );
 	i18n.addTranslations( Object.assign( {}, ..._translationsBatch.splice( 0 ), userTranslations ) );
+	// `CalypsoI18nProvider` syncs `defaultI18n` too, but only once it has mounted. Components that
+	// translate with `@wordpress/i18n` need the translations in their first render.
+	defaultI18n.setLocaleData( i18n.getLocale() );
 	window.performance?.measure?.( 'add_translations', 'add_translations_start' );
 	window.performance?.clearMarks?.( 'add_translations_start' );
 }, 50 );
