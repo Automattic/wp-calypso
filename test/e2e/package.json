@@ -46,6 +46,6 @@
 		"@zip.js/zip.js": "2.29.0",
 		"mailosaur": "^8.8.1",
 		"playwright": "1.66.1",
-		"playwright-ctrf-json-reporter": "^0.0.27"
+		"playwright-ctrf-json-reporter": "^0.4.0"
 	}
 }
