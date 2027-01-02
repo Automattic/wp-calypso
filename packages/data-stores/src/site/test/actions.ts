@@ -497,6 +497,7 @@ describe( 'Site Actions', () => {
 				path: `/sites/${ siteSlug }/global-styles/themes/${ stylesheet }/variations`,
 				apiNamespace: 'wp/v2',
 				method: 'GET',
+				query: '_locale=en',
 			},
 		} );
 

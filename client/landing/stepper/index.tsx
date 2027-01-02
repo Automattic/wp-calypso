@@ -54,9 +54,9 @@ import { DEFAULT_FLOW, getFlowFromURL, getStepFromURL } from './utils/get-flow-f
 import { startStepperPerformanceTracking } from './utils/performance-tracking';
 import { getSessionId } from './utils/use-session-id';
 import { WindowLocaleEffectManager } from './utils/window-locale-effect-manager';
+import { createWpcomRequester } from './utils/wpcom-requester';
 import type { CurrentUser } from '@automattic/data-stores';
 import type { AnyAction } from 'redux';
-import type { WpcomRequestParams } from 'wpcom-proxy-request';
 
 const loadCookieBanner = () =>
 	import(
@@ -109,40 +109,13 @@ async function main() {
 	// Sympathy mode clears cache randomly, Stepper uses the cache to persist state (not really a cache).
 	config.enable( 'no-force-sympathy' );
 
-	if ( config.isEnabled( 'oauth' ) ) {
-		// Build a requester that delegates to wpcom.req.get/post so requests go
-		// through the standard lib/wp path (which injects the OAuth token via
-		// sendRequest). We decompose the flat WpcomRequestParams into the
-		// (params, query, [body], callback) signature that req.get/post expect.
-		const requester = < T, >( params: WpcomRequestParams ) => {
-			const { query, body, method, ...rest } = params;
-			const queryObj =
-				typeof query === 'string'
-					? Object.fromEntries( new URLSearchParams( query ) )
-					: query || {};
-
-			return new Promise< T >( ( resolve, reject ) => {
-				const cb = ( error: Error, response: T ) => {
-					if ( error ) {
-						reject( error );
-					} else {
-						resolve( response );
-					}
-				};
-				if ( method && ( method as string ).toUpperCase() !== 'GET' ) {
-					wpcom.req.post( { ...rest, method }, queryObj, body, cb );
-				} else {
-					wpcom.req.get( rest, queryObj, cb );
-				}
-			} );
-		};
-		// Each package holds its own requester. One left out here silently falls back to an
-		// unauthenticated proxy request instead of failing, so every package that talks to
-		// the API on Stepper's behalf needs a line below.
-		setDataStoresRequester( requester );
-		setLaunchpadRequester( requester );
-		setOnboardingRequester( requester );
-	}
+	// Each package holds its own requester. One left out here silently falls back to a proxy
+	// request without the bearer token instead of failing, so every package that talks to the API
+	// on Stepper's behalf needs a line below.
+	const requester = createWpcomRequester( wpcom );
+	setDataStoresRequester( requester );
+	setLaunchpadRequester( requester );
+	setOnboardingRequester( requester );
 
 	const flowName = getFlowFromURL();
 	const flowLoader = availableFlows[ flowName ];
