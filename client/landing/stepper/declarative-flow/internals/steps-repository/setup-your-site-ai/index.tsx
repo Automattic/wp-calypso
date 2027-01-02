@@ -1,7 +1,7 @@
 import { isAutomatticianQuery } from '@automattic/api-queries';
 import config from '@automattic/calypso-config';
 import { BigSkyLogo, SummaryButton } from '@automattic/components';
-import { useHasEnTranslation } from '@automattic/i18n-utils';
+import { englishLocales, useHasEnTranslation, useIsEnglishLocale } from '@automattic/i18n-utils';
 import { Step } from '@automattic/onboarding';
 import { useQuery as useDataQuery } from '@tanstack/react-query';
 import {
@@ -22,12 +22,13 @@ import {
 import { getSiteSetupDestination } from 'calypso/lib/ai-launchpad';
 import { recordTracksEvent } from 'calypso/lib/analytics/tracks';
 import { getSignupCompleteSlug } from 'calypso/signup/storageUtils';
+import { useSelector } from 'calypso/state';
+import { getCurrentUserLocale } from 'calypso/state/current-user/selectors';
 import { usePlanCartItem } from '../../../../hooks/use-plan-cart-item';
 import { useQuery } from '../../../../hooks/use-query';
 import { useSiteQuery } from '../../../../hooks/use-site';
 import { useSiteData } from '../../../../hooks/use-site-data';
 import { usePurchasePlanNotification } from '../../hooks/use-purchase-plan-notification';
-import { useAiToolExperiment } from './ai-tool-experiment';
 import type { Step as StepType } from '../../types';
 import type { BuildWowGraph } from 'calypso/landing/stepper/utils/build-wow';
 
@@ -75,16 +76,21 @@ const SetupYourSiteAIStep: StepType = ( { navigation } ) => {
 
 	const isAiToolEligible =
 		config.isEnabled( 'onboarding/setup-your-site-ai-tool' ) && ! showPromptInput;
-	const { isLoading: isLoadingAiToolExperiment, isTreatment: isAiToolTreatment } =
-		useAiToolExperiment( isAiToolEligible );
 	const hasEnTranslation = useHasEnTranslation();
-	// Treatment sites with an active AI Launchpad only, held back until its description and the
-	// custom design card's new title are translated, so two cards never both read "Build with AI".
-	const offerAiTool =
+	// English only until the Site Setup screen the card opens is ready in other languages.
+	const isEnglishLocale = useIsEnglishLocale();
+	const buyerLocale = useSelector( getCurrentUserLocale );
+	// Only once the card's description and the custom design card's new title are translated,
+	// so two cards never both read "Build with AI".
+	const canOfferAiTool =
 		isAiToolEligible &&
-		isAiToolTreatment &&
+		englishLocales.includes( buyerLocale ?? '' ) &&
+		isEnglishLocale &&
 		hasEnTranslation( 'Create a custom design' ) &&
-		hasEnTranslation( 'Connect ChatGPT or Claude and build your site by chatting.' ) &&
+		hasEnTranslation( 'Connect ChatGPT or Claude and build your site by chatting.' );
+	// Only on sites with an active AI Launchpad.
+	const offerAiTool =
+		canOfferAiTool &&
 		!! getSiteSetupDestination(
 			site?.options,
 			site?.options?.admin_url ?? `https://${ siteSlug }/wp-admin/`
@@ -315,10 +321,10 @@ const SetupYourSiteAIStep: StepType = ( { navigation } ) => {
 		/>
 	);
 
-	// The cards wait for the assignment, and in treatment for the site that decides the third
-	// card, so nobody picks one before the full set shows.
+	// Where the third card can show, the cards wait for the site that decides it, so nobody
+	// picks one before the full set shows.
 	const stepContent =
-		isLoadingAiToolExperiment || ( isAiToolTreatment && isLoadingSite ) ? null : (
+		canOfferAiTool && isLoadingSite ? null : (
 			<VStack alignment="top" spacing={ 3 }>
 				{ showPromptInput ? (
 					<>
@@ -338,7 +344,7 @@ const SetupYourSiteAIStep: StepType = ( { navigation } ) => {
 
 	const areCardsShown = stepContent !== null;
 	const hasRecordedViewRef = useRef( false );
-	// Like Site Setup's own viewed event, this tells Data which group actually saw the card.
+	// Like Site Setup's own viewed event, this tells Data who actually saw the card.
 	useEffect( () => {
 		if ( ! isAiToolEligible || ! areCardsShown || hasRecordedViewRef.current ) {
 			return;
