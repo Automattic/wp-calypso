@@ -267,7 +267,7 @@ describe( 'CreditsMeter', () => {
 		expect( onToggle ).toHaveBeenCalledWith( true );
 	} );
 
-	it( 'draws the ring from the plan share, not the balance left', () => {
+	it( 'fills the ring with top-ups once the plan is used up', () => {
 		render(
 			<CreditsMeter
 				status={ { ...livePaid( 0 ), remaining: 67000 } }
@@ -276,7 +276,10 @@ describe( 'CreditsMeter', () => {
 			/>
 		);
 		const toggle = screen.getByRole( 'button', { name: `${ localNumber( 67 ) }k credits left` } );
-		expect( within( toggle ).getByTestId( 'credits-ring' ) ).toHaveAttribute( 'data-percent', '0' );
+		expect( within( toggle ).getByTestId( 'credits-ring' ) ).toHaveAttribute(
+			'data-percent',
+			'83.75'
+		);
 	} );
 
 	it( 'draws the ring in the primary blue', () => {
@@ -289,7 +292,7 @@ describe( 'CreditsMeter', () => {
 		expect( screen.getByTestId( 'credits-ring' ) ).toHaveAttribute( 'data-size', '16' );
 	} );
 
-	it( 'draws the ring from the free pool on a free plan', () => {
+	it( 'draws the ring from the share left on a free plan', () => {
 		render( <CreditsMeter status={ freeFine } isOpen={ false } onToggle={ () => {} } /> );
 		const toggle = screen.getByRole( 'button', { name: '80% of free credits left' } );
 		expect( within( toggle ).getByTestId( 'credits-ring' ) ).toHaveAttribute(
@@ -530,6 +533,7 @@ describe( 'CreditsMeter', () => {
 			expect(
 				screen.getByRole( 'group', { name: 'Monthly plan, 72% left, Resets Oct 1 (UTC)' } )
 			).not.toHaveClass( 'agents-manager-credits-details__pool--balance-only' );
+			expect( screen.getByText( 'Used after your plan. Never expire.' ) ).toBeInTheDocument();
 			expect( screen.getByText( '72%' ) ).toBeInTheDocument();
 			expect(
 				screen.getByText( `${ localNumber( 10.8 ) }k of ${ localNumber( 15 ) }k credits left` )

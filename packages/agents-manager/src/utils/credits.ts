@@ -105,13 +105,14 @@ export function isCreditsLow( status: CreditsStatus ): boolean {
 }
 
 /**
- * The ring's filled share: this period's plan credits left, so top-ups never fill it. Read from
- * the pool, since a demo status's `percent` is the combined share.
+ * The ring's filled share: all credits left, top-ups included, against one period's plan allowance.
+ * Top-ups have no allowance of their own, so a site with more than a period's worth has a full
+ * ring, and only a site with nothing left has an empty one. Free plans measure by `percent`.
  */
 export function getCreditsRingPercent( status: CreditsStatus ): number {
-	const poolId = status.plan === 'paid' ? 'plan' : 'free';
-	const pool = status.pools.find( ( { id } ) => id === poolId );
-	return clampPercent( pool?.percent ?? status.percent );
+	const allowance =
+		status.plan === 'paid' && status.pools.find( ( pool ) => pool.id === 'plan' )?.total;
+	return clampPercent( allowance ? ( status.remaining / allowance ) * 100 : status.percent );
 }
 
 /**

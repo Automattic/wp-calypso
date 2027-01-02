@@ -32,9 +32,9 @@ interface Props {
 }
 
 /**
- * The composer's credits toggle and popover. The ring shows this period's plan or free credits
- * left, so it empties at 0 while top-ups still pay. The tooltip and the popover's total give the
- * combined balance.
+ * The composer's credits toggle and popover. The ring shows all credits left, top-ups included,
+ * against one period's allowance, so it is empty only when none are left. The tooltip and the
+ * popover's total give the amount.
  */
 export default function CreditsMeter( {
 	status,

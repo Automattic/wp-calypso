@@ -48,6 +48,9 @@ function PoolRow( { pool, isExhausted }: { pool: CreditsPool; isExhausted: boole
 					<span className="agents-manager-credits-details__pool-label">{ pool.label }</span>
 					<span className="agents-manager-credits-details__pool-balance">{ balance }</span>
 				</div>
+				<div className="agents-manager-credits-details__pool-detail">
+					{ __( 'Used after your plan. Never expire.', __i18n_text_domain__ ) }
+				</div>
 			</div>
 		);
 	}
