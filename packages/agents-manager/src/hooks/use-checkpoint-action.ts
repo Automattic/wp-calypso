@@ -100,6 +100,18 @@ function getCheckpointInfo(
 	return undefined;
 }
 
+/**
+ * Whether the server marked a reply as an applied text edit. A restored chat has no tool message,
+ * so this mark is all that says the edit was applied.
+ */
+function isRestoredTextEdit( message: Pick< UIMessage, 'content' > ): boolean {
+	return !! message.content?.some(
+		( { type, data } ) =>
+			type === 'data' &&
+			( data?.flags as { text_edit_applied?: unknown } | undefined )?.text_edit_applied === true
+	);
+}
+
 export function getCheckpointIdForMessage( message: Pick< UIMessage, 'content' > ): string | null {
 	return getCheckpointInfo( message )?.checkpointId ?? null;
 }
@@ -153,7 +165,18 @@ export default function useCheckpointAction(
 		const checkpointInfo = getCheckpointInfo( message );
 
 		if ( ! checkpointInfo ) {
-			return [];
+			return isRestoredTextEdit( message )
+				? [
+						{
+							type: 'component',
+							id: CHECKPOINT_ACTION_ID,
+							label: __( 'Updated', __i18n_text_domain__ ),
+							component: ResolvedEditAction,
+							componentProps: {},
+							order: 1,
+						},
+					]
+				: [];
 		}
 
 		const getCurrentActionState = (): CheckpointActionState =>

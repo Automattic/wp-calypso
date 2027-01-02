@@ -700,6 +700,33 @@ describe( 'useCheckpointAction', () => {
 		await waitFor( () => expect( screen.getByRole( 'status' ) ).toHaveTextContent( 'Reverted' ) );
 	} );
 
+	it( 'shows a restored text edit as updated, without Undo', () => {
+		let registration: MessageActionsRegistration | undefined;
+		const registerMessageActions = vi.fn( ( nextRegistration ) => {
+			registration = nextRegistration;
+		} ) as UseAgentChatReturn[ 'registerMessageActions' ];
+		const message = {
+			id: 'restored-message',
+			role: 'agent',
+			content: [
+				{ type: 'text', text: 'Corrected the grammar.' },
+				{ type: 'data', data: { flags: { text_edit_applied: true } } },
+			],
+		} as UIMessage;
+
+		renderHook( () => useCheckpointAction( registerMessageActions, createCheckpoint() ) );
+
+		const [ action ] = getActions( registration, message );
+		expect( action ).toMatchObject( { type: 'component', id: 'checkpoint', label: 'Updated' } );
+		if ( action?.type !== 'component' ) {
+			throw new Error( 'Expected a component action.' );
+		}
+		render( createElement( action.component, action.componentProps ) );
+
+		expect( screen.getByRole( 'status' ) ).toHaveTextContent( 'Updated' );
+		expect( screen.queryByRole( 'button' ) ).not.toBeInTheDocument();
+	} );
+
 	it( 'does not show Undo for a successful no-op block edit', () => {
 		let registration: MessageActionsRegistration | undefined;
 		const registerMessageActions = vi.fn( ( nextRegistration ) => {

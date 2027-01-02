@@ -4,6 +4,7 @@ import { logger } from '../client/utils/logger';
 import { resolveActionsForMessage } from '../message-actions/resolver';
 import { useMessageActions } from '../message-actions/useMessageActions';
 import { getAgentManager, type ToolResultInput, type TurnToolCall } from './agentManager';
+import { hasDisplayFlag } from './conversationUtils';
 import { createLiveChat, getResumableChat, updateLiveChat } from './liveChat';
 import { useRegenerate } from './useRegenerate';
 import type {
@@ -293,11 +294,7 @@ export const transformClientMessageToUI = (
 				}
 				// Preserve `data` parts with `forward_to_human_support` flag (and similar flags)
 				// so consumers can check for them programmatically
-				if (
-					data.flags &&
-					typeof data.flags === 'object' &&
-					'forward_to_human_support' in data.flags
-				) {
+				if ( hasDisplayFlag( data.flags ) ) {
 					return {
 						type: 'data' as const,
 						data,

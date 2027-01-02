@@ -1,6 +1,17 @@
 import { generateMessageId, isA2uiDataPart } from '../client/utils/core';
 import type { DataPart, FilePart, Message, TextPart } from '../client/types/index';
 
+// The flags that change how a chat shows a message. Other flags are internal metadata.
+const DISPLAY_FLAGS = [ 'forward_to_human_support', 'text_edit_applied' ];
+
+export function hasDisplayFlag( flags: unknown ): flags is Record< string, unknown > {
+	return (
+		typeof flags === 'object' &&
+		flags !== null &&
+		DISPLAY_FLAGS.some( ( displayFlag ) => displayFlag in flags )
+	);
+}
+
 /**
  * Extract only the new content (non-history) parts from a message
  * This helps avoid storing history data parts in conversation history
@@ -29,13 +40,8 @@ export function extractNewContentFromMessage( message: Message ): Message {
 				return true;
 			}
 
-			// INCLUDE escalations to human support
-			if (
-				'flags' in part.data &&
-				part.data.flags &&
-				typeof part.data.flags === 'object' &&
-				'forward_to_human_support' in part.data.flags
-			) {
+			// INCLUDE escalations to human support and applied text edits
+			if ( 'flags' in part.data && hasDisplayFlag( part.data.flags ) ) {
 				return true;
 			}
 

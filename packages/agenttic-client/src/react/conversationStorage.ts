@@ -1,5 +1,6 @@
 import { generateMessageId, isA2uiDataPart } from '../client/utils/core';
 import { logger } from '../client/utils/logger';
+import { hasDisplayFlag } from './conversationUtils';
 import { DEFAULT_API_BASE_URL, loadChatFromServer, type OdieServiceConfig } from './odieService';
 import type { PaginationMeta } from './serverTypes';
 import type {
@@ -139,14 +140,9 @@ function extractStorableContent( message: Message ): StoredMessage {
 		}
 		const data = part.data as Record< string, unknown >;
 		const flags = data.flags;
-		if (
-			flags &&
-			typeof flags === 'object' &&
-			flags !== null &&
-			'forward_to_human_support' in flags
-		) {
+		if ( hasDisplayFlag( flags ) ) {
 			agentMessageData = {
-				flags: flags as Record< string, unknown >,
+				flags,
 				...( 'sources' in data && { sources: data.sources } ),
 			};
 			break;
