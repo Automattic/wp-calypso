@@ -106,4 +106,18 @@ describe( 'Site', () => {
 			).toBeInTheDocument();
 		} );
 	} );
+
+	it( 'prefers the Redux site over ownProps.site when present in Redux', () => {
+		const store = createStore( {
+			sites: { items: { [ defaultSite.ID ]: { ...defaultSite, name: 'Redux Site Name' } } },
+		} );
+
+		renderComponent(
+			{ site: { ...defaultSite, title: 'Stale Prop Title' }, siteId: defaultSite.ID },
+			store
+		);
+
+		expect( screen.getByText( 'Redux Site Name' ) ).toBeVisible();
+		expect( screen.queryByText( 'Stale Prop Title' ) ).not.toBeInTheDocument();
+	} );
 } );
