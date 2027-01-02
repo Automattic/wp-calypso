@@ -4,6 +4,7 @@ import { ReactNode, useMemo } from 'react';
 import {
 	PLAN_YEARLY_FREQUENCY,
 	PLAN_MONTHLY_FREQUENCY,
+	PLAN_ONE_TIME_FREQUENCY,
 } from 'calypso/my-sites/earn/memberships/constants';
 import { Subscriber, SubscriptionPlan } from '../types';
 
@@ -14,11 +15,13 @@ export type SubscriptionPlanData = {
 	title?: string;
 	is_complimentary: boolean;
 	is_free: boolean;
+	is_one_time: boolean;
 	comp_id?: number;
 };
 
 type PlanData = {
 	is_complimentary: boolean;
+	is_one_time: boolean;
 	renewal_price: number;
 	comp_id?: number;
 	renewalPrice: string;
@@ -33,11 +36,11 @@ const useSubscriptionPlans = ( subscriber: Subscriber ): SubscriptionPlanData[] 
 	const freePlan = translate( 'Free' );
 
 	const getPaymentInterval = (
-		renew_interval: string,
-		inactive_renew_interval: string
+		renew_interval: string | null,
+		inactive_renew_interval: string | null
 	): string => {
 		renew_interval = renew_interval || inactive_renew_interval;
-		if ( renew_interval === null ) {
+		if ( renew_interval === null || renew_interval === PLAN_ONE_TIME_FREQUENCY ) {
 			return translate( 'one time' );
 		} else if ( renew_interval === PLAN_MONTHLY_FREQUENCY ) {
 			return translate( 'Monthly' );
@@ -62,6 +65,7 @@ const useSubscriptionPlans = ( subscriber: Subscriber ): SubscriptionPlanData[] 
 		const defaultSubscription: PlanData[] = [
 			{
 				is_complimentary: false,
+				is_one_time: false,
 				renewal_price: 0,
 				renewalPrice: freePlan,
 				when: '',
@@ -81,8 +85,11 @@ const useSubscriptionPlans = ( subscriber: Subscriber ): SubscriptionPlanData[] 
 				return acc;
 			}
 
+			const renewInterval = subscription.renew_interval || subscription.inactive_renew_interval;
+
 			acc.push( {
 				is_complimentary: !! subscription.is_comp,
+				is_one_time: renewInterval === null || renewInterval === PLAN_ONE_TIME_FREQUENCY,
 				comp_id: subscription.comp_id,
 				renewal_price: subscription.renewal_price,
 				renewalPrice: formatRenewalPrice( subscription.renewal_price, subscription.currency ),
@@ -125,6 +132,7 @@ const useSubscriptionPlans = ( subscriber: Subscriber ): SubscriptionPlanData[] 
 				title: plan.title,
 				is_complimentary: plan.is_complimentary,
 				is_free: plan.renewal_price === 0,
+				is_one_time: plan.is_one_time,
 				comp_id: plan.comp_id,
 			} ) );
 		}

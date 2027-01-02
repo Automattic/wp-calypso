@@ -149,6 +149,7 @@ const SubscriberDetails = ( {
 										endDate={ subscriptionPlan.endDate }
 										isComp={ subscriptionPlan.is_complimentary }
 										isFree={ subscriptionPlan.is_free }
+										isOneTime={ subscriptionPlan.is_one_time }
 									/>
 								</div>
 							) ) }

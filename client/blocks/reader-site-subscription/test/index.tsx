@@ -4,6 +4,7 @@
 import { Reader } from '@automattic/data-stores';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import React from 'react';
 import { Provider } from 'react-redux';
 import configureStore from 'redux-mock-store';
@@ -176,5 +177,62 @@ describe( 'ReaderSiteSubscription', () => {
 			'href',
 			'/reader/feeds/123456789'
 		);
+	} );
+
+	const makePaymentDetail = (
+		overrides: Partial< Reader.SiteSubscriptionPaymentDetails > = {}
+	): Reader.SiteSubscriptionPaymentDetails => ( {
+		ID: '1',
+		site_id: '123',
+		status: 'active',
+		start_date: '2026-01-01',
+		end_date: null,
+		renew_interval: null,
+		renewal_price: '25',
+		currency: 'EUR',
+		product_id: '10',
+		title: 'Donation',
+		is_comp: false,
+		...overrides,
+	} );
+	const monetizeUrl = /^https?:\/\/my\.\S+\/me\/billing\/monetize-subscriptions$/;
+
+	it( 'shows One-time for one-time donations, keeps comp and dated plans, and links Manage purchases', () => {
+		renderReaderSiteSubscription(
+			mockSiteSubscriptionContext( {
+				payment_details: [
+					makePaymentDetail( { ID: '1', renew_interval: null } ),
+					makePaymentDetail( { ID: '2', renew_interval: 'one-time', renewal_price: '10' } ),
+					makePaymentDetail( { ID: '3', renew_interval: 'one-time', is_comp: true } ),
+					makePaymentDetail( { ID: '4', renewal_price: '5', end_date: '2030-05-15T12:00:00Z' } ),
+				],
+			} )
+		);
+
+		expect( screen.getByText( '€25 /one time' ) ).toBeVisible();
+		expect( screen.getByText( '€10 /one time' ) ).toBeVisible();
+		expect( screen.getAllByText( 'One-time' ) ).toHaveLength( 2 );
+		expect( screen.getByText( "Doesn't expire" ) ).toBeVisible();
+		expect( screen.getByText( 'Renews on May 15, 2030' ) ).toBeVisible();
+		expect( screen.queryByText( 'Auto-renews' ) ).not.toBeInTheDocument();
+		expect( screen.getByRole( 'link', { name: 'Manage purchases' } ) ).toHaveAttribute(
+			'href',
+			expect.stringMatching( monetizeUrl )
+		);
+	} );
+
+	it( 'opens Memberships & donations when confirming paid cancellation', async () => {
+		const user = userEvent.setup();
+		const openSpy = vi.spyOn( window, 'open' ).mockImplementation( () => null );
+		try {
+			renderReaderSiteSubscription(
+				mockSiteSubscriptionContext( { payment_details: [ makePaymentDetail() ] } )
+			);
+			await user.click( screen.getByRole( 'button', { name: 'Unsubscribe' } ) );
+			await user.click( screen.getByRole( 'button', { name: 'Manage purchases' } ) );
+			expect( openSpy ).toHaveBeenCalledWith( expect.stringMatching( monetizeUrl ), '_blank' );
+		} finally {
+			openSpy.mockRestore();
+		}
 	} );
 } );

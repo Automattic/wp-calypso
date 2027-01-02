@@ -319,4 +319,14 @@ describe( 'SiteSubscriptionRow', () => {
 			'/reader/feeds/456'
 		);
 	} );
+
+	it( 'links paid unsubscribe confirmation modal to Memberships & donations', async () => {
+		const user = userEvent.setup();
+		renderRow( makeQueryClient(), { is_paid_subscription: true, is_comp: false } );
+		await user.click( screen.getByTitle( 'Unsubscribe' ) );
+		expect( screen.getByRole( 'link', { name: 'manage your subscription' } ) ).toHaveAttribute(
+			'href',
+			expect.stringMatching( /^https?:\/\/my\.\S+\/me\/billing\/monetize-subscriptions$/ )
+		);
+	} );
 } );

@@ -129,8 +129,8 @@ export type SiteSubscriptionPaymentDetails = {
 	site_id: string;
 	status: string;
 	start_date: string;
-	end_date: string;
-	renew_interval: string;
+	end_date: string | null;
+	renew_interval: string | null;
 	renewal_price: string;
 	currency: string;
 	product_id: string;

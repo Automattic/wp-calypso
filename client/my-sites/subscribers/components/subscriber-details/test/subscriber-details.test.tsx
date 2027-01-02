@@ -7,10 +7,8 @@ import uiReducer from 'calypso/state/ui/reducer';
 import { renderWithProvider } from '../../../../../test-helpers/testing-library';
 import SubscriberDetails from '../subscriber-details';
 
-vi.mock( '../../../hooks', () => ( {
-	useSubscriptionPlans: () => [
-		{ title: 'Free', plan: 'Free Plan', is_free: true, is_complimentary: false },
-	],
+vi.mock( '../../../hooks', async () => ( {
+	useSubscriptionPlans: ( await import( '../../../hooks/use-subscription-plans' ) ).default,
 } ) );
 
 const siteId = 1;
@@ -55,4 +53,32 @@ describe( 'SubscriberDetails', () => {
 			screen.queryByRole( 'button', { name: 'Comp a subscription' } )
 		).not.toBeInTheDocument();
 	} );
+
+	it.each( [
+		[ 'null renew_interval', null, null, 'Donation - one time (€25)', 'One-time' ],
+		[ 'one-time renew_interval', 'one-time', null, 'Donation - one time (€25)', 'One-time' ],
+		[ 'inactive recurring', null, '1 month', 'Donation - Monthly (€25)', 'Auto-renews' ],
+	] )(
+		'shows %s plan and period label',
+		( _label, renew_interval, inactive_renew_interval, plan, period ) => {
+			const plans = [
+				{
+					is_comp: false,
+					paid_subscription_id: '1',
+					status: 'active',
+					title: 'Donation',
+					currency: 'EUR',
+					renewal_period: '',
+					renewal_price: 25,
+					renew_interval,
+					inactive_renew_interval,
+					start_date: '2026-01-01',
+					end_date: null,
+				},
+			];
+			renderDetails( { subscriber: { ...baseSubscriber, plans } } );
+			expect( screen.getByText( plan ) ).toBeVisible();
+			expect( screen.getByText( period ) ).toBeVisible();
+		}
+	);
 } );

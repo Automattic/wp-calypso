@@ -1,8 +1,10 @@
 import { Reader } from '@automattic/data-stores';
 import { getCurrencyObject } from '@automattic/number-formatters';
+import { translate as i18nTranslate } from 'i18n-calypso';
 import {
 	PLAN_YEARLY_FREQUENCY,
 	PLAN_MONTHLY_FREQUENCY,
+	PLAN_ONE_TIME_FREQUENCY,
 } from 'calypso/my-sites/earn/memberships/constants';
 import type { ReactNode } from 'react';
 
@@ -22,19 +24,26 @@ export type SiteSubscriptionDetailsProps = {
 
 export type PaymentPlan = {
 	is_comp: boolean;
+	isOneTime: boolean;
 	id: string;
 	title: string;
 	renewalPrice: string;
 	rawEndDate: string | null;
 };
 
-export const getPaymentInterval = ( renew_interval: string ) => {
-	if ( renew_interval === null ) {
-		return 'one time';
+export const isOneTimePayment = ( renew_interval: string | null ) =>
+	renew_interval === null || renew_interval === PLAN_ONE_TIME_FREQUENCY;
+
+export const getPaymentInterval = (
+	renew_interval: string | null,
+	translate: typeof i18nTranslate = i18nTranslate
+) => {
+	if ( isOneTimePayment( renew_interval ) ) {
+		return translate( 'one time' );
 	} else if ( renew_interval === PLAN_MONTHLY_FREQUENCY ) {
-		return 'per month';
+		return translate( 'per month' );
 	} else if ( renew_interval === PLAN_YEARLY_FREQUENCY ) {
-		return 'per year';
+		return translate( 'per year' );
 	}
 };
 
