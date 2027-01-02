@@ -152,6 +152,16 @@ describe( 'formatCurrency', () => {
 		expect( money ).toBe( '₹9,800,900.00' );
 	} );
 
+	test( 'keeps locale formatting when the locale already has a unicode extension', () => {
+		for ( const locale of [ 'de-DE-u-nu-latn', 'de-DE-u-ca-gregory' ] ) {
+			const money = formatter.formatCurrency( 1234.56, 'EUR', { locale } );
+			expect( money ).toBe( '1.234,56 €' );
+			expect( formatter.getCurrencyObject( 1234.56, 'EUR', { locale } ).symbolPosition ).toBe(
+				'after'
+			);
+		}
+	} );
+
 	test( 'sets USD currency symbol to $ if geolocation is US and locale is en', async () => {
 		vi.stubGlobal(
 			'fetch',
