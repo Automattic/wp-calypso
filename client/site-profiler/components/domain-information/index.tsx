@@ -1,10 +1,11 @@
 import { recordTracksEvent } from '@automattic/calypso-analytics';
+import { tz } from '@date-fns/tz';
 import { Button } from '@wordpress/components';
 import { createElement, createInterpolateElement } from '@wordpress/element';
+import { isValid, parseISO } from 'date-fns';
 import { TranslateOptions, translate } from 'i18n-calypso';
 import { useEffect, useState } from 'react';
 import { UrlData } from 'calypso/blocks/import/types';
-import { useLocalizedMoment } from 'calypso/components/localized-moment';
 import { useDomainAnalyzerWhoisRawDataQuery } from 'calypso/data/site-profiler/use-domain-whois-raw-data-query';
 import { useFilteredWhoisData } from 'calypso/site-profiler/hooks/use-filtered-whois-data';
 import { normalizeWhoisField } from 'calypso/site-profiler/utils/normalize-whois-entry';
@@ -24,8 +25,6 @@ interface Props {
 
 export default function DomainInformation( props: Props ) {
 	const { domain, whois, hostingProvider, urlData, hideTitle = false } = props;
-	const moment = useLocalizedMoment();
-	const momentFormat = 'YYYY-MM-DD HH:mm:ss UTC';
 	const urlRegex = /https?:\/\/[^\s/$.?#].[^\s]*/g;
 	const [ fetchWhoisRawData, setFetchWhoisRawData ] = useState( false );
 
@@ -39,8 +38,9 @@ export default function DomainInformation( props: Props ) {
 	const { fieldsRedacted, filteredWhois } = useFilteredWhoisData( whois );
 
 	useEffect( () => {
-		fetchWhoisRawData &&
+		if ( fetchWhoisRawData ) {
 			recordTracksEvent( 'calypso_site_profiler_domain_whois_raw_data_fetch', { domain } );
+		}
 	}, [ domain, fetchWhoisRawData ] );
 
 	const contactArgs = ( args?: string | string[] ): TranslateOptions => {
@@ -64,9 +64,14 @@ export default function DomainInformation( props: Props ) {
 	};
 
 	const formatDateTime = ( date?: string | string[] ) => {
-		const res = moment.utc( normalizeWhoisField( date ) );
+		const value = normalizeWhoisField( date );
+		const isoDate = parseISO( value, { in: tz( 'UTC' ) } );
+		// Some registries don't use ISO 8601, e.g. `2003/08/27`.
+		const parsedDate = isValid( isoDate ) ? isoDate : new Date( `${ value } UTC` );
 
-		return res.isValid() ? res.format( momentFormat ) : '';
+		return isValid( parsedDate )
+			? `${ parsedDate.toISOString().slice( 0, 19 ).replace( 'T', ' ' ) } UTC`
+			: '';
 	};
 
 	return (

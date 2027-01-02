@@ -1,5 +1,4 @@
 import { CurrentSiteStatus } from 'calypso/my-sites/plugins/plugin-management-v2/types';
-import type { MomentInput } from 'moment';
 
 // The installed plugins found in the Redux store
 export type InstalledPlugins = {
@@ -24,7 +23,7 @@ export type Plugin = {
 	fetched: boolean;
 	icon: string;
 	id: string;
-	last_updated: MomentInput;
+	last_updated: string;
 	name: string;
 	sites: PluginSites;
 	slug: string;

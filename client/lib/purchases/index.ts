@@ -1,8 +1,8 @@
 import { isAkismetProduct } from '@automattic/calypso-products';
 import page from '@automattic/calypso-router';
 import { encodeProductForUrl } from '@automattic/wpcom-checkout';
+import { addMonths } from 'date-fns';
 import debugFactory from 'debug';
-import moment from 'moment';
 import { isMarketplaceHoldingSitePurchase as isRawMarketplaceHoldingSitePurchase } from 'calypso/dashboard/utils/purchase';
 import isA8CForAgencies from 'calypso/lib/a8c-for-agencies/is-a8c-for-agencies';
 import { recordTracksEvent } from 'calypso/lib/analytics/tracks';
@@ -113,5 +113,5 @@ export function shouldAddPaymentSourceInsteadOfRenewingNow( purchase: { expiryDa
 	if ( ! purchase || ! purchase.expiryDate ) {
 		return false;
 	}
-	return moment( purchase.expiryDate ) > moment().add( 3, 'months' );
+	return new Date( purchase.expiryDate ) > addMonths( new Date(), 3 );
 }
