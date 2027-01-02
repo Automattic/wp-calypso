@@ -136,6 +136,21 @@ describe( 'ThreadParent', () => {
 	} );
 } );
 
+describe( 'ThreadReply', () => {
+	it( 'opens the comment from anywhere on it, past the keyboard', () => {
+		const { container } = render(
+			panel( reply( 5, { url: 'https://site.example/post/#comment-5' } ) )
+		);
+		const item = container.querySelector( '.wpnc-simplified__thread-reply' );
+		const link = item?.querySelector( '.wpnc-simplified__item-link' );
+
+		expect( item ).toHaveClass( 'is-linked' );
+		expect( link ).toHaveAttribute( 'href', 'https://site.example/post/#comment-5' );
+		expect( link ).toHaveAttribute( 'tabindex', '-1' );
+		expect( link ).toHaveAttribute( 'aria-hidden', 'true' );
+	} );
+} );
+
 describe( 'People lists', () => {
 	const person = ( name: string, site: string ) => ( {
 		type: 'user',
