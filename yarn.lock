@@ -7742,15 +7742,15 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@tanstack/react-virtual@npm:^3.14.32":
-  version: 3.14.32
-  resolution: "@tanstack/react-virtual@npm:3.14.32"
+"@tanstack/react-virtual@npm:^3.15.6":
+  version: 3.15.7
+  resolution: "@tanstack/react-virtual@npm:3.15.7"
   dependencies:
-    "@tanstack/virtual-core": "npm:3.19.17"
+    "@tanstack/virtual-core": "npm:3.22.5"
   peerDependencies:
     react: ^16.8.0 || ^17.0.0 || ^18.0.0 || ^19.0.0
     react-dom: ^16.8.0 || ^17.0.0 || ^18.0.0 || ^19.0.0
-  checksum: 10c0/b3ca3e3b80682296fb2bfb93337d0b6e462921704473a3c0d2cced53ea9226cfd154ac871b90e454c314ac293e086164154a64d102c43c50f50a9e7235be1bdb
+  checksum: 10c0/63ba29feac00c395eb4611f8b35c27437cefa293b8b3b158967bacfc6aa5b363a02ff29c54164f0c41c6aa0bac47c68975831332e9402a7214f534cd3d850cc0
   languageName: node
   linkType: hard
 
@@ -7774,10 +7774,10 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@tanstack/virtual-core@npm:3.19.17":
-  version: 3.19.17
-  resolution: "@tanstack/virtual-core@npm:3.19.17"
-  checksum: 10c0/1f08378fe656712982d30b1c7c24f172178440fc4a48ea9fb1ddc6809ebfa14362b2e8bf07ad96c1b63f900fce4556fb149ae89d49dfd8ad78f8b9e1bad9b24c
+"@tanstack/virtual-core@npm:3.22.5":
+  version: 3.22.5
+  resolution: "@tanstack/virtual-core@npm:3.22.5"
+  checksum: 10c0/6bb5dbe2dc4804e291c63ef36c420aa6cccb6308f0da0eb3b27d0332ccfd749eb11c9ecf00c4b6c546799eb915bd9e63b8fe9f6f74bae2c3b522f4e48af35196
   languageName: node
   linkType: hard
 
@@ -12602,7 +12602,7 @@ __metadata:
     "@tanstack/react-query-devtools": "npm:^5.83.0"
     "@tanstack/react-query-persist-client": "npm:^5.83.0"
     "@tanstack/react-router": "npm:^1.172.1"
-    "@tanstack/react-virtual": "npm:^3.14.32"
+    "@tanstack/react-virtual": "npm:^3.15.6"
     "@testing-library/dom": "npm:^10.4.2"
     "@testing-library/jest-dom": "npm:^8.0.0"
     "@testing-library/react": "npm:^16.3.3"
@@ -25671,7 +25671,7 @@ __metadata:
     "@pmmmwh/react-refresh-webpack-plugin": "npm:0.5.15"
     "@storybook/react": "npm:^11.1.2"
     "@tanstack/eslint-plugin-query": "npm:^5.100.0"
-    "@tanstack/react-virtual": "npm:^3.14.32"
+    "@tanstack/react-virtual": "npm:^3.15.6"
     "@testing-library/dom": "npm:^10.4.2"
     "@testing-library/jest-dom": "npm:^8.0.0"
     "@types/cookie": "npm:^0.6.0"
