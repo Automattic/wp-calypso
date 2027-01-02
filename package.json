@@ -200,7 +200,7 @@
 		"@wordpress/rich-text": "catalog:",
 		"@wordpress/url": "catalog:",
 		"@wp-playground/mcp": "3.1.73",
-		"@zip.js/zip.js": "2.29.0",
+		"@zip.js/zip.js": "2.31.1",
 		"calypso": "workspace:^",
 		"debug": "^4.4.3",
 		"enhanced-resolve": "^5.27.3",
