@@ -8,21 +8,22 @@ import { Text } from '../../../../components/text';
 import { TextBlur } from '../../../../components/text-blur';
 import { ApprovalGate, useIsApprovalGated } from '../../../approval/components/approval-gate';
 
-const FREE_DEV_SITE_ALLOWANCE = 5;
-
 interface DevSiteCardProps {
 	/** Undefined until the license query settles, and if it failed. */
 	availableDevSites: number | undefined;
+	/** Undefined under the same conditions as `availableDevSites`. */
+	devSiteLimit: number | undefined;
 	isAgencyApproved: boolean;
 	onClick: () => void;
 }
 
 export default function DevSiteCard( {
 	availableDevSites,
+	devSiteLimit,
 	isAgencyApproved,
 	onClick,
 }: DevSiteCardProps ) {
-	const isCountKnown = availableDevSites !== undefined;
+	const isCountKnown = availableDevSites !== undefined && devSiteLimit !== undefined;
 	const isGated = useIsApprovalGated();
 	const [ isGateOpen, setIsGateOpen ] = useState( false );
 
@@ -47,7 +48,7 @@ export default function DevSiteCard( {
 									/* translators: %1$d is the number of free licenses left, %2$d the total allowance. */
 									__( '%1$d of %2$d free licenses available' ),
 									availableDevSites ?? 0,
-									FREE_DEV_SITE_ALLOWANCE
+									devSiteLimit ?? 0
 								) }
 							</TextBlur>
 						</Text>

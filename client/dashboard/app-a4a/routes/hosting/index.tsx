@@ -149,6 +149,7 @@ export default function HostingScreen( { section }: { section?: HostingSection }
 					isOwnedSitesReady={ isOwnedSitesReady }
 					isAgencyApproved={ agencyApproved }
 					availableDevSites={ devLicenses?.available }
+					devSiteLimit={ devLicenses?.limit }
 					cartQuantity={ getCartQuantity( wpcomPlan ) }
 					onAddToCart={ addToCart }
 					onOpenCart={ openCart }

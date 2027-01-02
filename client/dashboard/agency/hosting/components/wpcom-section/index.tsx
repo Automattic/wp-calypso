@@ -38,7 +38,6 @@ import type { CSSProperties } from 'react';
 const MAX_SITES_FOR_TIER_PICKER = 10;
 // The volume tiers the design calls out; the price ladder has one for every count.
 const TIER_CARD_UNITS = [ 2, 5, 7, 10 ];
-const FREE_DEV_LICENSES = 5;
 
 interface WpcomSectionProps {
 	plan: AgencyProduct;
@@ -48,6 +47,7 @@ interface WpcomSectionProps {
 	isOwnedSitesReady: boolean;
 	isAgencyApproved: boolean;
 	availableDevSites?: number;
+	devSiteLimit?: number;
 	/** How many sites of this plan the cart holds, if any. */
 	cartQuantity?: number;
 	onAddToCart: ( plan: AgencyProduct, quantity: number ) => void;
@@ -103,8 +103,9 @@ function PromotionFootnote( {
 
 function DevSitesCallout( {
 	availableDevSites,
+	devSiteLimit,
 	isAgencyApproved,
-}: Pick< WpcomSectionProps, 'availableDevSites' | 'isAgencyApproved' > ) {
+}: Pick< WpcomSectionProps, 'availableDevSites' | 'devSiteLimit' | 'isAgencyApproved' > ) {
 	const { recordTracksEvent } = useAnalytics();
 	const [ isConfiguringSite, setIsConfiguringSite ] = useState( false );
 	const isGated = useIsApprovalGated();
@@ -121,14 +122,16 @@ function DevSitesCallout( {
 				titleAs="h3"
 				description={
 					<Text tone="muted">
-						{ sprintf(
-							/* translators: %1$d is the number of free development licenses, %2$d how many are still available. */
-							__(
-								'Create up to %1$d WordPress.com development sites and only pay when you launch. %2$d of %1$d available.'
-							),
-							FREE_DEV_LICENSES,
-							availableDevSites ?? 0
-						) }
+						<TextBlur isBlurred={ devSiteLimit === undefined }>
+							{ sprintf(
+								/* translators: %1$d is the number of free development licenses, %2$d how many are still available. */
+								__(
+									'Create up to %1$d WordPress.com development sites and only pay when you launch. %2$d of %1$d available.'
+								),
+								devSiteLimit ?? 0,
+								availableDevSites ?? 0
+							) }
+						</TextBlur>
 					</Text>
 				}
 				image={
@@ -169,6 +172,7 @@ export default function WpcomSection( {
 	isOwnedSitesReady,
 	isAgencyApproved,
 	availableDevSites,
+	devSiteLimit,
 	cartQuantity,
 	onAddToCart,
 	onOpenCart,
@@ -471,6 +475,7 @@ export default function WpcomSection( {
 				</Card>
 				<DevSitesCallout
 					availableDevSites={ availableDevSites }
+					devSiteLimit={ devSiteLimit }
 					isAgencyApproved={ isAgencyApproved }
 				/>
 			</Stack>

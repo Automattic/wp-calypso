@@ -163,11 +163,13 @@ const AddNewSiteA4AMenuItems = ( { setMenuVisible }: AddNewSiteMenuItemsProps ) 
 				>
 					<div>
 						<div className="add-new-site-popover__count">
-							{ translate( '%(pendingSites)d of 5 free licenses available', {
+							{ translate( '%(pendingSites)d of %(limit)d free licenses available', {
 								args: {
 									pendingSites: availableDevSites,
+									limit: devLicenses?.limit,
 								},
-								comment: '%(pendingSites)s is the number of free licenses available.',
+								comment:
+									'%(pendingSites)d is the number of free licenses left, %(limit)d the total allowance.',
 							} ) }
 						</div>
 						<div
