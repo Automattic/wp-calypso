@@ -351,10 +351,24 @@ export default function DomainDnsScreen() {
 					} );
 					cnameRecordNoticeDismissal.dismiss();
 				} }
+				actions={
+					<NoticeActionButton
+						variant="solid"
+						onClick={ () => {
+							recordTracksEvent(
+								'calypso_dashboard_domain_dns_default_cname_record_notice_restore_click',
+								{ domain: domainName }
+							);
+							setIsRestoreDefaultCnameRecordDialogOpen( true );
+						} }
+					>
+						{ __( 'Restore default CNAME record' ) }
+					</NoticeActionButton>
+				}
 			>
 				{ createInterpolateElement(
 					__(
-						'This means your WordPress.com site may not be reached correctly using the www prefix. To restore the default WWW CNAME record, click on the three dots menu and select “Restore default CNAME record”. <learnMoreLink />'
+						'This means your WordPress.com site may not be reached correctly using the www prefix. <learnMoreLink />'
 					),
 					{
 						learnMoreLink: <InlineSupportLink supportContext="dns_default_records" />,
